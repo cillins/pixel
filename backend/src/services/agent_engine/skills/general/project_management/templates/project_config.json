@@ -1,0 +1,57 @@
+{
+  "name": "项目配置模板",
+  "description": "用于创建不同类型项目的标准配置",
+  "version": "1.0.0",
+  "templates": {
+    "anime_video": {
+      "name": "动漫视频项目",
+      "project_type": "video",
+      "style": "anime",
+      "recommended_settings": {
+        "image_model": "wan2.6-image",
+        "video_model": "wan2.6-video",
+        "image_size": "16:9",
+        "video_duration": 6
+      },
+      "metadata_template": {
+        "target_audience": "青少年",
+        "genre": "冒险/奇幻/日常",
+        "duration": "3-5分钟",
+        "aspect_ratio": "16:9"
+      }
+    },
+    "realistic_video": {
+      "name": "写实视频项目",
+      "project_type": "video",
+      "style": "realistic",
+      "recommended_settings": {
+        "image_model": "qwen-image",
+        "video_model": "kling-v2-6",
+        "image_size": "16:9",
+        "video_duration": 6
+      },
+      "metadata_template": {
+        "target_audience": "成人",
+        "genre": "剧情/纪实",
+        "duration": "5-10分钟",
+        "aspect_ratio": "16:9"
+      }
+    },
+    "anime_image_story": {
+      "name": "动漫图集项目",
+      "project_type": "video",
+      "style": "anime",
+      "recommended_settings": {
+        "image_model": "wan2.6-image",
+        "image_size": "16:9",
+        "video_duration": 3
+      },
+      "metadata_template": {
+        "target_audience": "青少年",
+        "genre": "冒险/奇幻/日常",
+        "duration": "2-3分钟",
+        "aspect_ratio": "16:9"
+      }
+    }
+  }
+}

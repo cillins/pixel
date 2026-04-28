@@ -1,0 +1,16 @@
+{
+    "id": "google",
+    "name": "Google",
+    "description": "Gemini 系列模型",
+    "dashboard_url": "https://aistudio.google.com/app/apikey",
+    "helpUrl": "https://aistudio.google.com/app/apikey",
+    "fields": [
+        {
+            "name": "apiKey",
+            "label": "API Key",
+            "placeholder": "...",
+            "required": true,
+            "type": "password"
+        }
+    ]
+}

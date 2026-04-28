@@ -1,0 +1,378 @@
+{
+  "speech-2.8-hd": {
+    "name": "speech-2.8-hd",
+    "class": "src.services.provider.minimax.MiniMaxAudioService",
+    "args": [
+      "speech-2.8-hd"
+    ],
+    "voices": [
+      {
+        "id": "male-qn-qingse",
+        "name": "青涩青年",
+        "gender": "male",
+        "desc": "青涩青年风格中文普通话男声"
+      },
+      {
+        "id": "male-qn-jingying",
+        "name": "精英青年",
+        "gender": "male",
+        "desc": "精英青年风格中文普通话男声"
+      },
+      {
+        "id": "male-qn-badao",
+        "name": "霸道青年",
+        "gender": "male",
+        "desc": "沉稳有力的中文普通话青年男声"
+      },
+      {
+        "id": "male-qn-daxuesheng",
+        "name": "青年大学生",
+        "gender": "male",
+        "desc": "青年大学生风格中文普通话男声"
+      },
+      {
+        "id": "female-shaonv",
+        "name": "少女",
+        "gender": "female",
+        "desc": "清亮少女风格中文普通话女声"
+      },
+      {
+        "id": "female-yujie",
+        "name": "御姐",
+        "gender": "female",
+        "desc": "成熟干练风格中文普通话女声"
+      },
+      {
+        "id": "female-chengshu",
+        "name": "成熟女性",
+        "gender": "female",
+        "desc": "成熟女性风格中文普通话女声"
+      },
+      {
+        "id": "female-tianmei",
+        "name": "甜美女性",
+        "gender": "female",
+        "desc": "甜美风格中文普通话女声"
+      },
+      {
+        "id": "Chinese (Mandarin)_News_Anchor",
+        "name": "新闻女声",
+        "gender": "female",
+        "desc": "专业播音腔的中年女性新闻主播，标准普通话"
+      },
+      {
+        "id": "Chinese (Mandarin)_Male_Announcer",
+        "name": "播报男声",
+        "gender": "male",
+        "desc": "富有磁性的中年男性播报员声音，标准普通话，清晰而权威"
+      },
+      {
+        "id": "Chinese (Mandarin)_Gentleman",
+        "name": "温润男声",
+        "gender": "male",
+        "desc": "温润磁性的青年男性声音，标准普通话"
+      },
+      {
+        "id": "Chinese (Mandarin)_Sweet_Lady",
+        "name": "甜美女声",
+        "gender": "female",
+        "desc": "温柔甜美的青年女性声音，标准普通话"
+      },
+      {
+        "id": "Cantonese_ProfessionalHost（F)",
+        "name": "粤语专业女主持",
+        "gender": "female",
+        "desc": "中性、专业的青年女性粤语主持人声音"
+      },
+      {
+        "id": "Cantonese_ProfessionalHost（M)",
+        "name": "粤语专业男主持",
+        "gender": "male",
+        "desc": "中性、专业的青年男性粤语主持人声音"
+      }
+    ],
+    "enabled": true
+  },
+  "speech-2.6-hd": {
+    "name": "speech-2.6-hd",
+    "class": "src.services.provider.minimax.MiniMaxAudioService",
+    "args": [
+      "speech-2.6-hd"
+    ],
+    "voices": [
+      {
+        "id": "male-qn-qingse",
+        "name": "青涩青年",
+        "gender": "male",
+        "desc": "青涩青年风格中文普通话男声"
+      },
+      {
+        "id": "male-qn-jingying",
+        "name": "精英青年",
+        "gender": "male",
+        "desc": "精英青年风格中文普通话男声"
+      },
+      {
+        "id": "male-qn-badao",
+        "name": "霸道青年",
+        "gender": "male",
+        "desc": "沉稳有力的中文普通话青年男声"
+      },
+      {
+        "id": "male-qn-daxuesheng",
+        "name": "青年大学生",
+        "gender": "male",
+        "desc": "青年大学生风格中文普通话男声"
+      },
+      {
+        "id": "female-shaonv",
+        "name": "少女",
+        "gender": "female",
+        "desc": "清亮少女风格中文普通话女声"
+      },
+      {
+        "id": "female-yujie",
+        "name": "御姐",
+        "gender": "female",
+        "desc": "成熟干练风格中文普通话女声"
+      },
+      {
+        "id": "female-chengshu",
+        "name": "成熟女性",
+        "gender": "female",
+        "desc": "成熟女性风格中文普通话女声"
+      },
+      {
+        "id": "female-tianmei",
+        "name": "甜美女性",
+        "gender": "female",
+        "desc": "甜美风格中文普通话女声"
+      },
+      {
+        "id": "Chinese (Mandarin)_News_Anchor",
+        "name": "新闻女声",
+        "gender": "female",
+        "desc": "专业、播音腔的中年女性新闻主播，标准普通话"
+      },
+      {
+        "id": "Chinese (Mandarin)_Male_Announcer",
+        "name": "播报男声",
+        "gender": "male",
+        "desc": "富有磁性的中年男性播报员声音，标准普通话，清晰而权威"
+      },
+      {
+        "id": "Chinese (Mandarin)_Gentleman",
+        "name": "温润男声",
+        "gender": "male",
+        "desc": "温润磁性的青年男性声音，标准普通话"
+      },
+      {
+        "id": "Chinese (Mandarin)_Sweet_Lady",
+        "name": "甜美女声",
+        "gender": "female",
+        "desc": "温柔甜美的青年女性声音，标准普通话"
+      },
+      {
+        "id": "Cantonese_ProfessionalHost（F)",
+        "name": "粤语专业女主持",
+        "gender": "female",
+        "desc": "中性、专业的青年女性粤语主持人声音"
+      },
+      {
+        "id": "Cantonese_ProfessionalHost（M)",
+        "name": "粤语专业男主持",
+        "gender": "male",
+        "desc": "中性、专业的青年男性粤语主持人声音"
+      }
+    ],
+    "enabled": true
+  },
+  "speech-2.8-turbo": {
+    "name": "speech-2.8-turbo",
+    "class": "src.services.provider.minimax.MiniMaxAudioService",
+    "args": [
+      "speech-2.8-turbo"
+    ],
+    "voices": [
+      {
+        "id": "male-qn-qingse",
+        "name": "青涩青年",
+        "gender": "male",
+        "desc": "青涩青年风格中文普通话男声"
+      },
+      {
+        "id": "male-qn-jingying",
+        "name": "精英青年",
+        "gender": "male",
+        "desc": "精英青年风格中文普通话男声"
+      },
+      {
+        "id": "male-qn-badao",
+        "name": "霸道青年",
+        "gender": "male",
+        "desc": "沉稳有力的中文普通话青年男声"
+      },
+      {
+        "id": "male-qn-daxuesheng",
+        "name": "青年大学生",
+        "gender": "male",
+        "desc": "青年大学生风格中文普通话男声"
+      },
+      {
+        "id": "female-shaonv",
+        "name": "少女",
+        "gender": "female",
+        "desc": "清亮少女风格中文普通话女声"
+      },
+      {
+        "id": "female-yujie",
+        "name": "御姐",
+        "gender": "female",
+        "desc": "成熟干练风格中文普通话女声"
+      },
+      {
+        "id": "female-chengshu",
+        "name": "成熟女性",
+        "gender": "female",
+        "desc": "成熟女性风格中文普通话女声"
+      },
+      {
+        "id": "female-tianmei",
+        "name": "甜美女性",
+        "gender": "female",
+        "desc": "甜美风格中文普通话女声"
+      },
+      {
+        "id": "Chinese (Mandarin)_News_Anchor",
+        "name": "新闻女声",
+        "gender": "female",
+        "desc": "专业、播音腔的中年女性新闻主播，标准普通话"
+      },
+      {
+        "id": "Chinese (Mandarin)_Male_Announcer",
+        "name": "播报男声",
+        "gender": "male",
+        "desc": "富有磁性的中年男性播报员声音，标准普通话，清晰而权威"
+      },
+      {
+        "id": "Chinese (Mandarin)_Gentleman",
+        "name": "温润男声",
+        "gender": "male",
+        "desc": "温润磁性的青年男性声音，标准普通话"
+      },
+      {
+        "id": "Chinese (Mandarin)_Sweet_Lady",
+        "name": "甜美女声",
+        "gender": "female",
+        "desc": "温柔甜美的青年女性声音，标准普通话"
+      },
+      {
+        "id": "Cantonese_ProfessionalHost（F)",
+        "name": "粤语专业女主持",
+        "gender": "female",
+        "desc": "中性、专业的青年女性粤语主持人声音"
+      },
+      {
+        "id": "Cantonese_ProfessionalHost（M)",
+        "name": "粤语专业男主持",
+        "gender": "male",
+        "desc": "中性、专业的青年男性粤语主持人声音"
+      }
+    ],
+    "enabled": true
+  },
+  "speech-2.6-turbo": {
+    "name": "speech-2.6-turbo",
+    "class": "src.services.provider.minimax.MiniMaxAudioService",
+    "args": [
+      "speech-2.6-turbo"
+    ],
+    "voices": [
+      {
+        "id": "male-qn-qingse",
+        "name": "青涩青年",
+        "gender": "male",
+        "desc": "青涩青年风格中文普通话男声"
+      },
+      {
+        "id": "male-qn-jingying",
+        "name": "精英青年",
+        "gender": "male",
+        "desc": "精英青年风格中文普通话男声"
+      },
+      {
+        "id": "male-qn-badao",
+        "name": "霸道青年",
+        "gender": "male",
+        "desc": "沉稳有力的中文普通话青年男声"
+      },
+      {
+        "id": "male-qn-daxuesheng",
+        "name": "青年大学生",
+        "gender": "male",
+        "desc": "青年大学生风格中文普通话男声"
+      },
+      {
+        "id": "female-shaonv",
+        "name": "少女",
+        "gender": "female",
+        "desc": "清亮少女风格中文普通话女声"
+      },
+      {
+        "id": "female-yujie",
+        "name": "御姐",
+        "gender": "female",
+        "desc": "成熟干练风格中文普通话女声"
+      },
+      {
+        "id": "female-chengshu",
+        "name": "成熟女性",
+        "gender": "female",
+        "desc": "成熟女性风格中文普通话女声"
+      },
+      {
+        "id": "female-tianmei",
+        "name": "甜美女性",
+        "gender": "female",
+        "desc": "甜美风格中文普通话女声"
+      },
+      {
+        "id": "Chinese (Mandarin)_News_Anchor",
+        "name": "新闻女声",
+        "gender": "female",
+        "desc": "专业、播音腔的中年女性新闻主播，标准普通话"
+      },
+      {
+        "id": "Chinese (Mandarin)_Male_Announcer",
+        "name": "播报男声",
+        "gender": "male",
+        "desc": "富有磁性的中年男性播报员声音，标准普通话，清晰而权威"
+      },
+      {
+        "id": "Chinese (Mandarin)_Gentleman",
+        "name": "温润男声",
+        "gender": "male",
+        "desc": "温润磁性的青年男性声音，标准普通话"
+      },
+      {
+        "id": "Chinese (Mandarin)_Sweet_Lady",
+        "name": "甜美女声",
+        "gender": "female",
+        "desc": "温柔甜美的青年女性声音，标准普通话"
+      },
+      {
+        "id": "Cantonese_ProfessionalHost（F)",
+        "name": "粤语专业女主持",
+        "gender": "female",
+        "desc": "中性、专业的青年女性粤语主持人声音"
+      },
+      {
+        "id": "Cantonese_ProfessionalHost（M)",
+        "name": "粤语专业男主持",
+        "gender": "male",
+        "desc": "中性、专业的青年男性粤语主持人声音"
+      }
+    ],
+    "enabled": true
+  }
+}

@@ -1,0 +1,42 @@
+{
+    "tts-1": {
+        "name": "TTS-1",
+        "class": "src.services.provider.openai.OpenAIAudioService",
+        "args": [
+            "tts-1"
+        ],
+        "voices": [
+            {
+                "id": "alloy",
+                "name": "Alloy",
+                "gender": "female"
+            },
+            {
+                "id": "nova",
+                "name": "Nova",
+                "gender": "female"
+            },
+            {
+                "id": "shimmer",
+                "name": "Shimmer",
+                "gender": "female"
+            },
+            {
+                "id": "fable",
+                "name": "Fable",
+                "gender": "female"
+            },
+            {
+                "id": "echo",
+                "name": "Echo",
+                "gender": "male"
+            },
+            {
+                "id": "onyx",
+                "name": "Onyx",
+                "gender": "male"
+            }
+        ],
+        "enabled": true
+    }
+}

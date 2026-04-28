@@ -1,0 +1,6 @@
+{
+  "OSS_REGION": "oss-cn-shanghai",
+  "OSS_ENDPOINT": "oss-cn-shanghai.aliyuncs.com",
+  "OSS_BUCKET": "your-bucket-name",
+  "STORAGE_TYPE": "oss"
+}

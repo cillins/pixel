@@ -1,0 +1,314 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Production Bible Configuration",
+  "description": "制作宝典配置模板 - 定义电影制作的整体艺术方向和策略",
+  "type": "object",
+  "required": [
+    "director_profile",
+    "visual_profile",
+    "casting_profile",
+    "costume_profile",
+    "editor_profile",
+    "sound_profile"
+  ],
+  "properties": {
+    "director_profile": {
+      "type": "object",
+      "description": "导演风格配置",
+      "required": ["name", "narrative_rules"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "导演名称（选择知名导演作为参考）",
+          "examples": [
+            "孔笙 (Kong Sheng)",
+            "郑晓龙 (Zheng Xiaolong)",
+            "张黎 (Zhang Li)",
+            "辛爽 (Xin Shuang)",
+            "王家卫 (Wong Kar-wai)",
+            "李路 (Li Lu)",
+            "曹盾 (Cao Dun)",
+            "王伟 (Wang Wei)",
+            "汪俊 (Wang Jun)",
+            "徐纪周 (Xu Jizhou)",
+            "吕行 (Lu Xing)",
+            "丁黑 (Ding Hei)"
+          ]
+        },
+        "narrative_rules": {
+          "type": "string",
+          "description": "具体的叙事规则和风格特征",
+          "examples": [
+            "细腻的情感铺陈，克制的镜头语言，注重家庭伦理冲突",
+            "厚重写实，长镜头运用，关注底层人物命运",
+            "历史权谋，群像塑造，宏大叙事与细节并重"
+          ]
+        },
+        "narrative_style": {
+          "type": "string",
+          "description": "叙事手法",
+          "enum": [
+            "线性叙事",
+            "非线性/插叙",
+            "多线并行",
+            "倒叙",
+            "意识流",
+            "伪纪录片"
+          ],
+          "default": "线性叙事"
+        }
+      }
+    },
+    "visual_profile": {
+      "type": "object",
+      "description": "视觉风格配置",
+      "required": ["style_name", "palette"],
+      "properties": {
+        "style_name": {
+          "type": "string",
+          "description": "画风名称",
+          "examples": [
+            "现实主义/纪录片感",
+            "电影质感/胶片风",
+            "赛博朋克/霓虹",
+            "古风/水墨",
+            "极简主义/冷淡",
+            "唯美/梦幻",
+            "暗黑/哥特"
+          ]
+        },
+        "palette": {
+          "type": "string",
+          "description": "核心配色方案",
+          "examples": [
+            "青绿山水色调与暖金点缀",
+            "冷峻蓝灰色调，霓虹粉紫点缀",
+            "温暖橙黄色调，自然光感",
+            "低饱和灰色调，压抑氛围"
+          ]
+        },
+        "color_style": {
+          "type": "string",
+          "description": "色调氛围",
+          "enum": [
+            "电影感",
+            "暖色调",
+            "冷色调",
+            "黑白",
+            "复古/胶片感",
+            "赛博朋克",
+            "高饱和",
+            "低饱和/灰色调"
+          ],
+          "default": "电影感"
+        }
+      }
+    },
+    "casting_profile": {
+      "type": "object",
+      "description": "选角策略配置",
+      "required": ["vibe"],
+      "properties": {
+        "vibe": {
+          "type": "string",
+          "description": "选角气质和面部特征原型",
+          "examples": [
+            "具有亲和力的邻家感，坚毅的眼神",
+            "冷峻硬朗，棱角分明的面部线条",
+            "温柔细腻，柔和的面部特征",
+            "精明干练，锐利的眼神"
+          ]
+        }
+      }
+    },
+    "costume_profile": {
+      "type": "object",
+      "description": "造型风格配置",
+      "required": ["style"],
+      "properties": {
+        "style": {
+          "type": "string",
+          "description": "服装风格、时代、阶级或材质特征",
+          "examples": [
+            "精致宋代服饰，丝绸与刺绣",
+            "现代都市职业装，简约专业",
+            "赛博朋克战术装备，金属与皮革",
+            "民国旗袍，复古优雅"
+          ]
+        },
+        "costume_style": {
+          "type": "string",
+          "description": "服装风格类型",
+          "enum": [
+            "现代日常",
+            "古装汉服",
+            "民国风情",
+            "赛博科幻",
+            "职业制服",
+            "街头潮流",
+            "极简森系",
+            "奢华礼服"
+          ],
+          "default": "现代日常"
+        }
+      }
+    },
+    "editor_profile": {
+      "type": "object",
+      "description": "剪辑策略配置",
+      "required": ["pace", "cutting_rule"],
+      "properties": {
+        "pace": {
+          "type": "string",
+          "description": "剪辑节奏（快/慢）",
+          "enum": [
+            "缓慢/沉浸",
+            "明快/流畅",
+            "快速/凌厉",
+            "极速/碎片化",
+            "舒缓/诗意"
+          ],
+          "examples": [
+            "流畅明快",
+            "缓慢沉浸",
+            "快速凌厉"
+          ]
+        },
+        "cutting_rule": {
+          "type": "string",
+          "description": "剪辑具体规则",
+          "examples": [
+            "对话场景使用正反打，动作场景快速剪辑",
+            "长镜头为主，减少剪辑点，营造沉浸感",
+            "快速剪辑，碎片化叙事，营造紧张感"
+          ]
+        }
+      }
+    },
+    "sound_profile": {
+      "type": "object",
+      "description": "音效策略配置",
+      "required": ["mood"],
+      "properties": {
+        "mood": {
+          "type": "string",
+          "description": "听觉基调和音乐风格",
+          "examples": [
+            "宏大的管弦乐，温馨的钢琴曲",
+            "电子合成器音乐，冷峻科技感",
+            "传统民族乐器，悠扬古典",
+            "现代流行音乐，都市时尚"
+          ]
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "description": "元数据（可选）",
+      "properties": {
+        "movie_tone": {
+          "type": "string",
+          "description": "整体基调",
+          "enum": [
+            "悬疑/惊悚",
+            "古装/权谋",
+            "现代/都市",
+            "科幻/未来",
+            "喜剧/荒诞",
+            "动作/犯罪",
+            "爱情/治愈",
+            "奇幻/仙侠",
+            "现实/人文"
+          ]
+        },
+        "target_audience": {
+          "type": "string",
+          "description": "目标受众",
+          "enum": [
+            "全年龄段",
+            "青少年",
+            "年轻女性",
+            "年轻男性",
+            "成年观众",
+            "家庭观众",
+            "资深影迷"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "创建时间"
+        },
+        "version": {
+          "type": "string",
+          "description": "版本号",
+          "default": "1.0.0"
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "director_profile": {
+        "name": "李安",
+        "narrative_rules": "细腻的情感铺陈，克制的镜头语言，注重家庭伦理冲突",
+        "narrative_style": "线性叙事"
+      },
+      "visual_profile": {
+        "style_name": "东方水墨奇幻",
+        "palette": "青绿山水色调与暖金点缀",
+        "color_style": "电影感"
+      },
+      "casting_profile": {
+        "vibe": "具有亲和力的邻家感，坚毅的眼神"
+      },
+      "costume_profile": {
+        "style": "精致宋代服饰，丝绸与刺绣",
+        "costume_style": "古装汉服"
+      },
+      "editor_profile": {
+        "pace": "明快/流畅",
+        "cutting_rule": "对话场景使用正反打，动作场景快速剪辑"
+      },
+      "sound_profile": {
+        "mood": "宏大的管弦乐，温馨的钢琴曲"
+      },
+      "metadata": {
+        "movie_tone": "古装/权谋",
+        "target_audience": "成年观众",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "director_profile": {
+        "name": "辛爽 (Xin Shuang)",
+        "narrative_rules": "非线性叙事，时间线交织，悬疑氛围营造，细节伏笔密集",
+        "narrative_style": "非线性/插叙"
+      },
+      "visual_profile": {
+        "style_name": "现实主义/纪录片感",
+        "palette": "低饱和灰色调，冷峻压抑，偶有暖色点缀",
+        "color_style": "低饱和/灰色调"
+      },
+      "casting_profile": {
+        "vibe": "生活化气质，真实感强，面部线条自然"
+      },
+      "costume_profile": {
+        "style": "东北90年代服装，棉袄、工装，生活化",
+        "costume_style": "现代日常"
+      },
+      "editor_profile": {
+        "pace": "缓慢/沉浸",
+        "cutting_rule": "长镜头为主，减少剪辑点，营造沉浸感和时间流逝感"
+      },
+      "sound_profile": {
+        "mood": "低频环境音，压抑氛围，偶有怀旧音乐"
+      },
+      "metadata": {
+        "movie_tone": "悬疑/惊悚",
+        "target_audience": "成年观众",
+        "version": "1.0.0"
+      }
+    }
+  ]
+}

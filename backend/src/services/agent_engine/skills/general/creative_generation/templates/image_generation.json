@@ -1,0 +1,144 @@
+{
+  "name": "图像生成标准模板",
+  "description": "用于生成高质量图像的标准参数配置",
+  "version": "1.0.0",
+  "templates": {
+    "character_portrait": {
+      "name": "角色肖像",
+      "prompt_template": "{{CHARACTER_NAME}}，{{AGE}}，{{APPEARANCE}}，{{CLOTHING}}，{{EXPRESSION}}，{{STYLE}}风格，高质量，精细细节，专业摄影",
+      "model": "wan2.6-image",
+      "size": "3:4",
+      "steps": 40,
+      "variables": {
+        "CHARACTER_NAME": "角色名称",
+        "AGE": "年龄描述",
+        "APPEARANCE": "外貌特征",
+        "CLOTHING": "服装描述",
+        "EXPRESSION": "表情描述",
+        "STYLE": "艺术风格（anime/realistic）"
+      },
+      "example": {
+        "CHARACTER_NAME": "年轻女性",
+        "AGE": "20岁左右",
+        "APPEARANCE": "长发飘逸，大眼睛",
+        "CLOTHING": "白色连衣裙",
+        "EXPRESSION": "微笑着看向镜头",
+        "STYLE": "anime"
+      }
+    },
+    "scene_landscape": {
+      "name": "场景风景",
+      "prompt_template": "{{LOCATION}}，{{TIME_OF_DAY}}，{{WEATHER}}，{{ATMOSPHERE}}，{{ELEMENTS}}，电影级画质，8K分辨率，专业构图",
+      "model": "z-image",
+      "size": "16:9",
+      "steps": 35,
+      "variables": {
+        "LOCATION": "地点描述",
+        "TIME_OF_DAY": "时间（白天/夜晚/黄昏）",
+        "WEATHER": "天气状况",
+        "ATMOSPHERE": "氛围描述",
+        "ELEMENTS": "关键元素"
+      },
+      "example": {
+        "LOCATION": "魔法森林",
+        "TIME_OF_DAY": "黄昏",
+        "WEATHER": "晴朗",
+        "ATMOSPHERE": "神秘而宁静",
+        "ELEMENTS": "发光的蘑菇，古老的树木，飘浮的光点"
+      }
+    },
+    "object_showcase": {
+      "name": "物品展示",
+      "prompt_template": "{{OBJECT_NAME}}，{{MATERIAL}}，{{DETAILS}}，{{BACKGROUND}}，产品摄影，工作室光照，高清细节",
+      "model": "qwen-image",
+      "size": "1:1",
+      "steps": 30,
+      "variables": {
+        "OBJECT_NAME": "物品名称",
+        "MATERIAL": "材质描述",
+        "DETAILS": "细节特征",
+        "BACKGROUND": "背景描述"
+      },
+      "example": {
+        "OBJECT_NAME": "魔法杖",
+        "MATERIAL": "木质手柄，水晶顶端",
+        "DETAILS": "雕刻精美的符文，发光的蓝色宝石",
+        "BACKGROUND": "纯黑色背景"
+      }
+    },
+    "action_scene": {
+      "name": "动作场景",
+      "prompt_template": "{{CHARACTER}}正在{{ACTION}}，{{ENVIRONMENT}}，{{CAMERA_ANGLE}}，动态构图，运动模糊，电影级特效",
+      "model": "z-image",
+      "size": "16:9",
+      "steps": 40,
+      "variables": {
+        "CHARACTER": "角色描述",
+        "ACTION": "动作描述",
+        "ENVIRONMENT": "环境描述",
+        "CAMERA_ANGLE": "镜头角度"
+      },
+      "example": {
+        "CHARACTER": "年轻的魔法师",
+        "ACTION": "释放火焰魔法",
+        "ENVIRONMENT": "战斗竞技场，火光四射",
+        "CAMERA_ANGLE": "低角度仰拍"
+      }
+    }
+  },
+  "quality_presets": {
+    "draft": {
+      "name": "草稿质量",
+      "steps": 20,
+      "description": "快速预览，适合测试想法"
+    },
+    "standard": {
+      "name": "标准质量",
+      "steps": 30,
+      "description": "平衡质量和速度，推荐默认"
+    },
+    "high": {
+      "name": "高质量",
+      "steps": 50,
+      "description": "精细细节，适合最终输出"
+    },
+    "ultra": {
+      "name": "超高质量",
+      "steps": 80,
+      "description": "最高质量，耗时较长"
+    }
+  },
+  "style_presets": {
+    "anime": {
+      "name": "动漫风格",
+      "keywords": "anime style, cel shading, vibrant colors",
+      "model": "wan2.6-image"
+    },
+    "realistic": {
+      "name": "写实风格",
+      "keywords": "photorealistic, natural lighting, realistic details",
+      "model": "qwen-image"
+    },
+    "cinematic": {
+      "name": "电影风格",
+      "keywords": "cinematic lighting, film grain, dramatic atmosphere",
+      "model": "z-image"
+    },
+    "cartoon": {
+      "name": "卡通风格",
+      "keywords": "cartoon style, simplified shapes, bright colors",
+      "model": "z-image"
+    }
+  },
+  "usage_example": {
+    "description": "如何使用此模板",
+    "steps": [
+      "1. 选择合适的模板类型（character_portrait, scene_landscape 等）",
+      "2. 填充模板变量",
+      "3. 选择质量预设（draft, standard, high, ultra）",
+      "4. 选择风格预设（anime, realistic, cinematic, cartoon）",
+      "5. 调用 generate_image API"
+    ],
+    "code_example": "# 使用角色肖像模板\ntemplate = templates['character_portrait']\nprompt = template['prompt_template'].format(\n    CHARACTER_NAME='艾莉丝',\n    AGE='18岁',\n    APPEARANCE='金色长发，蓝色眼睛',\n    CLOTHING='魔法学院制服',\n    EXPRESSION='自信的微笑',\n    STYLE='anime'\n)\n\ngenerate_image(\n    prompt=prompt,\n    model=template['model'],\n    size=template['size'],\n    steps=quality_presets['high']['steps']\n)"
+  }
+}

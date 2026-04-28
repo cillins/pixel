@@ -1,0 +1,22 @@
+{
+  "lyrics-2.5": {
+    "name": "lyrics-2.5",
+    "class": "src.services.provider.minimax.MiniMaxMusicService",
+    "args": [
+      "music-2.5"
+    ],
+    "type": "lyrics",
+    "enabled": true,
+    "is_default": true
+  },
+  "music-2.5": {
+    "name": "music-2.5",
+    "class": "src.services.provider.minimax.MiniMaxMusicService",
+    "args": [
+      "music-2.5"
+    ],
+    "type": "music",
+    "enabled": true,
+    "is_default": true
+  }
+}

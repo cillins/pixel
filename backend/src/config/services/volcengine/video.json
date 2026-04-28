@@ -1,0 +1,138 @@
+{
+    "doubao-seedance-1.5-pro": {
+        "name": "SeeDance 1.5 Pro",
+        "class": "src.services.provider.volcengine.video.VolcengineVideoService",
+        "args": [
+            "doubao-seedance-1.5-pro"
+        ],
+        "capabilities": {
+            "supportsTextToVideo": true,
+            "supportsImageToVideo": true,
+            "supportsFirstFrame": true,
+            "supportsLastFrame": true,
+            "supportsMultiImage": false,
+            "supportsMultiVideo": false,
+            "supportsLora": false
+        },
+        "variants": {
+            "t2v": "doubao-seedance-1-5-pro-251215",
+            "i2v": "doubao-seedance-1-5-pro-251215",
+            "kf2v": "doubao-seedance-1-5-pro-251215"
+        },
+        "resolutions": {
+            "720P": {
+                "16:9": "1280x720",
+                "9:16": "720x1280",
+                "1:1": "1280x1280",
+                "4:3": "1280x960",
+                "3:4": "960x1280"
+            }
+        },
+        "durations": {
+            "values": [
+                4,
+                12
+            ]
+        },
+        "counts": {
+            "min": 1,
+            "max": 4
+        },
+        "enabled": true
+    },
+    "doubao-seedance-1.0-pro": {
+        "name": "SeeDance 1.0 Pro",
+        "class": "src.services.provider.volcengine.video.VolcengineVideoService",
+        "args": [
+            "doubao-seedance-1-0-pro-250528"
+        ],
+        "capabilities": {
+            "supportsTextToVideo": true,
+            "supportsImageToVideo": true,
+            "supportsFirstFrame": true,
+            "supportsLastFrame": true,
+            "supportsMultiImage": false,
+            "supportsMultiVideo": false,
+            "supportsLora": false
+        },
+        "variants": {
+            "t2v": "doubao-seedance-1-0-pro-250528",
+            "i2v": "doubao-seedance-1-0-pro-250528",
+            "kf2v": "doubao-seedance-1-0-pro-250528"
+        },
+        "resolutions": {
+            "720P": {
+                "16:9": "1248×704",
+                "9:16": "704x1248",
+                "1:1": "960×960",
+                "4:3": "1120×832",
+                "3:4": "832x1120"
+            },
+            "1080P": {
+                "16:9": "1920x1088",
+                "9:16": "1088x1920",
+                "1:1": "1440×1440",
+                "4:3": "1664×1248",
+                "3:4": "1248x1664"
+            }
+        },
+        "durations": {
+            "values": [
+                2,
+                12
+            ]
+        },
+        "counts": {
+            "min": 1,
+            "max": 4
+        },
+        "enabled": true
+    },
+    "doubao-seedance-1.0-pro-fast": {
+        "name": "SeeDance 1.0 Pro Fast",
+        "class": "src.services.provider.volcengine.video.VolcengineVideoService",
+        "args": [
+            "doubao-seedance-1-0-pro-fast-251015"
+        ],
+        "capabilities": {
+            "supportsTextToVideo": true,
+            "supportsImageToVideo": true,
+            "supportsFirstFrame": true,
+            "supportsLastFrame": false,
+            "supportsMultiImage": false,
+            "supportsMultiVideo": false,
+            "supportsLora": false
+        },
+        "variants": {
+            "t2v": "doubao-seedance-1-0-pro-fast-251015",
+            "i2v": "doubao-seedance-1-0-pro-fast-251015"
+        },
+        "resolutions": {
+            "720P": {
+                "16:9": "1248×704",
+                "9:16": "704x1248",
+                "1:1": "960×960",
+                "4:3": "1120×832",
+                "3:4": "832x1120"
+            },
+            "1080P": {
+                "16:9": "1920x1088",
+                "9:16": "1088x1920",
+                "1:1": "1440×1440",
+                "4:3": "1664×1248",
+                "3:4": "1248x1664"
+            }
+        },
+        "durations": {
+            "values": [
+                2,
+                12
+            ]
+        },
+        "counts": {
+            "min": 1,
+            "max": 4
+        },
+        "enabled": true
+    }
+}

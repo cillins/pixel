@@ -1,0 +1,11 @@
+{
+    "base_url": "https://api.minimaxi.com/v1",
+    "MiniMax-M2.11": {
+        "name": "MiniMax M2.1",
+        "class": "src.services.provider.openai_service.OpenAIService",
+        "args": [
+            "MiniMax-M2.1"
+        ],
+        "enabled": true
+    }
+}

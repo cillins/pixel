@@ -1,0 +1,152 @@
+{
+  "styles": [
+    {
+      "id": "cyberpunk",
+      "name": "赛博朋克",
+      "type": "prompt",
+      "desc": "高对比度霓虹灯光，未来主义建筑，机械改造",
+      "prompt": "cyberpunk style, neon lights, high contrast, futuristic buildings, mechanical modifications",
+      "color": "from-pink-500/20 to-blue-500/20"
+    },
+    {
+      "id": "ink",
+      "name": "水墨风",
+      "type": "prompt",
+      "desc": "传统中国水墨渲染，黑白灰为主，意境深远",
+      "prompt": "traditional chinese ink painting style, black and white, artistic conception, ink wash",
+      "color": "from-gray-200/10 to-gray-900/10"
+    },
+    {
+      "id": "pixar",
+      "name": "皮克斯风格",
+      "type": "prompt",
+      "desc": "3D卡通渲染，色彩鲜艳，光影柔和，表情夸张",
+      "prompt": "pixar style, 3d cartoon rendering, vibrant colors, soft lighting, expressive",
+      "color": "from-orange-400/20 to-yellow-400/20"
+    },
+    {
+      "id": "anime",
+      "name": "日漫",
+      "type": "prompt",
+      "desc": "典型日本动画风格，线条清晰，赛璐璐上色",
+      "prompt": "japanese anime style, clear lines, cel shading, 2d animation",
+      "color": "from-purple-500/20 to-pink-500/20"
+    },
+    {
+      "id": "chinese-anime",
+      "name": "国漫风",
+      "type": "prompt",
+      "desc": "中国现代动画风格，融合传统与现代元素，色彩华丽",
+      "prompt": "chinese donghua style, chinese anime, elegant, detailed background, vibrant colors, mix of traditional and modern aesthetics",
+      "color": "from-red-500/20 to-yellow-500/20"
+    },
+    {
+      "id": "cel-shading",
+      "name": "赛璐璐风",
+      "type": "prompt",
+      "desc": "经典的赛璐璐上色风格，阴影边缘硬朗，色彩鲜明",
+      "prompt": "cel shading, hard shadows, flat colors, anime coloring style, clean lines",
+      "color": "from-blue-400/20 to-indigo-400/20"
+    },
+    {
+      "id": "korean-webtoon",
+      "name": "韩漫风",
+      "type": "prompt",
+      "desc": "韩国条漫风格，人物美型，色彩明亮，光影细腻",
+      "prompt": "manhwa style, korean webtoon, beautiful characters, detailed eyes, soft lighting, vibrant digital art",
+      "color": "from-pink-400/20 to-rose-400/20"
+    },
+    {
+      "id": "american-comic",
+      "name": "美漫风",
+      "type": "prompt",
+      "desc": "美国漫画风格，线条粗犷，阴影浓重，动态感强",
+      "prompt": "american comic book style, bold lines, heavy shadows, dynamic poses, halftone patterns, marvel/dc style",
+      "color": "from-red-600/20 to-blue-600/20"
+    },
+    {
+      "id": "ghibli",
+      "name": "吉卜力风格",
+      "type": "prompt",
+      "desc": "宫崎骏动画风格，色彩清新自然，细节丰富，治愈系",
+      "prompt": "studio ghibli style, miyazaki hayao style, anime scenery, vibrant colors, lush greenery, detailed clouds, soothing atmosphere",
+      "color": "from-green-400/20 to-blue-400/20"
+    },
+    {
+      "id": "realistic",
+      "name": "写实",
+      "type": "prompt",
+      "desc": "电影级写实渲染，细节丰富，光照真实",
+      "prompt": "cinematic realistic, highly detailed, photorealistic, 8k, movie quality",
+      "color": "from-blue-900/20 to-slate-900/20"
+    },
+    {
+      "id": "hand-drawn",
+      "name": "手绘",
+      "type": "prompt",
+      "desc": "传统手绘质感，笔触明显，艺术感强",
+      "prompt": "hand-drawn style, visible brush strokes, artistic, sketch",
+      "color": "from-emerald-500/20 to-teal-500/20"
+    },
+    {
+      "id": "watercolor",
+      "name": "水彩画",
+      "type": "prompt",
+      "desc": "水彩晕染效果，色彩通透，艺术感强",
+      "prompt": "watercolor painting, wet on wet, soft blending, artistic, translucent colors, paper texture",
+      "color": "from-cyan-400/20 to-blue-300/20"
+    },
+    {
+      "id": "oil-painting",
+      "name": "油画",
+      "type": "prompt",
+      "desc": "厚涂油画质感，笔触丰富，光影层次感强",
+      "prompt": "oil painting, impasto, textured canvas, classical art, rich colors, visible brushwork",
+      "color": "from-amber-700/20 to-yellow-600/20"
+    },
+    {
+      "id": "pixel-art",
+      "name": "像素风",
+      "type": "prompt",
+      "desc": "复古8-bit/16-bit像素艺术，怀旧游戏风格",
+      "prompt": "pixel art, 16-bit, retro game style, dot art, low resolution aesthetics",
+      "color": "from-purple-600/20 to-indigo-600/20"
+    },
+    {
+      "id": "ukiyo-e",
+      "name": "浮世绘",
+      "type": "prompt",
+      "desc": "日本传统木刻版画风格，线条流畅，色彩古朴",
+      "prompt": "ukiyo-e style, japanese woodblock print, traditional japanese art, flat colors, bold outlines",
+      "color": "from-red-400/20 to-orange-300/20"
+    },
+    {
+      "id": "vaporwave",
+      "name": "蒸汽波",
+      "type": "prompt",
+      "desc": "80年代复古未来主义，霓虹色彩，故障艺术",
+      "prompt": "vaporwave style, 80s retro aesthetics, neon pink and blue, glitch art, surrealism, statue, palm trees",
+      "color": "from-pink-600/20 to-purple-600/20"
+    },
+    {
+      "id": "low-poly",
+      "name": "低多边形",
+      "type": "prompt",
+      "desc": "3D几何多边形风格，简约抽象，棱角分明",
+      "prompt": "low poly style, 3d geometric, minimalist, angular, flat shading, isometric",
+      "color": "from-blue-500/20 to-cyan-500/20"
+    },
+    {
+      "id": "clay-style-lora",
+      "name": "黏土风 (LoRA)",
+      "type": "lora",
+      "desc": "特殊的黏土材质风格",
+      "lora": {
+        "id": "lora-clay-v1",
+        "base_model": "modelscope/qwen-image",
+        "trigger_word": "clay style"
+      },
+      "color": "from-amber-600/20 to-orange-600/20"
+    }
+  ]
+}

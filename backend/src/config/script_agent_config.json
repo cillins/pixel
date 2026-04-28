@@ -1,0 +1,16 @@
+{
+  "roles": {
+    "story_architect": "moonshot-v1-8k",
+    "character_consultant": "moonshot-v1-8k",
+    "scriptwriter": "moonshot-v1-8k",
+    "director": "moonshot-v1-8k",
+    "auditor": "moonshot-v1-8k",
+    "moderator": "moonshot-v1-8k",
+    "psychologist": "moonshot-v1-8k",
+    "visualizer": "moonshot-v1-8k",
+    "continuity_manager": "moonshot-v1-8k",
+    "showrunner": "moonshot-v1-8k",
+    "chief_editor": "moonshot-v1-8k",
+    "specialist": "moonshot-v1-8k"
+  }
+}

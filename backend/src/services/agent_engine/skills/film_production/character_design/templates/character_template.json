@@ -1,0 +1,381 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Character Design Template",
+  "description": "角色设计模板 - 定义角色的视觉形象和特征",
+  "type": "object",
+  "required": [
+    "name",
+    "desc",
+    "age",
+    "gender",
+    "role",
+    "emotion",
+    "appearance",
+    "tags",
+    "image_prompt"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "角色名称",
+      "examples": ["江瑜", "李承宥", "王婆"]
+    },
+    "desc": {
+      "type": "string",
+      "description": "角色简介及作用",
+      "examples": [
+        "女主角，温柔善良的年轻女性，故事的核心人物",
+        "男主角，冷峻沉稳的中年男子，与女主角有复杂的情感纠葛"
+      ]
+    },
+    "age": {
+      "type": "integer",
+      "description": "预估年龄",
+      "minimum": 0,
+      "maximum": 120,
+      "examples": [25, 40, 60]
+    },
+    "gender": {
+      "type": "string",
+      "description": "性别",
+      "enum": ["男", "女", "未知"],
+      "examples": ["女", "男"]
+    },
+    "role": {
+      "type": "string",
+      "description": "角色定位",
+      "enum": ["主角", "配角", "反派", "龙套", "群演"],
+      "examples": ["主角", "配角", "反派"]
+    },
+    "emotion": {
+      "type": "string",
+      "description": "主要情绪基调",
+      "enum": [
+        "平静",
+        "喜悦",
+        "悲伤",
+        "愤怒",
+        "恐惧",
+        "惊讶",
+        "自信",
+        "思索"
+      ],
+      "examples": ["平静", "悲伤", "自信"]
+    },
+    "appearance": {
+      "type": "object",
+      "description": "外貌特征详细描述",
+      "required": ["face", "body", "hair", "skin"],
+      "properties": {
+        "face": {
+          "type": "object",
+          "description": "面部特征",
+          "properties": {
+            "eyes": {
+              "type": "string",
+              "description": "眼睛特征",
+              "examples": [
+                "锐利的丹凤眼，眼角微微上扬",
+                "温柔的大眼睛，眼神明亮",
+                "小而锐利的眼睛，透露精明"
+              ]
+            },
+            "nose": {
+              "type": "string",
+              "description": "鼻子特征",
+              "examples": [
+                "高挺的鼻梁，鼻翼小巧",
+                "扁平的鼻子，鼻翼较宽"
+              ]
+            },
+            "mouth": {
+              "type": "string",
+              "description": "嘴唇特征",
+              "examples": [
+                "薄唇紧抿，嘴角微微下垂",
+                "厚唇微笑，嘴角上扬"
+              ]
+            },
+            "face_shape": {
+              "type": "string",
+              "description": "脸型",
+              "examples": [
+                "棱角分明的方脸",
+                "柔和的鹅蛋脸",
+                "圆润的圆脸"
+              ]
+            }
+          }
+        },
+        "body": {
+          "type": "object",
+          "description": "体型身材",
+          "properties": {
+            "height": {
+              "type": "string",
+              "description": "身高描述",
+              "examples": ["高挑，约175cm", "中等身高，约165cm", "娇小，约155cm"]
+            },
+            "build": {
+              "type": "string",
+              "description": "体型",
+              "examples": ["纤瘦", "匀称", "健壮", "丰满"]
+            },
+            "posture": {
+              "type": "string",
+              "description": "姿态",
+              "examples": ["挺拔优雅", "佝偻疲惫", "慵懒随意"]
+            }
+          }
+        },
+        "hair": {
+          "type": "object",
+          "description": "发型发色",
+          "properties": {
+            "length": {
+              "type": "string",
+              "description": "长度",
+              "examples": ["长发及腰", "中长发及肩", "短发齐耳"]
+            },
+            "texture": {
+              "type": "string",
+              "description": "质感",
+              "examples": ["柔顺光泽", "蓬松卷曲", "凌乱干枯"]
+            },
+            "color": {
+              "type": "string",
+              "description": "颜色",
+              "examples": ["乌黑", "棕色", "银白", "金色"]
+            },
+            "style": {
+              "type": "string",
+              "description": "发型",
+              "examples": ["披肩", "马尾", "丸子头", "编发"]
+            }
+          }
+        },
+        "skin": {
+          "type": "object",
+          "description": "皮肤特征",
+          "properties": {
+            "tone": {
+              "type": "string",
+              "description": "肤色",
+              "examples": ["白皙", "小麦色", "古铜色", "黝黑"]
+            },
+            "texture": {
+              "type": "string",
+              "description": "质感",
+              "examples": ["光滑细腻", "粗糙", "有光泽"]
+            },
+            "features": {
+              "type": "string",
+              "description": "特征",
+              "examples": [
+                "左眼角有一颗小痣",
+                "右脸颊有一道细长的疤痕",
+                "脸上有雀斑"
+              ]
+            }
+          }
+        },
+        "special_marks": {
+          "type": "string",
+          "description": "特殊标记（可选）",
+          "examples": [
+            "右脸颊有一道细长的疤痕，从眼角延伸到下颌",
+            "左臂有纹身，图案是龙",
+            "左手缺失小指"
+          ]
+        }
+      }
+    },
+    "costume": {
+      "type": "object",
+      "description": "服装造型",
+      "properties": {
+        "style": {
+          "type": "string",
+          "description": "服装风格",
+          "enum": [
+            "现代日常",
+            "古装汉服",
+            "民国风情",
+            "赛博科幻",
+            "职业制服",
+            "街头潮流",
+            "极简森系",
+            "奢华礼服"
+          ],
+          "examples": ["古装汉服", "现代日常", "赛博科幻"]
+        },
+        "description": {
+          "type": "string",
+          "description": "服装详细描述",
+          "examples": [
+            "身穿红色古装长裙，丝绸材质，绣着精致的花纹，腰间系着玉佩",
+            "身穿黑色皮革战术背心，金属护肩，左臂是银色的机械义肢",
+            "身穿白色T恤和蓝色牛仔裤，脚踩白色运动鞋"
+          ]
+        },
+        "material": {
+          "type": "string",
+          "description": "材质",
+          "examples": ["丝绸", "棉布", "皮革", "金属", "合成材料"]
+        },
+        "color": {
+          "type": "string",
+          "description": "主要颜色",
+          "examples": ["红色", "黑色", "白色", "蓝色"]
+        },
+        "accessories": {
+          "type": "array",
+          "description": "配饰",
+          "items": {
+            "type": "string"
+          },
+          "examples": [
+            ["玉佩", "发簪"],
+            ["机械手套", "全息投影装置"],
+            ["手表", "项链"]
+          ]
+        }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "description": "3-5个特征标签",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 3,
+      "maxItems": 5,
+      "examples": [
+        ["长发", "温柔", "古装", "红裙", "玉佩"],
+        ["短发", "冷酷", "现代", "黑衣", "伤疤"],
+        ["银发", "神秘", "科幻", "机械", "霓虹"]
+      ]
+    },
+    "image_prompt": {
+      "type": "string",
+      "description": "用于生成角色三视图的完整AI生图提示词",
+      "examples": [
+        "女性角色三视图，character sheet, concept art, split view, 正视图，左视图，后视图，全身站立，纯白背景，无手持物。年轻女性，约25岁，温柔气质。锐利的丹凤眼，眼神温柔而坚定，高挺的鼻梁，薄唇微笑，乌黑的长发柔顺地披在肩上。身穿红色古装长裙，丝绸材质，绣着精致的花纹，腰间系着玉佩。best quality, 8k, ultra detailed, anatomically correct, professional lighting",
+        "男性角色三视图，character sheet, concept art, split view, 正视图，左视图，后视图，全身站立，纯白背景，无手持物。中年男性，约40岁，冷峻气质。棱角分明的方脸，下颌线清晰，眼神锐利而深邃，薄唇紧抿，短发略显凌乱，鬓角有些许白发。身穿黑色长袍，棉布材质，简洁而庄重，腰间系着黑色腰带。best quality, 8k, ultra detailed, anatomically correct, professional lighting"
+      ]
+    },
+    "metadata": {
+      "type": "object",
+      "description": "元数据（可选）",
+      "properties": {
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "创建时间"
+        },
+        "version": {
+          "type": "string",
+          "description": "版本号",
+          "default": "1.0.0"
+        },
+        "source": {
+          "type": "string",
+          "description": "来源（剧本/小说）"
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "name": "江瑜",
+      "desc": "女主角，温柔善良的年轻女性，故事的核心人物",
+      "age": 25,
+      "gender": "女",
+      "role": "主角",
+      "emotion": "悲伤",
+      "appearance": {
+        "face": {
+          "eyes": "锐利的丹凤眼，眼角微微上扬，眼神温柔而坚定",
+          "nose": "高挺的鼻梁，鼻翼小巧",
+          "mouth": "薄唇微笑，嘴角微微上扬",
+          "face_shape": "柔和的鹅蛋脸"
+        },
+        "body": {
+          "height": "高挑，约175cm",
+          "build": "纤瘦",
+          "posture": "挺拔优雅"
+        },
+        "hair": {
+          "length": "长发及腰",
+          "texture": "柔顺光泽",
+          "color": "乌黑",
+          "style": "披肩"
+        },
+        "skin": {
+          "tone": "白皙",
+          "texture": "光滑细腻",
+          "features": "左眼角有一颗小痣"
+        }
+      },
+      "costume": {
+        "style": "古装汉服",
+        "description": "身穿红色古装长裙，丝绸材质，绣着精致的花纹，腰间系着玉佩",
+        "material": "丝绸",
+        "color": "红色",
+        "accessories": ["玉佩", "发簪"]
+      },
+      "tags": ["长发", "温柔", "古装", "红裙", "玉佩"],
+      "image_prompt": "女性角色三视图，character sheet, concept art, split view, 正视图，左视图，后视图，全身站立，纯白背景，无手持物。年轻女性，约25岁，温柔气质。锐利的丹凤眼，眼角微微上扬，眼神温柔而坚定，高挺的鼻梁，薄唇微笑，乌黑的长发柔顺地披在肩上。身穿红色古装长裙，丝绸材质，绣着精致的花纹，腰间系着玉佩。best quality, 8k, ultra detailed, anatomically correct, professional lighting",
+      "metadata": {
+        "version": "1.0.0",
+        "source": "剧本"
+      }
+    },
+    {
+      "name": "李承宥",
+      "desc": "男主角，冷峻沉稳的中年男子，与女主角有复杂的情感纠葛",
+      "age": 40,
+      "gender": "男",
+      "role": "主角",
+      "emotion": "平静",
+      "appearance": {
+        "face": {
+          "eyes": "眼神锐利而深邃，透露出冷漠",
+          "nose": "高挺的鼻梁",
+          "mouth": "薄唇紧抿，嘴角微微下垂",
+          "face_shape": "棱角分明的方脸，下颌线清晰"
+        },
+        "body": {
+          "height": "高大，约180cm",
+          "build": "健壮",
+          "posture": "挺拔"
+        },
+        "hair": {
+          "length": "短发",
+          "texture": "略显凌乱",
+          "color": "黑色，鬓角有些许白发",
+          "style": "自然"
+        },
+        "skin": {
+          "tone": "小麦色",
+          "texture": "粗糙",
+          "features": "右脸颊有一道细长的疤痕"
+        },
+        "special_marks": "右脸颊有一道细长的疤痕，从眼角延伸到下颌"
+      },
+      "costume": {
+        "style": "现代日常",
+        "description": "身穿黑色长袍，棉布材质，简洁而庄重，腰间系着黑色腰带",
+        "material": "棉布",
+        "color": "黑色",
+        "accessories": ["腰带"]
+      },
+      "tags": ["短发", "冷酷", "伤疤", "黑衣", "沉稳"],
+      "image_prompt": "男性角色三视图，character sheet, concept art, split view, 正视图，左视图，后视图，全身站立，纯白背景，无手持物。中年男性，约40岁，冷峻气质。棱角分明的方脸，下颌线清晰，眼神锐利而深邃，薄唇紧抿，短发略显凌乱，鬓角有些许白发，右脸颊有一道细长的疤痕。身穿黑色长袍，棉布材质，简洁而庄重，腰间系着黑色腰带。best quality, 8k, ultra detailed, anatomically correct, professional lighting",
+      "metadata": {
+        "version": "1.0.0",
+        "source": "剧本"
+      }
+    }
+  ]
+}
