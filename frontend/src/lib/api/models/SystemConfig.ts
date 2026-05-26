@@ -2,4 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+/**
+ * System configuration model.
+ */
 export type SystemConfig = Record<string, any>;

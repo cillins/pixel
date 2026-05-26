@@ -15,6 +15,7 @@ import {
 import { cn } from '@/utils';
 import { TasksService } from '@/lib/api';
 import { useCanvasStore } from '@/lib/store/canvasStore';
+import { logger } from '@/lib/utils/logger';
 
 interface GenerationTask {
   id: string;
@@ -58,7 +59,7 @@ export function GenerationQueuePanel({ isOpen, onClose }: GenerationQueuePanelPr
         setTasks(response.data as GenerationTask[]);
       }
     } catch (error) {
-      console.error('Failed to fetch tasks:', error);
+      logger.error('Failed to fetch tasks:', error);
     }
   };
 
@@ -67,7 +68,7 @@ export function GenerationQueuePanel({ isOpen, onClose }: GenerationQueuePanelPr
       await TasksService.cancelTask(taskId);
       fetchTasks();
     } catch (error) {
-      console.error('Failed to cancel task:', error);
+      logger.error('Failed to cancel task:', error);
     }
   };
 

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useReactFlow, Edge, addEdge } from '@xyflow/react';
+import { logger } from '@/lib/utils/logger';
 import { NodeType, AppNodeType, NodeStatus, InputAsset } from '../types/node';
 import { generateImage, generateVideo, generateAudio, generateMusic, generateLyrics } from '../services/canvasService';
 import { useAssetSaver } from '../hooks/useAssetSaver';
@@ -720,7 +721,7 @@ export const useCanvasInteraction = ({
                 }
             }
         } catch (e: any) {
-            console.error("Interaction Generation Failed", e);
+            logger.error("Interaction Generation Failed", e);
             const errorMsg = e?.message || 'Generation failed';
             const isCancelled = errorMsg === '已取消' || errorMsg.includes('cancel');
             setNodes((nds) => nds.map((n) => {

@@ -10,7 +10,7 @@ export type StoryboardSplitRequest = {
     project_id?: (string | null);
     model?: (string | null);
     /**
-     * Target language for storyboard
+     * Target language
      */
     language?: (string | null);
     known_characters?: null;

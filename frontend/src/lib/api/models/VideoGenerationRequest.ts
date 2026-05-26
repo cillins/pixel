@@ -3,28 +3,29 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * 泛型 Video Generation Request
+ * Generic Video Generation Request
  */
 export type VideoGenerationRequest = {
     prompt: string;
     /**
-     * 反向提示词
+     * Negative prompt
      */
     negativePrompt?: (string | null);
+    model: string;
     /**
-     * 输入图片列表 (首帧/尾帧/参考图)
+     * Input image list
      */
     imageInputs?: (Array<string> | null);
     /**
-     * 输入视频列表 (视频生视频)
+     * Input video list
      */
     videoInputs?: (Array<string> | null);
     /**
-     * 输入音频列表 (音频驱动)
+     * Input audio list
      */
     audioInputs?: (Array<string> | null);
     /**
-     * 是否生成有声视频
+     * Generate audio
      */
     enableAudio?: (boolean | null);
     duration?: number;
@@ -34,17 +35,20 @@ export type VideoGenerationRequest = {
      */
     resolution?: (string | null);
     /**
-     * 相机控制类型
+     * Number of videos to generate
+     */
+    'n'?: number;
+    /**
+     * Camera control type
      */
     cameraControl?: (string | null);
     /**
-     * 镜头类型
+     * Shot type
      */
     shotType?: (string | null);
-    model: string;  // 复合 ID 格式: provider/model_key
-    extraParams?: (Record<string, any> | null);
     projectId?: (string | null);
     source?: (string | null);
     sourceId?: (string | null);
+    extraParams?: (Record<string, any> | null);
 };
 

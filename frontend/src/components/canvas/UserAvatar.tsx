@@ -96,7 +96,7 @@ export function UserAvatar() {
     }
     await upload(file, {
       endpoint: getAvatarUploadUrl(user.id),
-      onProgress: (p) => console.log('[Upload]', p + '%'),
+      onProgress: () => {},
     });
 
     // Reset file input

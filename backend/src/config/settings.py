@@ -96,3 +96,18 @@ OTLP_ENDPOINT = os.getenv('OTLP_ENDPOINT', 'http://localhost:4317')
 
 # Task Management Configuration
 # Unified task manager is now always used
+
+# Production safety checks
+if NODE_ENV == 'production':
+    _missing_secrets = []
+    JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY', '')
+    if not JWT_SECRET_KEY or JWT_SECRET_KEY in ('', 'change-me', 'your-secret-key-here'):
+        _missing_secrets.append('JWT_SECRET_KEY')
+    MASTER_ENCRYPTION_KEY = os.getenv('MASTER_ENCRYPTION_KEY', '')
+    if not MASTER_ENCRYPTION_KEY or MASTER_ENCRYPTION_KEY in ('', 'change-me', 'your-encryption-key-here'):
+        _missing_secrets.append('MASTER_ENCRYPTION_KEY')
+    if _missing_secrets:
+        logger.warning(
+            f"Production mode: missing or insecure values for {', '.join(_missing_secrets)}. "
+            f"Set strong values in environment before serving traffic."
+        )

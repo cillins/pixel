@@ -39,8 +39,8 @@ flake8 src/ && mypy src/                   # Lint
 ```bash
 cd frontend
 pnpm install              # Install dependencies
-pnpm dev                  # Start dev server (localhost:3000)
-pnpm build                # Production build
+pnpm dev                  # Start dev server (localhost:3000), requires backend running
+pnpm build                # Production build (standalone output)
 pnpm lint                 # ESLint
 pnpm type-check           # tsc --noEmit
 pnpm format               # ESLint --fix
@@ -51,7 +51,7 @@ pnpm test:run             # Vitest (single run)
 pnpm test:coverage        # With coverage
 pnpm e2e                  # Playwright E2E tests
 
-# Regenerate API types after backend changes
+# Regenerate API types after backend changes (requires backend running at localhost:8000)
 pnpm gen:api
 ```
 
@@ -100,7 +100,7 @@ The `UnifiedTaskManager` (`src/services/task_manager/`) handles async generation
 
 ### API Proxy
 
-In development, Next.js rewrites (`next.config.mjs`) proxy `/api/*`, `/files/*`, `/uploads/*`, `/chat/*`, `/health` to the backend at `API_URL` (default `http://localhost:8000`). In production, set `NEXT_PUBLIC_API_URL` for direct browser-to-backend calls.
+In development, Next.js rewrites (`next.config.mjs`) proxy `/api/*`, `/files/*`, `/uploads/*`, `/config/*`, `/projects/*`, `/generations/*`, `/storage/*`, `/chat/*`, `/health` to the backend at `API_URL` (default `http://localhost:8000`) with a 5-minute timeout for long-running AI operations. In production, set `NEXT_PUBLIC_API_URL` for direct browser-to-backend calls.
 
 ### Database
 
@@ -123,3 +123,14 @@ Applied in order: error handler → request tracking → response formatter → 
 - JSON fields in SQLite use `sa_column=Column(JSON)` on SQLModel fields
 - Timestamps stored as Unix floats (not datetime objects) with `TimestampMixin` for ISO conversion
 - Soft delete pattern: `deleted_at` field, not physical deletion
+- Codebase has Chinese comments throughout (bilingual)
+- Redis is optional — gates rate limiting and security monitoring features
+- The chat router is mounted at root (not `/api/v1`) for OpenAI-compatible `/chat/completions` access
+- An admin UI is available via `sqladmin` at the `/admin` path
+- The frontend API client has two layers: auto-generated services (`src/lib/api/`) and a hand-written axios wrapper (`src/lib/api/apiClient.ts`) that handles JWT injection and token refresh — do not hand-edit the generated files
+
+## Documentation
+
+- `docs/API.md` — Complete API reference with examples
+- `docs/development-guide.md` — Development best practices and guidelines
+- `docs/FRONTEND_OPTIMIZATION.md` — Frontend optimization strategies

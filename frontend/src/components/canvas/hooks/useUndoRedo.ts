@@ -1,6 +1,7 @@
 import { useRef, useCallback, useState, useEffect } from 'react';
 import { CommandManager, Command } from '../commands';
 import { useCanvasStore } from '@/lib/store/canvasStore';
+import { logger } from '@/lib/utils/logger';
 
 /**
  * @deprecated 已弃用 - 使用 canvasStore 的增量历史系统
@@ -46,7 +47,7 @@ export const useUndoRedo = (maxHistorySize: number = 50) => {
         // 在新系统中，操作直接修改 canvasStore，历史自动保存
         // 为了保持兼容性，这里什么都不做
         if (process.env.NODE_ENV === 'development') {
-            console.warn('[useUndoRedo.execute] 已弃用，直接修改 canvasStore 即可');
+            logger.warn('[useUndoRedo.execute] 已弃用，直接修改 canvasStore 即可');
         }
     }, []);
 
@@ -89,7 +90,7 @@ export const useUndoRedo = (maxHistorySize: number = 50) => {
     }, []);
 
     if (process.env.NODE_ENV === 'development') {
-        console.warn('[useUndoRedo] 已弃用，请迁移到 useCanvasStore: const { undo, redo, canUndo, canRedo } = useCanvasStore()');
+        logger.warn('[useUndoRedo] 已弃用，请迁移到 useCanvasStore: const { undo, redo, canUndo, canRedo } = useCanvasStore()');
     }
 
     return {

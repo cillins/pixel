@@ -32,7 +32,7 @@ export function PageCard({
   const hasHeader = title || description || icon || headerActions;
 
   return (
-    <Card className={className}>
+    <Card className={cn('rounded-xl border-border/40 shadow-sm transition-all hover:shadow-lg hover:border-border', className)}>
       {hasHeader && (
         <CardHeader className={cn(
           'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4',

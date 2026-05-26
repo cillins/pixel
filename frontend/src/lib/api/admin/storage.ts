@@ -39,12 +39,12 @@ export interface PaginatedResponse<T> {
 }
 
 export const getStorageStats = async (): Promise<StorageStats> => {
-  const response = await client.get('/api/admin/storage/stats');
+  const response = await client.get('/api/v1/admin/storage/stats');
   return response.data;
 };
 
 export const listStorageFiles = async (params: { page?: number; pageSize?: number; userId?: string; projectId?: string }): Promise<PaginatedResponse<StorageFile>> => {
-  const response = await client.get('/api/admin/storage/files', { params });
+  const response = await client.get('/api/v1/admin/storage/files', { params });
   const { items, pagination } = response.data.data;
   return {
     items,
@@ -66,11 +66,11 @@ export interface StorageRankingResponse {
 }
 
 export const getStorageUserRanking = async (params: { page?: number; pageSize?: number; limit?: number }): Promise<StorageRankingResponse> => {
-  const response = await client.get('/api/admin/storage/ranking', { params });
+  const response = await client.get('/api/v1/admin/storage/ranking', { params });
   return response.data.data;
 };
 
 export const cleanupOrphanFiles = async (_params?: { dryRun?: boolean }): Promise<{ deleted: number }> => {
-  const response = await client.post('/api/admin/storage/cleanup');
+  const response = await client.post('/api/v1/admin/storage/cleanup');
   return response.data;
 };

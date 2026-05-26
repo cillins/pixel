@@ -1,6 +1,7 @@
 import { AppNodeData } from '../../../types/node';
 import { NodeExecutionStrategy, ExecutionContext } from '../types';
 import { generateImage, planStoryboard } from '../../canvasService';
+import { logger } from '@/lib/utils/logger';
 
 export class ImageStrategy implements NodeExecutionStrategy {
     async execute(context: ExecutionContext): Promise<void> {
@@ -51,7 +52,6 @@ export class ImageStrategy implements NodeExecutionStrategy {
                         const currentNode = context.nodes.find(n => n.id === nodeId);
                         if (currentNode?.type === 'appNode' &&
                             (currentNode.data.status === 'IDLE' || currentNode.data.error === '已取消')) {
-                            console.log('Storyboard generation cancelled');
                             updateNodeData(nodeId, {
                                 status: 'IDLE',
                                 error: '已取消',
@@ -103,7 +103,7 @@ export class ImageStrategy implements NodeExecutionStrategy {
                                 });
                                 return;
                             }
-                            console.error(`Failed to generate shot ${i + 1}:`, e);
+                            logger.error(`Failed to generate shot ${i + 1}:`, e);
                         }
                     }
 
@@ -126,7 +126,7 @@ export class ImageStrategy implements NodeExecutionStrategy {
                     return;
                 }
             } catch (e) {
-                console.warn("Storyboard planning failed, falling back to standard generation", e);
+                logger.warn("Storyboard planning failed, falling back to standard generation", e);
             }
         }
         

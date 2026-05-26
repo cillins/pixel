@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Copy, Check, Sparkles, Image as ImageIcon, Video } from 'lucide-react';
+import { logger } from '@/lib/utils/logger';
 
 interface PromptDisplayProps {
   prompt: string;
@@ -29,7 +30,7 @@ export default function PromptDisplay({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error('Failed to copy:', err);
+      logger.error('Failed to copy:', err);
     }
   };
 

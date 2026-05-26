@@ -43,8 +43,8 @@ export function CanvasShortcuts() {
                         <span className="text-[10px] text-muted-foreground">Keyboard Shortcuts</span>
                     </div>
                     <div className="space-y-2">
-                        {shortcuts.map((item, index) => (
-                            <div key={index} className="flex items-center justify-between text-xs group">
+                        {shortcuts.map((item) => (
+                            <div key={item.key} className="flex items-center justify-between text-xs group">
                                 <span className="text-muted-foreground group-hover:text-white/80 transition-colors">{item.desc}</span>
                                 <kbd className="px-1.5 py-0.5 bg-white/5 group-hover:bg-white/10 rounded border border-white/5 text-white/90 font-mono text-[10px] min-w-[20px] text-center transition-colors">
                                     {item.key}

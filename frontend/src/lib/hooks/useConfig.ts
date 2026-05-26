@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { DefaultService } from '@lib/api';
 import { StyleConfig } from '@/types';
 import { listApiKeys } from '@/lib/api/userApiKeys';
+import { logger } from '@/lib/utils/logger';
 
 export const CONFIG_KEYS = {
   all: ['config'] as const,
@@ -17,14 +18,12 @@ export function useModels() {
   return useQuery({
     queryKey: CONFIG_KEYS.models(),
     queryFn: async () => {
-      console.log('[useModels] Fetching models...');
       try {
         const response = await DefaultService.getModelsConfig();
-        console.log('[useModels] Response:', response);
         // Generated client returns BaseResponse body directly, not AxiosResponse
         return response?.data || { image: {}, video: {}, audio: {}, lyrics: {}, music: {}, llm: {} };
       } catch (error) {
-        console.error('[useModels] Error:', error);
+        logger.error('[useModels] Error:', error);
         throw error;
       }
     },
@@ -131,7 +130,6 @@ export function useStyles() {
     queryKey: CONFIG_KEYS.styles(),
     queryFn: async () => {
       const res: any = await DefaultService.getStyles();
-      console.log('[useStyles] API response:', res);
       return res?.data || [];
     },
     staleTime: 1000 * 60 * 5,

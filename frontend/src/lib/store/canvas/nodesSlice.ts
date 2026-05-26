@@ -7,6 +7,7 @@ import { applyNodeChanges, NodeChange } from '@xyflow/react';
 import { CanvasState } from './types';
 import { MAX_HISTORY_SIZE } from './types';
 import { IncrementalHistory } from '@/lib/utils/historyDiff';
+import { logger } from '@/lib/utils/logger';
 
 export const createNodesActions = (set: any, get: any) => ({
     setNodes: (updater: AppNodeType[] | ((prev: AppNodeType[]) => AppNodeType[])) => set((state: CanvasState) => {
@@ -18,7 +19,7 @@ export const createNodesActions = (set: any, get: any) => ({
                 if (node.type === 'appNode') {
                     const result = AppNodeDataSchema.safeParse(node.data);
                     if (!result.success) {
-                        console.warn(`[CanvasStore] Node ${node.id} has invalid data:`, result.error.format());
+                        logger.warn(`[CanvasStore] Node ${node.id} has invalid data:`, result.error.format());
                     }
                 }
             });
@@ -68,7 +69,7 @@ export const createNodesActions = (set: any, get: any) => ({
         if (node.type === 'appNode') {
             const result = AppNodeDataSchema.safeParse(node.data);
             if (!result.success) {
-                console.error('[CanvasStore] Invalid node data on addNode:', result.error.format());
+                logger.error('[CanvasStore] Invalid node data on addNode:', result.error.format());
             }
         }
 
@@ -141,7 +142,7 @@ export const createNodesActions = (set: any, get: any) => ({
         if (data) {
             const result = AppNodeDataSchema.partial().safeParse(data);
             if (!result.success) {
-                console.warn('[CanvasStore] Partial validation warning for updateNode:', result.error.format());
+                logger.warn('[CanvasStore] Partial validation warning for updateNode:', result.error.format());
             }
         }
 

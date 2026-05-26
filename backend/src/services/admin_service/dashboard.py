@@ -36,32 +36,23 @@ class DashboardService:
     async def get_dashboard_stats(self) -> DashboardStatsResponse:
         """Get dashboard statistics"""
         with Session(engine) as session:
-            # User counts
-            total_users = session.exec(select(func.count()).select_from(UserDB)).one()
-
-            # Project counts
-            total_projects = session.exec(
-                select(func.count()).select_from(ProjectDB)
+            # Single query for all counts
+            from sqlalchemy import case
+            stats = session.exec(
+                select(
+                    func.count(UserDB.id).label("total_users"),
+                    func.count(ProjectDB.id).label("total_projects"),
+                    func.count(TaskDB.id).label("total_tasks"),
+                    func.count(case((TaskDB.status == "processing", 1))).label("active_tasks"),
+                    func.count(case((TaskDB.status == "pending", 1))).label("pending_tasks"),
+                    func.count(case((TaskDB.status == "failed", 1))).label("failed_tasks"),
+                    func.count(case((TaskDB.status == "success", 1))).label("completed_tasks"),
+                ).select_from(UserDB)
+                .outerjoin(ProjectDB)
+                .outerjoin(TaskDB)
             ).one()
 
-            # Task counts by status
-            total_tasks = session.exec(select(func.count()).select_from(TaskDB)).one()
-
-            active_tasks = session.exec(
-                select(func.count()).select_from(TaskDB).where(TaskDB.status == "processing")
-            ).one()
-
-            pending_tasks = session.exec(
-                select(func.count()).select_from(TaskDB).where(TaskDB.status == "pending")
-            ).one()
-
-            failed_tasks = session.exec(
-                select(func.count()).select_from(TaskDB).where(TaskDB.status == "failed")
-            ).one()
-
-            completed_tasks = session.exec(
-                select(func.count()).select_from(TaskDB).where(TaskDB.status == "success")
-            ).one()
+            total_users, total_projects, total_tasks, active_tasks, pending_tasks, failed_tasks, completed_tasks = stats
 
             return DashboardStatsResponse(
                 total_users=total_users,

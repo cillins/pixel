@@ -32,32 +32,14 @@ class OpenAIService(BaseLLMService):
         )
         logger.info(f"Initialized OpenAIService for {model_name} with base_url={base_url}")
 
-    async def call(self, 
-             messages: List[Dict[str, Any]], 
-             stream: bool = True,
+    async def call(self,
+             messages: List[Dict[str, Any]],
+             stream: bool = False,
              temperature: float = 0.7,
              top_p: float = 0.8,
              **kwargs) -> ServiceResponse:
-        
+        """Non-streaming call. For streaming, use the stream() method directly."""
         try:
-            if stream:
-                # streaming, we return the generator directly via a helper if needed,
-                # but BaseLLMService signature expects ServiceResponse.
-                # However, chat.py handles streaming differently (calling stream() method if available).
-                # We'll implement _call_streaming and _call_non_streaming.
-                # But wait, BaseLLMService.call returns ServiceResponse. 
-                # If stream=True, we usually return a generator in 'results' or handle it differently.
-                # Actually, standard pattern in this repo seems to be:
-                # call() -> ServiceResponse (non-streaming)
-                # stream() -> AsyncGenerator (streaming)
-                # But BaseLLMService defines 'call' with 'stream' param.
-                
-                # Let's implement stream() separately and use call() for non-streaming mostly.
-                # If stream=True is passed to call(), we can return a generator?
-                # 服务Response fields are static.
-                # We will support stream() method explicitly.
-                pass
-
             response = await self.client.chat.completions.create(
                 model=self.model_name,
                 messages=messages,

@@ -9,6 +9,7 @@ import { useProjectStore } from '@/lib/store/project';
 import Image from 'next/image';
 import { EmptyState } from '@/components/ui/empty-state';
 import { DefaultService } from '@/lib/api';
+import { logger } from '@/lib/utils/logger';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { useInView } from 'react-intersection-observer';
 import { VirtualAssetGrid } from './VirtualAssetGrid';
@@ -98,7 +99,7 @@ export const AssetsTab: React.FC<AssetsTabProps> = ({
         }
       }
     } catch (error) {
-      console.error("Failed to load assets:", error);
+      logger.error("Failed to load assets:", error);
     } finally {
       setLoading(false);
     }

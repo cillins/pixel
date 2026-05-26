@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { Asset, Storyboard, Episode, ModuleType, AssetType, AssetId, StoryboardId, EpisodeId, ProjectData, GeneralCanvas, CanvasMetadata } from '@/types';
+import { logger } from '@/lib/utils/logger';
 
 interface ProjectState {
   // Project Metadata
@@ -133,7 +134,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     
     // If backend has no canvases but we have client-side canvases, keep them
     if ((!data.generalCanvases || data.generalCanvases.length === 0) && state.generalCanvases && state.generalCanvases.length > 0) {
-      console.log('[ProjectStore] Preserving client-side generalCanvases:', state.generalCanvases);
+      logger.debug('[ProjectStore] Preserving client-side generalCanvases:', state.generalCanvases);
       mergedGeneralCanvases = state.generalCanvases;
     }
     

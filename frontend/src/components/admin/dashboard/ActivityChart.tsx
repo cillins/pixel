@@ -26,7 +26,7 @@ interface ActivityChartProps {
 
 export function ActivityChart({ data, isLoading }: ActivityChartProps) {
   return (
-    <Card className="h-full">
+    <Card className="h-full rounded-xl border-border/40 shadow-sm">
       <CardHeader>
         <CardTitle>活动趋势</CardTitle>
       </CardHeader>
@@ -95,9 +95,9 @@ export function ActivityChart({ data, isLoading }: ActivityChartProps) {
                             })}
                           </div>
                           <div className="mt-2 space-y-1">
-                            {payload.map((entry, index) => (
+                            {payload.map((entry) => (
                               <div
-                                key={index}
+                                key={entry.name}
                                 className="flex items-center gap-2 text-xs"
                               >
                                 <div

@@ -71,8 +71,8 @@ export const CharacterPreview: React.FC<CharacterPreviewProps> = ({ character })
                                 标签
                             </label>
                             <div className="flex flex-wrap gap-2">
-                                {character.tags.map((tag, index) => (
-                                    <Badge key={index} variant="outline" className="text-xs">
+                                {character.tags.map((tag) => (
+                                    <Badge key={tag} variant="outline" className="text-xs">
                                         {tag}
                                     </Badge>
                                 ))}
@@ -89,12 +89,12 @@ export const CharacterPreview: React.FC<CharacterPreviewProps> = ({ character })
                         </label>
                         <div className="grid grid-cols-2 gap-2">
                             {character.imageUrls.slice(0, 4).map((url, index) => (
-                                <div 
-                                    key={index} 
+                                <div
+                                    key={`${url}-${index}`}
                                     className="aspect-square rounded-lg overflow-hidden border border-border bg-muted/30 relative"
                                 >
-                                    <Image 
-                                        src={url} 
+                                    <Image
+                                        src={url}
                                         alt={`${character.name} - ${index + 1}`}
                                         fill
                                         sizes="(max-width: 768px) 50vw, 200px"

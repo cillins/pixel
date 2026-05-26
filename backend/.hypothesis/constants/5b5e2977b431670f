@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/projects/__init__.py
+# hypothesis_version: 6.151.5
+
+['projects', 'router']

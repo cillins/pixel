@@ -162,9 +162,52 @@ export function createMentionChipElement(asset: InputAsset, isExpanded?: boolean
       justify-content: center;
       ${asset.gender ? 'background-color: rgba(0, 0, 0, 0.4);' : 'background-color: rgba(6, 182, 212, 0.2);'}
     `;
-    iconWrapper.innerHTML = asset.gender
-      ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="${asset.gender === '男' || asset.gender === 'male' ? 'text-blue-400' : 'text-pink-400'}"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`
-      : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: rgb(103, 232, 249);"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>';
+    const genderSvg = asset.gender
+      ? (() => {
+          const cls = (asset.gender === '男' || asset.gender === 'male') ? 'text-blue-400' : 'text-pink-400';
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('width', '12');
+          svg.setAttribute('height', '12');
+          svg.setAttribute('viewBox', '0 0 24 24');
+          svg.setAttribute('fill', 'none');
+          svg.setAttribute('stroke', 'currentColor');
+          svg.setAttribute('stroke-width', '2');
+          svg.classList.add(cls);
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2');
+          svg.appendChild(path);
+          const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          circle.setAttribute('cx', '12');
+          circle.setAttribute('cy', '7');
+          circle.setAttribute('r', '4');
+          svg.appendChild(circle);
+          return svg;
+        })()
+      : (() => {
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('width', '12');
+          svg.setAttribute('height', '12');
+          svg.setAttribute('viewBox', '0 0 24 24');
+          svg.setAttribute('fill', 'none');
+          svg.setAttribute('stroke', 'currentColor');
+          svg.setAttribute('stroke-width', '2');
+          svg.style.color = 'rgb(103, 232, 249)';
+          const path1 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path1.setAttribute('d', 'M9 18V5l12-2v13');
+          svg.appendChild(path1);
+          const c1 = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          c1.setAttribute('cx', '6');
+          c1.setAttribute('cy', '18');
+          c1.setAttribute('r', '3');
+          svg.appendChild(c1);
+          const c2 = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          c2.setAttribute('cx', '18');
+          c2.setAttribute('cy', '16');
+          c2.setAttribute('r', '3');
+          svg.appendChild(c2);
+          return svg;
+        })();
+    iconWrapper.appendChild(genderSvg);
     thumbnail.appendChild(iconWrapper);
   }
 

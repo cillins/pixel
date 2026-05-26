@@ -10,6 +10,7 @@ import { useReactFlow, Node, Edge } from '@xyflow/react';
 import { Asset, Storyboard } from '@/types';
 import { NodeType, NodeStatus, AppNodeData, AppNodeType } from '@/components/canvas/types/node';
 import { findNonOverlappingPosition, LAYOUT_CONFIG } from '@/components/canvas/utils/layoutUtils';
+import { logger } from '@/lib/utils/logger';
 
 interface WorkflowResult {
   nodes: AppNodeType[];
@@ -321,7 +322,6 @@ export function useAutoWorkflow() {
    * Apply workflow to canvas (replace existing nodes)
    */
   const applyWorkflow = useCallback((nodes: AppNodeType[], edges: Edge[]) => {
-    console.log('[AutoWorkflow] Applying workflow:', { nodeCount: nodes.length, edgeCount: edges.length });
     setNodes(nodes);
     setEdges(edges);
   }, [setNodes, setEdges]);
@@ -330,7 +330,6 @@ export function useAutoWorkflow() {
    * Append workflow to canvas (add to existing nodes)
    */
   const appendWorkflow = useCallback((nodes: AppNodeType[], edges: Edge[]) => {
-    console.log('[AutoWorkflow] Appending workflow:', { nodeCount: nodes.length, edgeCount: edges.length });
     setNodes(prev => [...prev, ...nodes]);
     setEdges(prev => [...prev, ...edges]);
   }, [setNodes, setEdges]);

@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from typing import List, Dict, Any, Generator, Union, Optional
 import logging
 import os
+import httpx
 from pydantic import BaseModel, Field
 from enum import Enum
 
@@ -193,6 +194,9 @@ class BaseService(AIProvider):
     Note: System keys are only available to superusers. Non-admin users must
     configure their own API keys in settings.
     """
+    # Shared httpx clients keyed by timeout (avoids per-request TCP+TLS overhead)
+    _http_clients: Dict[float, httpx.AsyncClient] = {}
+
     def __init__(self, model_name: str, api_key: Optional[str] = None, **kwargs):
         self.model_name = model_name
         self.api_key = api_key
@@ -202,6 +206,15 @@ class BaseService(AIProvider):
         self._provider_id = kwargs.get('provider_id', 'unknown')
         self._provider_name = kwargs.get('provider_name', 'Unknown Provider')
         self._user_api_key_service = None  # Lazy loaded
+
+    def get_http_client(self, timeout: float = 60.0) -> httpx.AsyncClient:
+        """Get or create a shared httpx.AsyncClient with connection pooling.
+
+        Clients are cached by timeout value to reuse connections across requests.
+        """
+        if timeout not in BaseService._http_clients or BaseService._http_clients[timeout].is_closed:
+            BaseService._http_clients[timeout] = httpx.AsyncClient(timeout=timeout)
+        return BaseService._http_clients[timeout]
 
     @property
     def provider_id(self) -> str:

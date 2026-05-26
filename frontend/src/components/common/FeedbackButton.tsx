@@ -17,6 +17,7 @@ import React, { useState } from 'react';
 import { MessageSquare, Send, X, AlertCircle, Copy } from 'lucide-react';
 import { errorReporter, type UserAction } from '@/lib/utils/errorReporter';
 import { errorRecovery } from '@/lib/utils/errorRecovery';
+import { logger } from '@/lib/utils/logger';
 
 /**
  * Feedback form data
@@ -114,7 +115,7 @@ export function FeedbackButton({
           });
           screenshot = canvas.toDataURL('image/jpeg', 0.7); // Compress to JPEG
         } catch (error) {
-          console.warn('[FeedbackButton] Failed to capture screenshot:', error);
+          logger.warn('[FeedbackButton] Failed to capture screenshot:', error);
           // Continue without screenshot - not critical
         }
       }
@@ -162,7 +163,7 @@ export function FeedbackButton({
         setSubmitError('无法提交反馈，请检查是否已启用错误报告');
       }
     } catch (error) {
-      console.error('[FeedbackButton] Failed to submit feedback:', error);
+      logger.error('[FeedbackButton] Failed to submit feedback:', error);
       setSubmitError('提交失败，请稍后重试');
     } finally {
       setIsSubmitting(false);
@@ -190,7 +191,7 @@ export function FeedbackButton({
         await navigator.clipboard.writeText(trackingId);
         // Could show a toast notification here
       } catch (error) {
-        console.error('[FeedbackButton] Failed to copy tracking ID:', error);
+        logger.error('[FeedbackButton] Failed to copy tracking ID:', error);
       }
     }
   };

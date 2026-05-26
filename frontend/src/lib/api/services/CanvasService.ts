@@ -3,54 +3,61 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { CanvasState } from '../models/CanvasState';
-import type { BaseResponse } from '../models/BaseResponse';
-import { request as __request } from '../core/request';
+import type { ResponseModel } from '../models/ResponseModel';
+import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
-
+import { request as __request } from '../core/request';
 export class CanvasService {
     /**
+     * Get Canvas State
      * Get canvas state by ID
+     *
      * Returns empty default state if canvas not found.
-     * @param id Canvas ID
-     * @param projectId Project ID
-     * @returns BaseResponse Canvas state retrieved successfully
+     *
+     * Raises:
+     * BusinessException: Failed to fetch canvas
+     * @param id
+     * @param projectId
+     * @returns ResponseModel Successful Response
      * @throws ApiError
      */
-    public static async getCanvasState(
-        id: string,
+    public static getCanvasState(
+        id: string = 'default',
         projectId?: string,
-    ): Promise<BaseResponse> {
-        const result = await __request(OpenAPI, {
+    ): CancelablePromise<ResponseModel> {
+        return __request(OpenAPI, {
             method: 'GET',
-            url: `/api/v1/canvas`,
+            url: '/api/v1/canvas',
             query: {
                 'id': id,
                 'projectId': projectId,
             },
             errors: {
-                500: `Internal server error`,
+                422: `Validation Error`,
             },
         });
-        return result as any;
     }
-
     /**
+     * Save Canvas State
      * Save canvas state
-     * @param requestBody Canvas state to save
-     * @returns BaseResponse Canvas state saved successfully
+     *
+     * Raises:
+     * BusinessException: Failed to save canvas
+     * @param requestBody
+     * @returns ResponseModel Successful Response
      * @throws ApiError
      */
-    public static async saveCanvasState(
+    public static saveCanvasState(
         requestBody: CanvasState,
-    ): Promise<BaseResponse> {
-        const result = await __request(OpenAPI, {
+    ): CancelablePromise<ResponseModel> {
+        return __request(OpenAPI, {
             method: 'POST',
-            url: `/api/v1/canvas`,
+            url: '/api/v1/canvas',
             body: requestBody,
+            mediaType: 'application/json',
             errors: {
-                500: `Internal server error`,
+                422: `Validation Error`,
             },
         });
-        return result as any;
     }
 }

@@ -16,11 +16,11 @@ export type SceneExtractionRequest = {
     model?: (string | null);
     extraParams?: (Record<string, any> | null);
     /**
-     * Global summary of the novel for context
+     * Global summary for context
      */
     global_summary?: (string | null);
     /**
-     * List of already known scenes
+     * Already known scenes
      */
     known_scenes?: null;
 };

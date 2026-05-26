@@ -99,9 +99,9 @@ export const ExpandedView = () => {
                     
                     {hasMultiple && media.images && (
                         <div className="absolute -bottom-12 left-1/2 -translate-x-1/2 flex gap-2">
-                            {media.images.map((_:any, i:number) => (
-                                <div 
-                                    key={i} 
+                            {media.images.map((url:string, i:number) => (
+                                <div
+                                    key={url} 
                                     onClick={(e) => { e.stopPropagation(); setCurrentIndex(i); }} 
                                     className={`w-2.5 h-2.5 rounded-full cursor-pointer transition-all ${i === currentIndex ? 'bg-cyan-500 scale-125' : 'bg-white/30 hover:bg-white/50'}`} 
                                 />

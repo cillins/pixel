@@ -3,6 +3,7 @@
  */
 
 import { useState, useCallback } from 'react';
+import { logger } from '@/lib/utils/logger';
 
 interface UseWorkflowOptions {
   getDefaultImageModel: () => string;
@@ -18,7 +19,7 @@ export const useWorkflow = (options: UseWorkflowOptions) => {
     try {
       // Workflow implementation would go here
       // For now, this is a placeholder
-      console.log('Running workflow with input:', userInput);
+      logger.debug('Running workflow with input:', userInput);
     } finally {
       setIsAnalyzing(false);
       setIsExecuting(false);

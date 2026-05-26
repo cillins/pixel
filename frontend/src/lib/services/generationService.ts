@@ -1,4 +1,4 @@
-import { DefaultService, PromptOptimizationRequest } from '@lib/api';
+import { GenerationsService, TasksService } from '@lib/api';
 import { GenerationStatus, VideoGenerationRequest } from '@/types';
 import { toast } from 'sonner';
 import {
@@ -7,6 +7,7 @@ import {
     ValidationError
 } from '@lib/utils/generationValidation';
 import { StyleProcessor } from '@lib/utils/styleProcessor';
+import { logger } from '@/lib/utils/logger';
 
 // Shared Helper for Polling
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -31,7 +32,7 @@ export class GenerationService {
         let attempts = 0;
         while (attempts < maxAttempts) {
             try {
-                const response = await DefaultService.getTaskStatus(taskId);
+                const response = await TasksService.getTaskStatus(taskId);
                 const statusRes = (response as any).data;
                 
                 if (!statusRes) {
@@ -64,7 +65,7 @@ export class GenerationService {
                 await wait(interval);
                 attempts++;
             } catch (error: any) {
-                console.warn("Polling error:", error);
+                logger.warn("Polling error:", error);
                 // Don't fail immediately on network glitch
                 await wait(interval);
                 attempts++;
@@ -117,14 +118,14 @@ export class ImageGenerationService {
                     extraParams = styled.extraParams;
                 }
                 
-                console.log('[ImageGenerationService] Style applied:', {
+                logger.debug('[ImageGenerationService] Style applied:', {
                     styleId: params.styleId,
                     originalPrompt: params.prompt.substring(0, 50) + '...',
                     styledPrompt: finalPrompt.substring(0, 50) + '...',
                     extraParams
                 });
             } catch (error) {
-                console.error('[ImageGenerationService] Failed to apply style:', error);
+                logger.error('[ImageGenerationService] Failed to apply style:', error);
                 // 继续使用原始 prompt
             }
         }
@@ -146,7 +147,7 @@ export class ImageGenerationService {
             });
         } catch (error) {
             if (error instanceof ValidationError) {
-                console.error(`[ImageGenerationService] Validation error in ${error.field}:`, error.message);
+                logger.error(`[ImageGenerationService] Validation error in ${error.field}:`, error.message);
                 return {
                     taskId: undefined,
                     result: Promise.resolve({ 
@@ -189,26 +190,15 @@ export class ImageGenerationService {
                 `prompt: ${payload.prompt.slice(0, 180)}${payload.prompt.length > 180 ? '...' : ''}`,
             ].join('\n');
             toast.message('Image Payload Debug', { description: summary, duration: 8000 });
-            console.log('[ImageGenerationService][DebugPayload]', {
-                styleId: params.styleId,
-                model: payload.model,
-                prompt: payload.prompt,
-                extraParams: payload.extraParams,
-            });
         }
 
         try {
-            console.log('[ImageGenerationService] Payload:', {
-                ...payload,
-                imageInputs: payload.imageInputs?.map(url => url.substring(0, 100) + '...'),
-                prompt: payload.prompt.substring(0, 100) + '...'
-            });
 
-            const response = await DefaultService.generateImage(payload);
+            const response = await GenerationsService.generateImage(payload);
             const res = (response as any).data;
 
-            if (res && res.task_id) {
-                const taskId = res.task_id;
+            if (res && (res.taskId || res.task_id)) {
+                const taskId = res.taskId || res.task_id;
                 const resultPromise = GenerationService.pollTask(taskId, 'image', params.model);
                 return { taskId, result: resultPromise };
             }
@@ -217,7 +207,7 @@ export class ImageGenerationService {
                 result: Promise.resolve({ status: 'failed', error: (response as any).message || 'No Task ID returned' })
             };
         } catch (e: any) {
-            console.error("Image Gen Error:", e);
+            logger.error("Image Gen Error:", e);
             return {
                 taskId: undefined,
                 result: Promise.resolve({ status: 'failed', error: e.message || 'Unknown error' })
@@ -227,15 +217,15 @@ export class ImageGenerationService {
 
     static async optimizePrompt(prompt: string, template?: string): Promise<string> {
         try {
-            const response = await DefaultService.optimizePromptEndpoint({
+            const response = await GenerationsService.optimizePromptEndpoint({
                 prompt,
-                target_type: PromptOptimizationRequest.target_type.IMAGE,
+                target_type: "image",
                 template
             });
             const res = (response as any).data;
             return res.optimized_prompt || prompt;
         } catch (error) {
-            console.error("Failed to optimize prompt:", error);
+            logger.error("Failed to optimize prompt:", error);
             return prompt;
         }
     }
@@ -281,13 +271,13 @@ export class VideoGenerationService {
                     extraParams = styled.extraParams;
                 }
                 
-                console.log('[VideoGenerationService] Style applied:', {
+                logger.debug('[VideoGenerationService] Style applied:', {
                     styleId: params.styleId,
                     originalPrompt: params.prompt.substring(0, 50) + '...',
                     styledPrompt: finalPrompt.substring(0, 50) + '...'
                 });
             } catch (error) {
-                console.error('[VideoGenerationService] Failed to apply style:', error);
+                logger.error('[VideoGenerationService] Failed to apply style:', error);
                 // 继续使用原始 prompt
             }
         }
@@ -305,7 +295,7 @@ export class VideoGenerationService {
             });
         } catch (error) {
             if (error instanceof ValidationError) {
-                console.error(`[VideoGenerationService] Validation error in ${error.field}:`, error.message);
+                logger.error(`[VideoGenerationService] Validation error in ${error.field}:`, error.message);
                 return {
                     taskId: undefined,
                     result: Promise.resolve({ 
@@ -339,11 +329,11 @@ export class VideoGenerationService {
                 extraParams  // 包含风格相关参数
             };
 
-            const response = await DefaultService.generateVideo(payload);
+            const response = await GenerationsService.generateVideo(payload);
             const res = (response as any).data;
 
-            if (res && res.task_id) {
-                const taskId = res.task_id;
+            if (res && (res.taskId || res.task_id)) {
+                const taskId = res.taskId || res.task_id;
                 const resultPromise = GenerationService.pollTask(taskId, 'video', params.model, 120);
                 return { taskId, result: resultPromise };
             }
@@ -352,7 +342,7 @@ export class VideoGenerationService {
                 result: Promise.resolve({ status: 'failed', error: (response as any).message || 'No Task ID returned' })
             };
         } catch (e: any) {
-            console.error("Video Gen Error:", e);
+            logger.error("Video Gen Error:", e);
             return {
                 taskId: undefined,
                 result: Promise.resolve({ status: 'failed', error: e.message || 'Unknown error' })
@@ -362,15 +352,15 @@ export class VideoGenerationService {
 
     static async optimizePrompt(prompt: string, template?: string): Promise<string> {
         try {
-            const response = await DefaultService.optimizePromptEndpoint({
+            const response = await GenerationsService.optimizePromptEndpoint({
                 prompt,
-                target_type: PromptOptimizationRequest.target_type.VIDEO,
+                target_type: "video",
                 template
             });
             const res = (response as any).data;
             return res.optimized_prompt || prompt;
         } catch (error) {
-            console.error("Failed to optimize prompt:", error);
+            logger.error("Failed to optimize prompt:", error);
             return prompt;
         }
     }
@@ -414,27 +404,27 @@ export class AudioGenerationService {
                 }
             };
 
-            const response = await DefaultService.generateAudioUnified(payload);
+            const response = await GenerationsService.generateAudioUnified(payload);
             const res = (response as any).data;
 
-            if (res && res.audio_url) {
-                return { status: 'success', urls: [res.audio_url] };
+            if (res && (res.audioUrl || res.audio_url)) {
+                return { status: 'success', urls: [res.audioUrl || res.audio_url] };
             }
-            if (res && res.task_id) {
-                params.onTaskId?.(res.task_id);
-                return await GenerationService.pollTask(res.task_id, 'audio', model);
+            if (res && (res.taskId || res.task_id)) {
+                params.onTaskId?.(res.taskId || res.task_id);
+                return await GenerationService.pollTask(res.taskId || res.task_id, 'audio', model);
             }
 
             return { status: 'failed', error: response.message || 'No audio URL returned' };
         } catch (e: any) {
-            console.error("Audio Gen Error:", e);
+            logger.error("Audio Gen Error:", e);
             return { status: 'failed', error: e.message || 'Unknown error' };
         }
     }
 
     static async transcribe(audioData: string): Promise<string> {
         // TODO: Connect to backend transcription service
-        console.warn("Transcription service currently disabled during backend migration");
+        logger.warn("Transcription service currently disabled during backend migration");
         return "Transcription unavailable.";
     }
 }
@@ -469,16 +459,16 @@ export class MusicGenerationService {
                 audioSetting: params.audioSetting,
             };
 
-            const response = await DefaultService.generateMusic(payload as any);
+            const response = await GenerationsService.generateMusic(payload as any);
             const res = (response as any).data;
 
-            if (!res?.task_id) {
-                return { status: 'failed', error: response.message || 'No task_id returned' };
+            if (!(res?.taskId || res?.task_id)) {
+                return { status: 'failed', error: (response as any).message || 'No task_id returned' };
             }
-            params.onTaskId?.(res.task_id);
-            return await GenerationService.pollTask(res.task_id, 'music', params.model, 120);
+            params.onTaskId?.(res.taskId || res.task_id);
+            return await GenerationService.pollTask(res.taskId || res.task_id, 'music', params.model, 120);
         } catch (e: any) {
-            console.error("Music Gen Error:", e);
+            logger.error("Music Gen Error:", e);
             return { status: 'failed', error: e.message || 'Unknown error' };
         }
     }
@@ -498,7 +488,7 @@ export class LyricsGenerationService {
         onTaskId?: (taskId: string) => void;
     }): Promise<{ lyrics: string; songTitle?: string; styleTags?: string }> {
         try {
-            const response = await DefaultService.generateMusic({
+            const response = await GenerationsService.generateMusic({
                 model: params.model,
                 prompt: params.prompt,
                 mode: 'lyrics',
@@ -510,16 +500,16 @@ export class LyricsGenerationService {
                 sourceId: params.sourceId,
             } as any);
             const data = (response as any).data || {};
-            if (!data?.task_id) throw new Error('No task_id returned for lyrics generation');
+            const lyricsTaskId = data.taskId || data.task_id;
+            if (!lyricsTaskId) throw new Error('No task_id returned for lyrics generation');
 
-            const taskId = String(data.task_id);
-            params.onTaskId?.(taskId);
+            params.onTaskId?.(String(lyricsTaskId));
             const maxAttempts = 120;
             const interval = 2000;
             let attempts = 0;
 
             while (attempts < maxAttempts) {
-                const taskResponse = await DefaultService.getTaskStatus(taskId);
+                const taskResponse = await TasksService.getTaskStatus(lyricsTaskId);
                 const taskData = (taskResponse as any).data || {};
                 const rawStatus = String(taskData.status || '').toLowerCase();
                 const status = rawStatus === 'succeeded' ? 'success' : rawStatus;
@@ -532,8 +522,8 @@ export class LyricsGenerationService {
                     }
                     return {
                         lyrics,
-                        songTitle: result.song_title,
-                        styleTags: result.style_tags,
+                        songTitle: result.songTitle || result.song_title,
+                        styleTags: result.styleTags || result.style_tags,
                     };
                 }
 
@@ -547,7 +537,7 @@ export class LyricsGenerationService {
 
             throw new Error('Lyrics generation timed out');
         } catch (e: any) {
-            console.error("Lyrics Gen Error:", e);
+            logger.error("Lyrics Gen Error:", e);
             throw new Error(e?.message || 'Lyrics generation failed');
         }
     }

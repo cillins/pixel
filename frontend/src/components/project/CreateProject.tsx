@@ -11,6 +11,7 @@ import { DefaultService } from '@/lib/api';
 import { CharacterProfile, SceneProfile, PropProfile, Chapter } from '@/types';
 import { useModelStore } from '@/lib/store/modelStore';
 import React from 'react';
+import { logger } from '@/lib/utils/logger';
 
 interface CreateProjectWizardProps {
   onClose: () => void;
@@ -81,7 +82,6 @@ export default function CreateProject({ onClose, mode }: CreateProjectWizardProp
         } catch (e) {
           // If UTF-8 fails, try GBK (common for Chinese Windows files)
           try {
-            console.log('UTF-8 decoding failed, trying GBK...');
             const decoder = new TextDecoder('gbk');
             const text = decoder.decode(buffer);
             resolve(text);
@@ -116,7 +116,7 @@ export default function CreateProject({ onClose, mode }: CreateProjectWizardProp
       const text = await readFileContent(file);
       updateData({ novelText: text });
     } catch (err) {
-      console.error(err);
+      logger.error(err);
       alert('读取文件失败');
     } finally {
       setIsReadingFile(false);
@@ -200,7 +200,7 @@ export default function CreateProject({ onClose, mode }: CreateProjectWizardProp
       router.push(`/project/${newProjectId}`);
       
     } catch (error: any) {
-      console.error("Failed to create project:", error);
+      logger.error("Failed to create project:", error);
       setError(error.message || "创建项目失败");
     } finally {
       setIsLoading(false);

@@ -3,6 +3,7 @@ import { AppNodeType } from '../types/node';
 import { Edge } from '@xyflow/react';
 import { canvasCache } from '@/lib/utils/canvasCache';
 import { CanvasMetadata } from '@/types';
+import { logger } from '@/lib/utils/logger';
 
 const DB_NAME = 'canvas_db';
 const DB_VERSION = 1;
@@ -42,7 +43,7 @@ const saveToLocal = async (key: string, data: any) => {
           tx.onerror = () => reject(tx.error);
         });
     } catch (e) {
-        console.warn('Local storage save failed', e);
+        logger.warn('Local storage save failed', e);
     }
 };
 
@@ -62,7 +63,7 @@ const loadFromLocal = async <T>(key: string): Promise<T | undefined> => {
           };
         });
     } catch (e) {
-        console.warn('Local storage load failed', e);
+        logger.warn('Local storage load failed', e);
         return undefined;
     }
 };
@@ -100,7 +101,7 @@ export const saveCanvasStateToStorage = async (
                 }
             });
         } catch (e) {
-            console.warn('[Storage] Failed to update cache:', e);
+            logger.warn('[Storage] Failed to update cache:', e);
         }
     }
 
@@ -124,7 +125,7 @@ export const saveCanvasStateToStorage = async (
         });
     } catch (e) {
         // Propagate error to let the caller (useMutation) handle it (e.g., show UI feedback)
-        console.error('[Storage] Server sync failed:', e);
+        logger.error('[Storage] Server sync failed:', e);
         throw e;
     }
 };
@@ -139,7 +140,6 @@ export const loadCanvasStateFromStorage = async <T>(
     // 1. Check Cache First
     const cached = canvasCache.get(key);
     if (cached) {
-        console.log('[Storage] Cache hit for canvas:', key);
         return {
             nodes: cached.content.nodes,
             edges: cached.content.edges,
@@ -147,8 +147,6 @@ export const loadCanvasStateFromStorage = async <T>(
         } as T;
     }
     
-    console.log('[Storage] Cache miss for canvas:', key);
-
     // 2. Try Load from Server
     try {
         const response = await DefaultService.getCanvasState(key, projectId);
@@ -181,16 +179,15 @@ export const loadCanvasStateFromStorage = async <T>(
                             edges: edges
                         }
                     });
-                    console.log('[Storage] Canvas cached after server load:', key);
                 } catch (e) {
-                    console.warn('[Storage] Failed to cache canvas:', e);
+                    logger.warn('[Storage] Failed to cache canvas:', e);
                 }
             }
 
             return canvasData;
         }
     } catch (e) {
-        console.warn('[Storage] Failed to load canvas state from server, falling back to local', e);
+        logger.warn('[Storage] Failed to load canvas state from server, falling back to local', e);
     }
 
     // 4. Fallback to Local
@@ -207,9 +204,8 @@ export const loadCanvasStateFromStorage = async <T>(
                     edges: typedData.edges || []
                 }
             });
-            console.log('[Storage] Canvas cached after local load:', key);
         } catch (e) {
-            console.warn('[Storage] Failed to cache local canvas:', e);
+            logger.warn('[Storage] Failed to cache local canvas:', e);
         }
     }
     

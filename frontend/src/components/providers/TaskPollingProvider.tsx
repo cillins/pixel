@@ -4,6 +4,7 @@ import { createContext, useContext, ReactNode, useCallback, useRef, useEffect } 
 import { usePathname } from 'next/navigation';
 import { useTaskPolling, PollingTask, TaskState } from '@/hooks/useTaskPolling';
 import { useAuthStore } from '@/store/authStore';
+import { logger } from '@/lib/utils/logger';
 
 interface TaskPollingContextType {
   /** 开始轮询任务 */
@@ -54,7 +55,7 @@ export function TaskPollingProvider({ children }: { children: ReactNode }) {
   const handleStartPolling = useCallback(
     (params: PollingTask) => {
       if (!enabled) {
-        console.warn('Task polling is disabled outside project pages');
+        logger.warn('Task polling is disabled outside project pages');
         return;
       }
       startPolling(params);

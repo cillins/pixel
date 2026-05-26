@@ -2,6 +2,9 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+/**
+ * Request to register a new model.
+ */
 export type ModelRegistrationRequest = {
     name: string;
     model_id: string;

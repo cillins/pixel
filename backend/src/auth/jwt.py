@@ -13,6 +13,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, List, Dict, Any
 from pathlib import Path
 
+import json
+
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 
@@ -263,7 +265,7 @@ def verify_token_sync(token: str, token_type: str = "access") -> Optional[TokenP
         return None
 
 
-def verify_refresh_token(token: str) -> Optional[TokenPayload]:
+async def verify_refresh_token(token: str) -> Optional[TokenPayload]:
     """
     验证 refresh token
 
@@ -273,7 +275,7 @@ def verify_refresh_token(token: str) -> Optional[TokenPayload]:
     Returns:
         TokenPayload 如果验证成功，否则 None
     """
-    return verify_token(token, token_type="refresh")
+    return await verify_token(token, token_type="refresh")
 
 
 def decode_token_unsafe(token: str) -> Optional[Dict[str, Any]]:
@@ -340,7 +342,3 @@ def is_token_expired(token: str) -> bool:
     if expiry:
         return datetime.now(timezone.utc) > expiry
     return True
-
-
-# Import json for decode_token_unsafe
-import json

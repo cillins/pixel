@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/script/pipeline/config.py
+# hypothesis_version: 6.151.5
+
+['cameraAngles', 'cameraMovements', 'camera_angles_en', 'camera_angles_zh', 'camera_movements_en', 'camera_movements_zh', 'character', 'character_genders_en', 'character_genders_zh', 'character_roles_en', 'character_roles_zh', 'cinematic', 'colorStyle', 'color_style_en', 'color_style_zh', 'config', 'emotions', 'en', 'environmentTypes', 'focus', 'focus_en', 'focus_zh', 'genders', 'lenses', 'lenses_en', 'lenses_zh', 'lighting', 'lighting_en', 'lighting_zh', 'options', 'r', 'roles', 'scene', 'scene_times_en', 'scene_times_zh', 'scene_weather_en', 'scene_weather_zh', 'shotTypes', 'shot_types_en', 'shot_types_zh', 'storyboard', 'timesOfDay', 'transitions', 'transitions_en', 'transitions_zh', 'utf-8', 'value', 'weather', 'zh']

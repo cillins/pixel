@@ -9,6 +9,7 @@
 支持 SMTP 协议，可配置多种邮件服务商（阿里云、腾讯云、SendGrid 等）。
 """
 
+import asyncio
 import logging
 import os
 import smtplib
@@ -185,14 +186,17 @@ class EmailService:
             # 添加 HTML 内容
             msg.attach(MIMEText(html_content, 'html', 'utf-8'))
 
-            # 发送邮件
+            # 发送邮件 (run sync SMTP in thread pool to avoid blocking event loop)
             context = ssl.create_default_context()
 
-            with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
-                if SMTP_TLS:
-                    server.starttls(context=context)
-                server.login(SMTP_USER, SMTP_PASSWORD)
-                server.send_message(msg)
+            def _send_sync():
+                with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
+                    if SMTP_TLS:
+                        server.starttls(context=context)
+                    server.login(SMTP_USER, SMTP_PASSWORD)
+                    server.send_message(msg)
+
+            await asyncio.to_thread(_send_sync)
 
             logger.info(f"Email sent successfully to {to_email}: {subject}")
             return {

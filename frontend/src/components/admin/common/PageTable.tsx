@@ -20,7 +20,7 @@ interface PageTableProps {
 
 export function PageTable({ children, className }: PageTableProps) {
   return (
-    <div className={cn('border rounded-lg overflow-hidden', className)}>
+    <div className={cn('border border-border/40 rounded-xl bg-card shadow-sm overflow-hidden', className)}>
       {children}
     </div>
   );
@@ -57,7 +57,7 @@ export function PageTableLoading({ columns, rows = 5 }: PageTableLoadingProps) {
       </TableHeader>
       <TableBody>
         {Array.from({ length: rows }).map((_, rowIdx) => (
-          <TableRow key={rowIdx}>
+          <TableRow key={rowIdx} className="hover:bg-muted/30">
             {Array.from({ length: columns }).map((_, colIdx) => (
               <TableCell key={colIdx}>
                 <Skeleton className="h-4 w-full" />
@@ -103,7 +103,7 @@ export function PageTablePagination({
   className,
 }: PageTablePaginationProps) {
   return (
-    <div className={cn('flex items-center justify-between', className)}>
+    <div className={cn('flex items-center justify-between border-t border-border/40 bg-muted/20 px-4 py-3', className)}>
       <div className="text-sm text-muted-foreground">
         第 {page} 页，共 {totalPages || 1} 页，总计 {total} 条
       </div>

@@ -9,6 +9,7 @@ from src.services.storage_service import storage_manager
 from src.utils.oss_utils import get_oss_key
 from src.models.entities import ProjectDB, AssetDB, EpisodeDB, StoryboardDB
 from src.models.schemas import ProjectData
+from src.models.schemas.asset import CharacterAsset, SceneAsset, PropAsset, OtherAsset
 from src.mappers import ProjectMapper, AssetMapper, EpisodeMapper, StoryboardMapper
 from src.repositories.base_repository import BaseRepository
 
@@ -256,11 +257,6 @@ class ProjectRepository(BaseRepository[ProjectDB]):
     def count_by_user(self, user_id: str) -> int:
         """Count projects by user ID."""
         return self.count(user_id=user_id)
-        with self._get_session() as session:
-            # Use func.count for efficient counting
-            from sqlmodel import func
-            statement = select(func.count()).select_from(ProjectDB).where(ProjectDB.deleted_at.is_(None))
-            return session.exec(statement).one()
 
     def reset_stuck_status(self) -> int:
         """ 重置s projects stuck in 'initializing' or 'processing' state to 'failed'.
@@ -297,8 +293,9 @@ class ProjectRepository(BaseRepository[ProjectDB]):
         with self._get_session() as session:
             # 搜索 in name (higher priority) and description
             # Use LIKE with wildcards for flexible matching
-            search_pattern = f"%{query}%"
-            
+            escaped_query = query.replace('%', '\\%').replace('_', '\\_')
+            search_pattern = f"%{escaped_query}%"
+
             # First get projects where name matches
             name_matches = select(ProjectDB).where(
                 ProjectDB.deleted_at.is_(None),
@@ -462,7 +459,8 @@ class ProjectRepository(BaseRepository[ProjectDB]):
             
             if search_query:
                 from sqlalchemy import or_
-                search_pattern = f"%{search_query}%"
+                escaped_query = search_query.replace('%', '\\%').replace('_', '\\_')
+                search_pattern = f"%{escaped_query}%"
                 query = query.where(
                     or_(
                         AssetDB.name.like(search_pattern),
@@ -506,7 +504,7 @@ class ProjectRepository(BaseRepository[ProjectDB]):
                     "imageUrls": self._sign_urls(adb.image_urls),
                     "videoUrls": self._sign_urls(adb.video_urls),
                     "generations": self._process_generations(adb.generations),
-                    **adb.extra_data,
+                    **(adb.extra_data or {}),
                 }
                 try:
                     if adb.type == "character":

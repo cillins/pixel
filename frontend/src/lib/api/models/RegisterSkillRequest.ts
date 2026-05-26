@@ -2,10 +2,10 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-
+/**
+ * Request model for registering a skill
+ */
 export type RegisterSkillRequest = {
-    name: string;
-    description?: string;
-    category?: string;
-    config?: Record<string, any>;
+    skill_dir: string;
 };
+

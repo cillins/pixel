@@ -33,11 +33,11 @@ export function AdminHeader() {
   };
 
   return (
-    <header className="h-16 border-b border-border bg-card flex items-center justify-between px-6 shrink-0">
+    <header className="h-16 border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex items-center justify-between px-6 shrink-0">
       {/* Logo / Left */}
       <div className="flex items-center gap-3">
         <Link href="/admin/dashboard" className="flex items-center gap-2">
-          <div className="w-9 h-9 bg-primary rounded-xl flex items-center justify-center shadow-lg ring-1 ring-white/10">
+          <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-900/20 ring-1 ring-white/10">
             <Film className="text-primary-foreground w-5 h-5" strokeWidth={2.5} />
           </div>
           <span className="font-semibold text-lg">Pixel 管理后台</span>

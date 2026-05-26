@@ -1,4 +1,5 @@
 import { OpenAPI } from './api';
+import { getAccessToken } from './auth/tokenManager';
 import { logger } from './utils/logger';
 
 const clientLogger = logger.namespace('client');
@@ -15,23 +16,13 @@ clientLogger.debug('OpenAPI.BASE configured');
 
 /**
  * Set up JWT token resolver for authenticated requests
- * This reads the access token from localStorage (zustand auth store)
+ * Reads the access token via tokenManager (handles all storage keys)
  */
 OpenAPI.TOKEN = async () => {
   if (typeof window === 'undefined') {
     return '';
   }
-  try {
-    const authStorage = localStorage.getItem('auth-storage');
-    if (authStorage) {
-      const parsed = JSON.parse(authStorage);
-      const token = parsed?.state?.accessToken;
-      return token || '';
-    }
-  } catch (e) {
-    clientLogger.error('Error reading auth token', e);
-  }
-  return '';
+  return getAccessToken() || '';
 };
 
 // Export all services and models from the generated client

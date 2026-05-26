@@ -58,7 +58,7 @@ export function StatsCards({ stats, isLoading }: StatsCardsProps) {
         const value = stats?.[item.key] ?? 0;
 
         return (
-          <Card key={item.key}>
+          <Card key={item.key} className="rounded-xl border-border/40 shadow-sm transition-all hover:shadow-lg hover:border-border">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 {item.label}

@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/models/session.py
+# hypothesis_version: 6.151.5
+
+['Refresh token 的哈希值', 'Refresh token 过期时间', 'User-Agent', 'active', 'user_sessions', 'users.id', '会话状态', '关联用户 ID', '创建时间', '同一刷新链的会话族 ID', '撤销原因', '撤销时间', '更新时间', '最后使用时间', '登录 IP', '设备名称', '轮换后替代它的新会话 ID']

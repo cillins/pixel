@@ -77,32 +77,39 @@ class ProjectManagementService:
             query = query.offset(offset).limit(page_size)
 
             projects = session.exec(query).all()
+            project_ids = [p.id for p in projects]
+
+            # Batch count queries (3 queries instead of 3N)
+            asset_counts = dict(session.exec(
+                select(AssetDB.project_id, func.count()).where(
+                    AssetDB.project_id.in_(project_ids)
+                ).group_by(AssetDB.project_id)
+            ).all())
+
+            episode_counts = dict(session.exec(
+                select(EpisodeDB.project_id, func.count()).where(
+                    EpisodeDB.project_id.in_(project_ids)
+                ).group_by(EpisodeDB.project_id)
+            ).all())
+
+            storyboard_counts = dict(session.exec(
+                select(StoryboardDB.project_id, func.count()).where(
+                    StoryboardDB.project_id.in_(project_ids)
+                ).group_by(StoryboardDB.project_id)
+            ).all())
+
+            # Batch user lookup (1 query instead of N)
+            user_ids = {p.user_id for p in projects if p.user_id}
+            users = {}
+            if user_ids:
+                for user in session.exec(
+                    select(UserDB).where(UserDB.id.in_(user_ids))
+                ).all():
+                    users[user.id] = user
 
             items = []
             for project in projects:
-                # Count related entities
-                asset_count = session.exec(
-                    select(func.count()).select_from(AssetDB).where(AssetDB.project_id == project.id)
-                ).one()
-
-                episode_count = session.exec(
-                    select(func.count()).select_from(EpisodeDB).where(EpisodeDB.project_id == project.id)
-                ).one()
-
-                storyboard_count = session.exec(
-                    select(func.count()).select_from(StoryboardDB).where(StoryboardDB.project_id == project.id)
-                ).one()
-
-                # Get owner info
-                owner_name = None
-                owner_email = None
-                if project.user_id:
-                    user = session.exec(
-                        select(UserDB).where(UserDB.id == project.user_id)
-                    ).first()
-                    if user:
-                        owner_name = user.username
-                        owner_email = user.email
+                owner = users.get(project.user_id) if project.user_id else None
 
                 items.append(
                     AdminProjectListItem(
@@ -114,11 +121,11 @@ class ProjectManagementService:
                         created_at=_timestamp_to_iso(project.created_at),
                         updated_at=_timestamp_to_iso(project.updated_at),
                         owner_id=project.user_id,
-                        owner_name=owner_name,
-                        owner_email=owner_email,
-                        asset_count=asset_count,
-                        episode_count=episode_count,
-                        storyboard_count=storyboard_count,
+                        owner_name=owner.username if owner else None,
+                        owner_email=owner.email if owner else None,
+                        asset_count=asset_counts.get(project.id, 0),
+                        episode_count=episode_counts.get(project.id, 0),
+                        storyboard_count=storyboard_counts.get(project.id, 0),
                     )
                 )
 

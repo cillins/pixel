@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { X, Save, RotateCcw, Sparkles, Wand2 } from 'lucide-react';
+import { logger } from '@/lib/utils/logger';
 
 interface PromptEditorProps {
   initialPrompt: string;
@@ -45,7 +46,7 @@ export default function PromptEditor({
       const optimized = await onOptimize(prompt);
       setPrompt(optimized);
     } catch (error) {
-      console.error('Failed to optimize prompt:', error);
+      logger.error('Failed to optimize prompt:', error);
     } finally {
       setIsOptimizing(false);
     }

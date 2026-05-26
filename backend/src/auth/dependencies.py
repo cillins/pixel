@@ -17,6 +17,9 @@ logger = logging.getLogger(__name__)
 
 
 def _is_test_env() -> bool:
+    # Never allow test bypass in production
+    if os.getenv("NODE_ENV") == "production":
+        return False
     return (
         os.getenv("PYTEST_CURRENT_TEST") is not None
         or os.getenv("PIXEL_TEST_MODE") == "1"

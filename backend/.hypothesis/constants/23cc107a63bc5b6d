@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/admin/settings.py
+# hypothesis_version: 6.151.5
+
+[404, 500, '/settings', '/{key}', 'Setting not found', 'admin-settings', 'key', 'message', 'updated_at', 'value']

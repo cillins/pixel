@@ -178,7 +178,7 @@ async def login(request: LoginRequest, http_request: Request):
     except Exception as e:
         logger.error(f"Login error: {e}")
         raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
+            code=ErrorCode.UNKNOWN_ERROR,
             message="Internal server error",
             status_code=500
         )
@@ -250,7 +250,7 @@ async def register(request: RegisterRequest, http_request: Request):
     except Exception as e:
         logger.error(f"Registration error: {e}")
         raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
+            code=ErrorCode.UNKNOWN_ERROR,
             message="Internal server error",
             status_code=500
         )
@@ -337,7 +337,7 @@ async def refresh_token(request: RefreshTokenRequest, http_request: Request):
     except Exception as e:
         logger.error(f"Token refresh error: {e}")
         raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
+            code=ErrorCode.UNKNOWN_ERROR,
             message="Internal server error",
             status_code=500
         )
@@ -549,7 +549,7 @@ async def logout_all_devices(
     except Exception as e:
         logger.error(f"Logout all error: {e}")
         raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
+            code=ErrorCode.UNKNOWN_ERROR,
             message="Failed to logout from all devices",
             status_code=500
         )
@@ -631,7 +631,7 @@ async def upload_avatar(
         if not updated_user:
             raise AppException(
                 message="Failed to update user avatar",
-                code=ErrorCode.INTERNAL_ERROR,
+                code=ErrorCode.UNKNOWN_ERROR,
                 status_code=500
             )
 
@@ -657,7 +657,7 @@ async def upload_avatar(
         logger.error(f"Avatar upload error: {e}")
         raise AppException(
             message=f"Failed to upload avatar: {str(e)}",
-            code=ErrorCode.INTERNAL_ERROR,
+            code=ErrorCode.UNKNOWN_ERROR,
             status_code=500
         )
 
@@ -683,16 +683,28 @@ class VerifyResetTokenRequest(BaseModel):
 # Password reset token storage (using Redis if available, else memory)
 _reset_tokens = {}  # In-memory fallback {token: {"user_id": str, "expires": float}}
 
+# Shared Redis client for password reset operations (lazy-initialized)
+_redis_client = None
+
+
+async def _get_redis_client():
+    """Get or create a shared Redis client with connection pooling."""
+    global _redis_client
+    if _redis_client is None:
+        import redis.asyncio as aioredis
+        from src.config.settings import REDIS_URL
+        _redis_client = aioredis.from_url(
+            REDIS_URL, encoding="utf-8", decode_responses=True, max_connections=10
+        )
+    return _redis_client
+
 
 async def _store_reset_token(token: str, user_id: str, expires_in: int = 3600) -> None:
     """Store reset token in Redis or memory"""
     if REDIS_ENABLED:
         try:
-            import redis.asyncio as aioredis
-            from src.config.settings import REDIS_URL
-            redis_client = await aioredis.from_url(REDIS_URL, encoding="utf-8", decode_responses=True)
+            redis_client = await _get_redis_client()
             await redis_client.setex(f"pwd_reset:{token}", expires_in, user_id)
-            await redis_client.close()
             return
         except Exception as e:
             logger.warning(f"Redis not available for reset token, using memory: {e}")
@@ -708,11 +720,8 @@ async def _get_reset_token_user_id(token: str) -> Optional[str]:
     """Get user_id from reset token"""
     if REDIS_ENABLED:
         try:
-            import redis.asyncio as aioredis
-            from src.config.settings import REDIS_URL
-            redis_client = await aioredis.from_url(REDIS_URL, encoding="utf-8", decode_responses=True)
+            redis_client = await _get_redis_client()
             user_id = await redis_client.get(f"pwd_reset:{token}")
-            await redis_client.close()
             return user_id
         except Exception:
             pass
@@ -732,11 +741,8 @@ async def _delete_reset_token(token: str) -> None:
     """Delete reset token"""
     if REDIS_ENABLED:
         try:
-            import redis.asyncio as aioredis
-            from src.config.settings import REDIS_URL
-            redis_client = await aioredis.from_url(REDIS_URL, encoding="utf-8", decode_responses=True)
+            redis_client = await _get_redis_client()
             await redis_client.delete(f"pwd_reset:{token}")
-            await redis_client.close()
             return
         except Exception:
             pass
@@ -813,7 +819,7 @@ async def forgot_password(request: ForgotPasswordRequest):
         logger.error(f"Forgot password error: {e}")
         raise AppException(
                 message="Failed to process password reset request",
-                code=ErrorCode.INTERNAL_ERROR,
+                code=ErrorCode.UNKNOWN_ERROR,
                 status_code=500
             )
 
@@ -858,7 +864,7 @@ async def verify_reset_token(request: VerifyResetTokenRequest):
         logger.error(f"Verify reset token error: {e}")
         raise AppException(
                 message="Failed to verify reset token",
-                code=ErrorCode.INTERNAL_ERROR,
+                code=ErrorCode.UNKNOWN_ERROR,
                 status_code=500
             )
 
@@ -922,6 +928,6 @@ async def reset_password(request: ResetPasswordRequest):
         logger.error(f"Reset password error: {e}")
         raise AppException(
                 message="Failed to reset password",
-                code=ErrorCode.INTERNAL_ERROR,
+                code=ErrorCode.UNKNOWN_ERROR,
                 status_code=500
             )

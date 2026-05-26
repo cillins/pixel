@@ -36,6 +36,14 @@ logs/
 dist/
 build/
 
+# Testing
+coverage/
+playwright-report/
+test-results/
+
+# Backend data
+backend/data/
+
 # Claude Code
 .omc/
 .claude/

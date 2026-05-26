@@ -3,6 +3,7 @@ import { useProjectStore } from '@lib/store/project';
 import { loadCanvasStateFromStorage } from '../services/storage';
 import { useCanvasStore } from '@lib/store/canvasStore';
 import { getHistoryKey } from './persistenceUtils';
+import { logger } from '@/lib/utils/logger';
 
 export const useGenerationHistory = () => {
     const projectId = useProjectStore((s) => s.id);
@@ -20,7 +21,7 @@ export const useGenerationHistory = () => {
                 setGenerationHistory(savedData.history);
             }
         } catch (e) {
-            console.error("Failed to load history", e);
+            logger.error("Failed to load history", e);
         }
     }, [projectId, setGenerationHistory]);
 

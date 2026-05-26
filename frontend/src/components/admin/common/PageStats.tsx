@@ -51,10 +51,10 @@ export function PageStatCard({
   className,
 }: PageStatCardProps) {
   return (
-    <Card className={className}>
+    <Card className={cn('rounded-xl border-border/40 shadow-sm transition-all hover:shadow-lg hover:border-border', className)}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        {icon && <div className="text-muted-foreground">{icon}</div>}
+        {icon && <div className="bg-blue-600/10 text-blue-400 rounded-lg p-2">{icon}</div>}
       </CardHeader>
       <CardContent>
         {loading ? (

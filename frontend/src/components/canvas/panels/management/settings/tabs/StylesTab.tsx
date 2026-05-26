@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { LoadingState } from '@/components/ui/loading-state';
 import { SearchInput } from '@/components/ui/search-input';
 import { useConfirm } from '@/components/ui/confirm-dialog';
+import { logger } from '@/lib/utils/logger';
 
 export const StylesTab: React.FC = () => {
   const { imageModels } = useModelStore();
@@ -129,7 +130,7 @@ export const StylesTab: React.FC = () => {
         }
         setIsDialogOpen(false);
       } catch (error) {
-        console.error("Failed to save style:", error);
+        logger.error("Failed to save style:", error);
         confirm({
           title: '保存失败',
           description: error instanceof Error ? error.message : "未知错误，请检查网络连接",
@@ -157,7 +158,7 @@ export const StylesTab: React.FC = () => {
           await deleteStyleMutation.mutateAsync(id);
           setIsDialogOpen(false);
         } catch (error) {
-          console.error("Failed to delete style:", error);
+          logger.error("Failed to delete style:", error);
         }
       }
     });

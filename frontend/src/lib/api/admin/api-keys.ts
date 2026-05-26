@@ -46,7 +46,7 @@ export interface ApiKeyListParams extends PaginationParams {
 }
 
 export const listApiKeys = async (params: ApiKeyListParams): Promise<PaginatedResponse<AdminApiKey>> => {
-  const response = await client.get('/api/admin/api-keys', { params });
+  const response = await client.get('/api/v1/admin/api-keys', { params });
   const { items, pagination } = response.data.data;
   return {
     items,
@@ -55,12 +55,12 @@ export const listApiKeys = async (params: ApiKeyListParams): Promise<PaginatedRe
 };
 
 export const getApiKey = async (id: string): Promise<AdminApiKey> => {
-  const response = await client.get(`/api/admin/api-keys/${id}`);
+  const response = await client.get(`/api/v1/admin/api-keys/${id}`);
   return response.data.data;
 };
 
 export const revokeApiKey = async (id: string): Promise<void> => {
-  await client.delete(`/api/admin/api-keys/${id}`);
+  await client.delete(`/api/v1/admin/api-keys/${id}`);
 };
 
 export interface ApiKeyUsageRecord {
@@ -76,6 +76,6 @@ export interface ApiKeyUsage {
 }
 
 export const getApiKeyUsage = async (id: string): Promise<ApiKeyUsage> => {
-  const response = await client.get(`/api/admin/api-keys/${id}/usage`);
+  const response = await client.get(`/api/v1/admin/api-keys/${id}/usage`);
   return response.data;
 };

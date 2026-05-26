@@ -121,8 +121,6 @@ class MidjourneyImageService(BaseImageService):
                     "batch_task_ids": task_ids,
                     "batch_size": n,
                     "is_batch": len(task_ids) > 1,
-                    "api_key": kwargs.get('_api_key'),
-                    "api_secret": kwargs.get('_api_secret')
                 }
             )
         except Exception as e:
@@ -190,8 +188,6 @@ class MidjourneyImageService(BaseImageService):
                     "batch_task_ids": task_ids,
                     "batch_size": n,
                     "is_batch": len(task_ids) > 1,
-                    "api_key": kwargs.get('_api_key'),
-                    "proxy_url": kwargs.get('_proxy_url')
                 }
             )
 

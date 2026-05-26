@@ -311,7 +311,7 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
         await executeNode(selectedNodeId);
         setError(null);
       } catch (e: unknown) {
-        console.error("Node execution failed", e);
+        logger.error("Node execution failed", e);
         const parsedError = parseApiError(e);
         setError(parsedError.message);
       }
@@ -376,7 +376,7 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
                 }
             );
         } catch (e: unknown) {
-             console.error("Chat failed", e);
+             logger.error("Chat failed", e);
              const parsedError = parseApiError(e);
              const errorMessage = parsedError.message || "连接错误，请稍后重试。";
              
@@ -421,7 +421,7 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
         setError(null);
       }
     } catch (e: unknown) {
-      console.error("Generation failed", e);
+      logger.error("Generation failed", e);
       const parsedError = parseApiError(e);
       setError(parsedError.message);
     } finally {
@@ -477,7 +477,7 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
         return newMsgs;
       });
     } catch (e: unknown) {
-      console.error("Workflow failed", e);
+      logger.error("Workflow failed", e);
       setError((e instanceof Error ? e.message : null) ?? '工作流执行失败');
       
       // Update status message with error

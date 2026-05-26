@@ -16,11 +16,11 @@ export type PropExtractionRequest = {
     model?: (string | null);
     extraParams?: (Record<string, any> | null);
     /**
-     * Global summary of the novel for context
+     * Global summary for context
      */
     global_summary?: (string | null);
     /**
-     * List of already known props
+     * Already known props
      */
     known_props?: null;
 };

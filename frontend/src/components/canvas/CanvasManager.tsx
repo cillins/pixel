@@ -8,6 +8,7 @@ import { CanvasContext, CanvasContextType } from './CanvasContext';
 import { useCanvasInitialization } from './managers/useCanvasInitialization';
 import { getStorageKey } from './managers/persistenceUtils';
 import { saveCanvasStateToStorage } from './services/storage';
+import { logger } from '@/lib/utils/logger';
 
 interface CanvasManagerProps extends CanvasContextType {
   children: React.ReactNode;
@@ -49,7 +50,7 @@ export function CanvasManager({
       const currentKey = getStorageKey(activeCanvasId, activeCanvasType, projectId);
       await saveCanvasStateToStorage(currentKey, { nodes, edges }, projectId || undefined);
     } catch (error) {
-      console.error('[Canvas] Failed to save before switch:', error);
+      logger.error('[Canvas] Failed to save before switch:', error);
     }
     
     // 2. Set New State & Trigger Re-init

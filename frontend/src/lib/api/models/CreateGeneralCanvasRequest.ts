@@ -2,10 +2,17 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-
+/**
+ * Create general canvas request
+ */
 export type CreateGeneralCanvasRequest = {
-    name?: string;
-    description?: string;
-    project_id?: string;
-    metadata?: Record<string, any>;
+    /**
+     * Canvas name
+     */
+    name: string;
+    /**
+     * Canvas description
+     */
+    description?: (string | null);
 };
+

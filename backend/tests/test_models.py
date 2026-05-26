@@ -47,7 +47,7 @@ class TestProjectDBEntity:
         
         assert project.name == "Test Project"
         assert project.description == "Test Description"
-        assert project.type == "video"
+        assert project.type == "canvas"
         assert project.status == "active"
         assert project.id is not None
         assert project.created_at is not None
@@ -328,7 +328,7 @@ class TestProjectSchemas:
         
         assert request.name == "Test Project"
         assert request.description is None
-        assert request.type == "video"  # default value
+        assert request.type == "canvas"  # default value
     
     def test_create_project_request_invalid_type(self):
         """Test CreateProjectRequest accepts any type value (no strict validation)"""

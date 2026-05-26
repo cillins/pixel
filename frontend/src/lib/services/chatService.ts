@@ -1,3 +1,5 @@
+import { logger } from '@/lib/utils/logger';
+
 // Chat request timeout: 5 minutes (image/video generation can take a long time)
 const CHAT_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -73,7 +75,7 @@ export class ChatService {
                                     options?.onChunk?.(content);
                                 }
                             } catch (e) {
-                                console.warn('Error parsing SSE:', e);
+                                logger.warn('Error parsing SSE:', e);
                             }
                         }
                     }
@@ -88,7 +90,7 @@ export class ChatService {
             if (error.name === 'AbortError') {
                 throw new Error('请求超时，请稍后重试');
             }
-            console.error('ChatService error:', error);
+            logger.error('ChatService error:', error);
             throw error;
         } finally {
             clearTimeout(timeoutId);
@@ -100,10 +102,9 @@ export class ChatService {
         onClose: () => void
     ): Promise<any> {
         // TODO: Connect to backend realtime service
-        console.warn("Live session currently disabled during backend migration");
+        logger.warn("Live session currently disabled during backend migration");
         return {
             sendRealtimeInput: (data: any) => {
-                console.log("Ignored realtime input:", data);
             },
             close: () => onClose()
         };

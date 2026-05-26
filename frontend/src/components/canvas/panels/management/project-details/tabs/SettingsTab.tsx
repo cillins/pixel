@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store/authStore';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { DefaultService } from '@/lib/api';
+import { logger } from '@/lib/utils/logger';
 import { SettingCard } from '@/components/ui/setting-card';
 
 const PROJECT_STATUSES = [
@@ -150,7 +151,7 @@ export const SettingsTab: React.FC = () => {
         onConfirm: () => {}
       });
     } catch (error) {
-      console.error('Failed to save project settings:', error);
+      logger.error('Failed to save project settings:', error);
       confirm({
         title: '保存失败',
         description: error instanceof Error ? error.message : '未知错误',

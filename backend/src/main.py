@@ -144,24 +144,37 @@ async def lifespan(app: FastAPI):
     
     # Shutdown
     logger.info("Application shutdown")
-    
+
+    # Close shared httpx clients
+    from src.services.provider.base import BaseService
+    from src.services.storage_service import StorageManager
+    for client in BaseService._http_clients.values():
+        if not client.is_closed:
+            await client.aclose()
+    BaseService._http_clients.clear()
+    for client in StorageManager._http_clients.values():
+        if not client.is_closed:
+            await client.aclose()
+    StorageManager._http_clients.clear()
+    logger.info("✓ Shared HTTP clients closed")
+
     # 停止 Unified Task Manager
     await task_manager.stop()
     logger.info("✓ Unified Task Manager stopped")
-    
+
     # Shutdown tracing
     if TRACING_ENABLED:
         shutdown_tracing()
-    
+
     # Disconnect cache service and rate limiter
     if REDIS_ENABLED:
         from src.services.cache_service import get_cache_service
         cache = get_cache_service()
         await cache.disconnect()
-        
+
         # Shutdown rate limiter
         await shutdown_rate_limiter()
-        
+
         # Shutdown security monitor
         await shutdown_security_monitor()
 

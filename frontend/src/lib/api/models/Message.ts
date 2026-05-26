@@ -2,11 +2,8 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-
 export type Message = {
-    id?: string;
-    role: 'user' | 'assistant' | 'system';
+    role: string;
     content: string;
-    timestamp?: string;
-    metadata?: Record<string, any>;
 };
+

@@ -67,6 +67,7 @@ export interface ModelConfig {
 }
 
 import { DefaultService } from '@/lib/api';
+import { logger } from '@/lib/utils/logger';
 
 // ...
 
@@ -125,80 +126,26 @@ export const useModelStore = create<ModelStore>((set, get) => ({
     setModels: (response: ModelsResponse) => {
         // Backend now returns grouped HashMaps by type
         // Each type contains a HashMap with composite ID as key
-        const imageModels: Record<string, ModelConfig> = {};
-        const videoModels: Record<string, ModelConfig> = {};
-        const llmModels: Record<string, ModelConfig> = {};
-        const audioModels: Record<string, ModelConfig> = {};
-        const lyricsModels: Record<string, ModelConfig> = {};
-        const musicModels: Record<string, ModelConfig> = {};
+        const processModels = (models: Record<string, ModelConfig> = {}): Record<string, ModelConfig> =>
+            Object.fromEntries(
+                Object.entries(models)
+                    .filter(([_, model]) => model.enabled !== false)
+                    .map(([id, model]) => [id, {
+                        ...model,
+                        icon: ICON_MAP[model.provider] || Qwen,
+                        capabilities: model.capabilities || {}
+                    }])
+            );
 
-        // Process image models
-        Object.entries(response.image || {}).forEach(([id, model]) => {
-            if (model.enabled === false) return;
-            const icon = ICON_MAP[model.provider] || Qwen;
-            imageModels[id] = { 
-                ...model, 
-                icon,
-                capabilities: model.capabilities || {}
-            };
+        set({
+            imageModels: processModels(response.image),
+            videoModels: processModels(response.video),
+            llmModels: processModels(response.llm),
+            audioModels: processModels(response.audio),
+            lyricsModels: processModels(response.lyrics),
+            musicModels: processModels(response.music),
+            isLoading: false
         });
-
-        // Process video models
-        Object.entries(response.video || {}).forEach(([id, model]) => {
-            if (model.enabled === false) return;
-            const icon = ICON_MAP[model.provider] || Qwen;
-            videoModels[id] = { 
-                ...model, 
-                icon,
-                capabilities: model.capabilities || {}
-            };
-        });
-
-        // Process LLM models
-        Object.entries(response.llm || {}).forEach(([id, model]) => {
-            if (model.enabled === false) return;
-            const icon = ICON_MAP[model.provider] || Qwen;
-            llmModels[id] = { 
-                ...model, 
-                icon,
-                capabilities: model.capabilities || {}
-            };
-        });
-
-        // Process audio models
-        Object.entries(response.audio || {}).forEach(([id, model]) => {
-            if (model.enabled === false) return;
-            const icon = ICON_MAP[model.provider] || Qwen;
-            audioModels[id] = { 
-                ...model, 
-                icon,
-                capabilities: model.capabilities || {}
-            };
-        });
-
-        // Process lyrics models
-        Object.entries(response.lyrics || {}).forEach(([id, model]) => {
-            if (model.enabled === false) return;
-            const icon = ICON_MAP[model.provider] || Qwen;
-            lyricsModels[id] = {
-                ...model,
-                icon,
-                capabilities: model.capabilities || {}
-            };
-        });
-
-        // Process music models
-        Object.entries(response.music || {}).forEach(([id, model]) => {
-            if (model.enabled === false) return;
-            const icon = ICON_MAP[model.provider] || Qwen;
-            musicModels[id] = {
-                ...model,
-                icon,
-                capabilities: model.capabilities || {}
-            };
-        });
-
-        set({ imageModels, videoModels, llmModels, audioModels, lyricsModels, musicModels, isLoading: false });
     },
     fetchDefaults: async () => {
         try {
@@ -215,7 +162,7 @@ export const useModelStore = create<ModelStore>((set, get) => ({
                 }});
             }
         } catch (error) {
-            console.error('Failed to fetch default models:', error);
+            logger.error('Failed to fetch default models:', error);
         }
     },
     fetchProviders: async () => {
@@ -228,7 +175,7 @@ export const useModelStore = create<ModelStore>((set, get) => ({
             const providersList = response?.data?.providers || response?.data || [];
             set({ providers: providersList });
         } catch (error) {
-            console.error('Failed to fetch providers:', error);
+            logger.error('Failed to fetch providers:', error);
         }
     },
     getDefaultModelId: (type) => {

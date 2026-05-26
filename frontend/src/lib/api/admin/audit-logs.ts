@@ -40,7 +40,7 @@ export interface AuditLogListParams extends PaginationParams {
 }
 
 export const listAuditLogs = async (params: AuditLogListParams): Promise<PaginatedResponse<AuditLog>> => {
-  const response = await client.get('/api/admin/audit-logs', { params });
+  const response = await client.get('/api/v1/admin/audit-logs', { params });
   const { items, pagination } = response.data.data;
   return {
     items,
@@ -49,7 +49,7 @@ export const listAuditLogs = async (params: AuditLogListParams): Promise<Paginat
 };
 
 export const getAuditLog = async (id: string): Promise<AuditLog> => {
-  const response = await client.get(`/api/admin/audit-logs/${id}`);
+  const response = await client.get(`/api/v1/admin/audit-logs/${id}`);
   return response.data;
 };
 
@@ -68,7 +68,7 @@ export interface ExportedBlob {
 }
 
 export const exportAuditLogs = async (params: ExportAuditLogsParams): Promise<ExportedBlob> => {
-  const response = await client.get('/api/admin/audit-logs/export', { params, responseType: 'blob' });
+  const response = await client.get('/api/v1/admin/audit-logs/export', { params, responseType: 'blob' });
   // Extract filename from Content-Disposition header if available
   const contentDisposition = response.headers['content-disposition'];
   let filename = 'audit-logs.csv';

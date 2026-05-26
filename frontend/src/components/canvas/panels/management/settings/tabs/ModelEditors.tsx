@@ -69,7 +69,7 @@ export const StringListEditor: React.FC<StringListEditorProps> = ({
             
             <div className="flex flex-wrap gap-2 mt-2">
                 {items.map((item, index) => (
-                    <div key={index} className="flex items-center gap-1 bg-muted px-2 py-1 rounded-md text-sm border border-border">
+                    <div key={`${item}-${index}`} className="flex items-center gap-1 bg-muted px-2 py-1 rounded-md text-sm border border-border">
                         <span>{item}</span>
                         <button 
                             onClick={() => handleRemove(index)}

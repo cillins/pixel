@@ -16,7 +16,7 @@ export type NovelSummaryRequest = {
     language?: (string | null);
     extraParams?: (Record<string, any> | null);
     /**
-     * Global summary of the novel for context if summarizing a chapter
+     * Global summary for context
      */
     global_summary?: (string | null);
 };

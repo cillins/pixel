@@ -21,7 +21,7 @@ export function PageContainer({
   };
 
   return (
-    <div className={cn('container mx-auto p-6', spacingClasses[spacing], className)}>
+    <div className={cn('max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6', spacingClasses[spacing], className)}>
       {children}
     </div>
   );

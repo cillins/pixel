@@ -1,4 +1,5 @@
 import { DefaultService } from '@lib/api';
+import { logger } from '@/lib/utils/logger';
 
 export class AnalysisService {
     static async planStoryboard(prompt: string, projectId: string = 'canvas-session'): Promise<string[]> {
@@ -16,7 +17,7 @@ export class AnalysisService {
              }
              return [];
          } catch (e) {
-             console.error("Plan Storyboard Error:", e);
+             logger.error("Plan Storyboard Error:", e);
              // Fallback to basic splitting if API fails
              return prompt.split('\n').filter(line => line.trim().length > 0);
          }

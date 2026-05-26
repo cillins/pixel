@@ -16,9 +16,9 @@ export function PageFilter({
   variant = 'default',
 }: PageFilterProps) {
   const variants = {
-    default: 'grid gap-4 p-4 border rounded-lg bg-card',
-    bordered: 'grid gap-4 p-4 border rounded-lg',
-    ghost: 'flex flex-wrap gap-4 items-end',
+    default: 'grid gap-4 p-4 border border-border/40 rounded-xl bg-card shadow-sm',
+    bordered: 'grid gap-4 p-4 border border-border/40 rounded-xl',
+    ghost: 'flex flex-wrap gap-4 items-end bg-muted/50 rounded-lg p-3',
   };
 
   if (variant === 'ghost') {

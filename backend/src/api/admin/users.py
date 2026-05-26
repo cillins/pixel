@@ -79,7 +79,7 @@ async def list_users(
     except Exception as e:
         logger.error(f"Error listing users: {e}")
         raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
+            code=ErrorCode.UNKNOWN_ERROR,
             message=str(e),
             status_code=500
         )
@@ -109,7 +109,7 @@ async def get_user(
     except Exception as e:
         logger.error(f"Error getting user: {e}")
         raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
+            code=ErrorCode.UNKNOWN_ERROR,
             message=str(e),
             status_code=500
         )
@@ -176,7 +176,7 @@ async def create_user(
     except Exception as e:
         logger.error(f"Error creating user: {e}")
         raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
+            code=ErrorCode.UNKNOWN_ERROR,
             message=str(e),
             status_code=500
         )
@@ -218,7 +218,7 @@ async def update_user(
     except Exception as e:
         logger.error(f"Error updating user: {e}")
         raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
+            code=ErrorCode.UNKNOWN_ERROR,
             message=str(e),
             status_code=500
         )
@@ -266,7 +266,7 @@ async def toggle_user_active(
     except Exception as e:
         logger.error(f"Error toggling user active status: {e}")
         raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
+            code=ErrorCode.UNKNOWN_ERROR,
             message=str(e),
             status_code=500
         )
@@ -311,7 +311,7 @@ async def delete_user(
     except Exception as e:
         logger.error(f"Error deleting user: {e}")
         raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
+            code=ErrorCode.UNKNOWN_ERROR,
             message=str(e),
             status_code=500
         )

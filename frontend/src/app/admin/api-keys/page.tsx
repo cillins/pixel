@@ -219,8 +219,8 @@ export default function AdminApiKeysPage() {
                   {usageData?.records.length === 0 ? (
                     <PageTableEmpty colSpan={4} message="暂无使用记录" />
                   ) : (
-                    usageData?.records.map((record, idx) => (
-                      <TableRow key={idx}>
+                    usageData?.records.map((record) => (
+                      <TableRow key={record.taskId}>
                         <TableCell className="font-mono text-xs">
                           {record.taskId?.slice(0, 8) || '-'}
                         </TableCell>

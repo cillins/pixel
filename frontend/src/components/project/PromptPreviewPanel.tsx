@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Asset, Storyboard } from '@/types';
 import { Sparkles, Image as ImageIcon, Video, Edit2, Copy, Check } from 'lucide-react';
 import PromptEditor from '@/components/common/PromptEditor';
+import { logger } from '@/lib/utils/logger';
 
 interface PromptPreviewPanelProps {
   item: Asset | Storyboard;
@@ -43,7 +44,7 @@ export default function PromptPreviewPanel({
       setCopiedPrompt(type);
       setTimeout(() => setCopiedPrompt(null), 2000);
     } catch (err) {
-      console.error('Failed to copy:', err);
+      logger.error('Failed to copy:', err);
     }
   };
 

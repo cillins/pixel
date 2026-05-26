@@ -7,7 +7,7 @@ export type UpdateProjectRequest = {
     description?: (string | null);
     resolution?: (string | null);
     ratio?: (string | null);
-    stylePreset?: (string | null);
+    styleId?: (string | null);
     styleParams?: (Record<string, any> | null);
     chapters?: null;
     assets?: null;

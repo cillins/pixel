@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/agent_engine/service.py
+# hypothesis_version: 6.151.5
+
+['INFO', 'PixelAgent', '```', '```json', '```json:nodes', 'assistant', 'chatcmpl-react', 'choices', 'content', 'created', 'dashscope', 'data: [DONE]\n\n', 'delta', 'finish_reason', 'general', 'id', 'index', 'model', 'nodes', 'object', 'pixel-backend', 'qwen-plus', 'role', 'service-node', 'stop', 'text', 'type', 'user']

@@ -2,7 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-import type { BaseResponse } from '../models/BaseResponse';
+import type { ResponseModel } from '../models/ResponseModel';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
@@ -15,12 +15,12 @@ export class StorageService {
      * InvalidParameterException: Path is invalid
      * StorageException: Failed to delete file
      * @param path File path or URL to delete
-     * @returns BaseResponse Successful Response
+     * @returns ResponseModel Successful Response
      * @throws ApiError
      */
     public static deleteFile(
         path: string,
-    ): CancelablePromise<BaseResponse> {
+    ): CancelablePromise<ResponseModel> {
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v1/storage/files',

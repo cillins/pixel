@@ -1,5 +1,6 @@
 
 import { DefaultService } from '@/lib/api';
+import { logger } from '@/lib/utils/logger';
 
 export const urlToBase64 = async (url: string): Promise<string> => {
     const fetchAndConvert = async (fetchUrl: string): Promise<string | null> => {
@@ -31,7 +32,7 @@ export const urlToBase64 = async (url: string): Promise<string> => {
              if (result) return result;
         }
     } catch (signError) {
-        console.warn("Failed to sign URL", signError);
+        logger.warn("Failed to sign URL", signError);
     }
 
     return ""; // Fallback for mediaUtils is usually empty string or handle externally

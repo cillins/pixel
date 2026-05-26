@@ -42,7 +42,7 @@ async def _process_and_save_results(task_id: str, results: list, task_type: str 
         
         try:
             # Save to storage (OSS/Local)
-            saved_url = await asyncio.to_thread(storage_manager.save_from_url, url, key)
+            saved_url = await storage_manager.save_from_url(url, key)
             processed_urls.append(saved_url or url)
         except Exception as e:
             logger.error(f"Failed to save result to storage: {e}")

@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from typing import Optional, Dict, Any
 from alibabacloud_videoenhan20200320.client import Client as VideoEnhanClient
@@ -72,10 +73,10 @@ class SuperResolutionService:
         runtime = util_models.RuntimeOptions()
         
         try:
-            # Using async call if supported or synchronous wrapped
-            # The SDK is typically synchronous, so we might need to run it in executor if strictly async
-            # For now, we call it directly.
-            response = self.client.generate_super_resolution_image_with_options(request, runtime)
+            # SDK is synchronous, run in thread pool to avoid blocking event loop
+            response = await asyncio.to_thread(
+                self.client.generate_super_resolution_image_with_options, request, runtime
+            )
             
             if response.body and response.body.data and response.body.data.image_url:
                 return response.body.data.image_url

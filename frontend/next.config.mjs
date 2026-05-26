@@ -22,7 +22,7 @@ const nextConfig = {
     images: {
         // 本地开发环境下关闭 Next 图片优化，避免在受限网络环境中请求 OSS 导致 _next/image 500
         unoptimized: process.env.NODE_ENV === 'development',
-        dangerouslyAllowSVG: true,
+        dangerouslyAllowSVG: false,
         contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
         remotePatterns: [
             {
@@ -42,6 +42,22 @@ const nextConfig = {
                 hostname: 'api.dicebear.com',
             }
         ]
+    },
+    async headers() {
+        return [
+            {
+                source: '/(.*)',
+                headers: [
+                    { key: 'X-Content-Type-Options', value: 'nosniff' },
+                    { key: 'X-Frame-Options', value: 'DENY' },
+                    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+                    {
+                        key: 'Strict-Transport-Security',
+                        value: 'max-age=63072000; includeSubDomains; preload',
+                    },
+                ],
+            },
+        ];
     },
     async rewrites() {
         return [

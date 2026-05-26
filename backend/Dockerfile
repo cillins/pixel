@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.12-slim AS builder
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -18,7 +18,6 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 
 # Create virtual environment and install dependencies
-# Using --frozen to ensure strict adherence to uv.lock
 RUN uv sync --frozen --no-install-project
 
 # Add virtual environment to PATH
@@ -27,14 +26,35 @@ ENV PATH="/app/.venv/bin:$PATH"
 # Copy source code
 COPY src ./src
 
-# Install the project itself (if needed)
+# Install the project itself
 RUN uv sync --frozen
 
-# Create directories for data/uploads if they don't exist
-RUN mkdir -p data/uploads
+# Production image
+FROM python:3.12-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy virtual environment and source from builder
+COPY --from=builder /app/.venv /app/.venv
+COPY --from=builder /app/src /app/src
+
+# Add virtual environment to PATH
+ENV PATH="/app/.venv/bin:$PATH"
+
+# Create non-root user
+RUN groupadd -r pixel && useradd -r -g pixel -d /app pixel \
+    && mkdir -p /app/data/uploads \
+    && chown -R pixel:pixel /app
+
+USER pixel
 
 # Expose port
 EXPOSE 8000
 
 # Start command
-CMD ["uv", "run", "uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]

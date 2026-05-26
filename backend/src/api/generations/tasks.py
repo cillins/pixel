@@ -111,7 +111,7 @@ async def get_task_status(task_id: str):
                                  key = f"generated/{task.type}s/{task.id}_{idx}.{ext}"
                                  
                                  # Save to storage (Local or OSS)
-                                 oss_url = await asyncio.to_thread(storage_manager.save_from_url, item.url, key)
+                                 oss_url = await storage_manager.save_from_url(item.url, key)
                                  processed_urls.append(oss_url or item.url)
                          
                          final_results = {"urls": processed_urls}
@@ -151,7 +151,7 @@ async def get_task_status(task_id: str):
                              ext = "mp3"
                          key = f"generated/{task.type}s/{task.id}_{idx}.{ext}"
                          
-                         new_url = await asyncio.to_thread(storage_manager.save_from_url, url, key)
+                         new_url = await storage_manager.save_from_url(url, key)
                          if new_url and new_url != url:
                              updated_urls.append(new_url)
                              needs_update = True

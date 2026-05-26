@@ -9,9 +9,9 @@ export type ScriptProcessRequest = {
      */
     novel_text: string;
     /**
-     * Style preset for script adaptation
+     * Style ID for script adaptation
      */
-    style_preset?: (string | null);
+    style_id?: (string | null);
     provider?: (string | null);
     model?: (string | null);
     /**

@@ -24,6 +24,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { CreateItemControl } from '@/components/common/CreateItemControl';
 import { ViewDisplayControl } from '@/components/common/ViewDisplayControl';
 import { cn } from '@/utils';
+import { logger } from '@/lib/utils/logger';
 
 interface ApiKeyListProps {
   apiKeys: ApiKey[];
@@ -74,7 +75,7 @@ export function ApiKeyList({ apiKeys, isLoading, onEdit, onRefresh, onCreate }: 
       await deleteApiKey(keyId);
       onRefresh();
     } catch (error) {
-      console.error('Failed to delete API key:', error);
+      logger.error('Failed to delete API key:', error);
     } finally {
       setDeletingId(null);
     }
@@ -86,7 +87,7 @@ export function ApiKeyList({ apiKeys, isLoading, onEdit, onRefresh, onCreate }: 
       await updateApiKey(key.id, { enabled: !key.isActive });
       onRefresh();
     } catch (error) {
-      console.error('Failed to toggle API key:', error);
+      logger.error('Failed to toggle API key:', error);
     } finally {
       setTogglingId(null);
     }

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, forwardRef } from 'react';
 import { Loader2 } from 'lucide-react';
 import { DefaultService } from '@lib/api';
+import { logger } from '@/lib/utils/logger';
 
 interface SecureVideoProps extends React.VideoHTMLAttributes<HTMLVideoElement> {
     src?: string;
@@ -61,7 +62,7 @@ export const SecureVideo = forwardRef<HTMLVideoElement, SecureVideoProps>(({ src
                     setBlobUrl(url);
                     setIsFallback(false);
                 } else {
-                    console.warn("SecureVideo blob fetch failed, falling back to direct URL (signed if available)");
+                    logger.warn("SecureVideo blob fetch failed, falling back to direct URL (signed if available)");
                     setBlobUrl(finalSignedUrl || src);
                     setIsFallback(true);
                 }

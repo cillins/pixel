@@ -3,6 +3,7 @@ import { useAutoSave } from './useAutoSave';
 import { AppNodeType } from '../types/node';
 import { Edge } from '@xyflow/react';
 import { CanvasService } from '@/lib/api';
+import { logger } from '@/lib/utils/logger';
 
 interface CanvasData {
     nodes: AppNodeType[];
@@ -117,12 +118,8 @@ export const useCanvasAutoSave = (
                 updatedAt: Date.now()
             });
 
-            console.log(`[AutoSave] Canvas saved successfully: ${canvasId} (${canvasType})`, {
-                nodeCount: data.nodes.length,
-                edgeCount: data.edges.length
-            });
         } catch (error) {
-            console.error(`[AutoSave] Failed to save canvas ${canvasId}:`, error);
+            logger.error(`[AutoSave] Failed to save canvas ${canvasId}:`, error);
             throw error;
         }
     }, [canvasId, projectId, canvasType, isLoaded]);
@@ -148,7 +145,7 @@ export const useCanvasAutoSave = (
     const handleSaveError = useCallback((error: Error) => {
         onSaveStatusChange?.(false);
         onSaveError?.(error);
-        console.error('[AutoSave] Save failed:', error);
+        logger.error('[AutoSave] Save failed:', error);
     }, [onSaveStatusChange, onSaveError]);
 
     // Use the generic auto-save hook

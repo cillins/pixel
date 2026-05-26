@@ -8,9 +8,7 @@ export type ImageGenerationParams = {
     width?: (number | null);
     height?: (number | null);
     dimension?: (string | null);
-    seed?: (number | null);
     imageInputs?: (Array<string> | null);
-    stylePreset?: (string | null);
     loras?: null;
     modelConfig?: (Record<string, any> | null);
 };

@@ -16,6 +16,7 @@ import { Edge } from '@xyflow/react';
 import { loadCanvasStateFromStorage } from '../services/storage';
 import { canvasCache } from '@/lib/utils/canvasCache';
 import { CanvasMetadata } from '@/types';
+import { logger } from '@/lib/utils/logger';
 
 /**
  * Loading stages for progressive canvas loading
@@ -148,7 +149,7 @@ export function useProgressiveLoading(options: ProgressiveLoadingOptions) {
         edges: canvasState.edges,
       };
     } catch (error) {
-      console.error('[ProgressiveLoading] Failed to load canvas structure:', error);
+      logger.error('[ProgressiveLoading] Failed to load canvas structure:', error);
       throw error;
     }
   }, []);
@@ -178,7 +179,7 @@ export function useProgressiveLoading(options: ProgressiveLoadingOptions) {
         edges: canvasState.edges,
       };
     } catch (error) {
-      console.error('[ProgressiveLoading] Failed to load canvas content:', error);
+      logger.error('[ProgressiveLoading] Failed to load canvas content:', error);
       throw error;
     }
   }, []);
@@ -202,8 +203,6 @@ export function useProgressiveLoading(options: ProgressiveLoadingOptions) {
       if (useCache) {
         const cached = canvasCache.get(canvasId);
         if (cached) {
-          console.log('[ProgressiveLoading] Cache hit for canvas:', canvasId);
-          
           setState({
             stage: 'complete',
             progress: 100,
@@ -289,7 +288,7 @@ export function useProgressiveLoading(options: ProgressiveLoadingOptions) {
         onComplete();
       }
     } catch (error) {
-      console.error('[ProgressiveLoading] Canvas loading failed:', error);
+      logger.error('[ProgressiveLoading] Canvas loading failed:', error);
       
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       

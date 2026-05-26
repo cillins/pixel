@@ -3,6 +3,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Sparkles, ChevronDown, Check } from 'lucide-react';
 import { cn } from '@/utils';
 import type { ModelConfig } from '@/types/model';
+import { logger } from '@/lib/utils/logger';
 
 const capitalize = (s: string) => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
 
@@ -15,16 +16,11 @@ export function ModelSelector({
     models: Record<string, ModelConfig>,
     onSelect: (id: string) => void
 }) {
-    React.useEffect(() => {
-        console.log('[ModelSelector] models:', models, 'count:', Object.keys(models).length);
-    }, [models]);
-
     const selectedModel = models[selectedModelId];
     const SelectedIcon = selectedModel?.icon || Sparkles;
 
     const sortedModels = React.useMemo(() => {
         const values = Object.values(models);
-        console.log('[ModelSelector] sortedModels values:', values.length);
         return values.sort((a, b) => {
             if (a.is_default && !b.is_default) return -1;
             if (!a.is_default && b.is_default) return 1;
@@ -33,7 +29,6 @@ export function ModelSelector({
     }, [models]);
 
     if (!sortedModels.length) {
-        console.log('[ModelSelector] No models available, rendering placeholder');
         return (
             <div className="flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px] font-bold text-muted-foreground">
                 <Sparkles className="w-3 h-3" />

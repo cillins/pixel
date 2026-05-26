@@ -26,6 +26,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog';
 import { useQueryClient } from '@tanstack/react-query';
 import { CONFIG_KEYS } from '@/lib/hooks/useConfig';
 import { listApiKeys } from '@/lib/api/userApiKeys';
+import { logger } from '@/lib/utils/logger';
 
 import { GeneralTab } from './tabs/GeneralTab';
 import { ModelsTab } from './tabs/ModelsTab';
@@ -101,11 +102,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         Object.values(modelData.lyrics || {}).forEach(m => allModels.push(m));
         Object.values(modelData.music || {}).forEach(m => allModels.push(m));
       }
-      console.log('[Settings] Loaded models:', allModels.length, allModels);
-      console.log('[Settings] Configured providers:', Array.from(activeProviders));
       setModels(allModels);
     } catch (error) {
-      console.error("[Settings] Failed to load settings:", error);
+      logger.error("[Settings] Failed to load settings:", error);
     } finally {
       setLoading(false);
     }
@@ -136,7 +135,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         onConfirm: () => {}
       });
     } catch (error) {
-      console.error("Failed to save settings", error);
+      logger.error("Failed to save settings", error);
       confirm({
         title: '保存失败',
         description: error instanceof Error ? error.message : "未知错误",

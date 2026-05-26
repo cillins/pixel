@@ -7,7 +7,7 @@ import {
     PromptOptimizationResponseSchema
 } from '../types/schemas';
 import { useModelStore } from '@lib/store/modelStore';
-import { DefaultService, PromptOptimizationRequest } from '@lib/api';
+import { DefaultService } from '@lib/api';
 import { ImageGenerationService, VideoGenerationService, AudioGenerationService, MusicGenerationService, LyricsGenerationService } from '@lib/services/generationService';
 import { AnalysisService } from '@lib/services/analysisService';
 import { ChatService } from '@lib/services/chatService';
@@ -61,8 +61,12 @@ export const generateImage = async (
         const result = await resultPromise;
         log.log('Image Generation Result:', result);
 
-        if (result.status === 'success' && result.urls) {
-            return ImageGenerationResponseSchema.parse(result.urls);
+        if (result.status === 'success') {
+            if (result.urls && result.urls.length > 0) {
+                return ImageGenerationResponseSchema.parse(result.urls);
+            }
+            // Task succeeded but no URLs returned — treat as failure with meaningful message
+            throw new Error('Generation completed but no images were returned. This may be due to content filtering or provider limitations.');
         }
         if (result.status === 'cancelled') {
             // 用户主动取消：上层会感知为「已取消」，这里不再视为错误日志
@@ -330,8 +334,8 @@ export const generateCharacterPrompt = async (
         : buildPromptWithTemplate(prompt, template, targetType, context);
         
     const apiTargetType = targetType === 'video' 
-        ? PromptOptimizationRequest.target_type.VIDEO 
-        : PromptOptimizationRequest.target_type.IMAGE;
+        ? "video"
+        : "image";
 
     const response = await DefaultService.optimizePromptEndpoint({
         prompt: formattedPrompt,

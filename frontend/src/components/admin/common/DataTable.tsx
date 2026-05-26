@@ -65,7 +65,7 @@ export function DataTable<T>({
 
   return (
     <div className={cn("space-y-4", className)}>
-      <div className="rounded-md border">
+      <div className="rounded-xl border border-border/40 bg-card shadow-sm overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -73,7 +73,7 @@ export function DataTable<T>({
                 <TableHead
                   key={column.key}
                   style={{ width: column.width }}
-                  className="font-semibold"
+                  className="font-semibold bg-muted/30"
                 >
                   {column.header}
                 </TableHead>
@@ -94,7 +94,7 @@ export function DataTable<T>({
               </TableRow>
             ) : (
               data.map((item) => (
-                <TableRow key={keyExtractor(item)}>
+                <TableRow key={keyExtractor(item)} className="hover:bg-muted/30">
                   {columns.map((column) => (
                     <TableCell key={`${keyExtractor(item)}-${column.key}`}>
                       {column.render
@@ -110,7 +110,7 @@ export function DataTable<T>({
       </div>
 
       {pagination && totalPages > 1 && (
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between border-t border-border/40 bg-muted/20 px-4 py-3 rounded-b-xl">
           <p className="text-sm text-muted-foreground">
             共 {pagination.total} 条记录，第 {pagination.page} / {totalPages} 页
           </p>

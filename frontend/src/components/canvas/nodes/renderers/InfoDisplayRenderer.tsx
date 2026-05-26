@@ -6,6 +6,7 @@ import { AppNodeData } from '../../types/node';
 import { SecureVideo } from '../components/SecureVideo';
 import { SecureImage } from '@/components/common/SecureImage';
 import { TextPlaceholder, MediaPlaceholder } from '../components/MediaPlaceholder';
+import { logger } from '@/lib/utils/logger';
 
 interface InfoDisplayRendererProps {
     data: AppNodeData;
@@ -27,7 +28,7 @@ export const InfoDisplayRenderer = ({ data, title }: InfoDisplayRendererProps) =
             setCopiedPrompt(promptType);
             setTimeout(() => setCopiedPrompt(null), 2000);
         } catch (err) {
-            console.error('Failed to copy:', err);
+            logger.error('Failed to copy:', err);
         }
     };
 
@@ -306,8 +307,8 @@ export const InfoDisplayRenderer = ({ data, title }: InfoDisplayRendererProps) =
                 <div className="flex flex-col gap-1">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">标签</span>
                     <div className="flex flex-wrap gap-1">
-                        {info.tags.map((tag: string, i: number) => (
-                            <span key={i} className="px-1.5 py-0.5 bg-white/5 rounded text-[10px] text-muted-foreground border border-white/5">{tag}</span>
+                        {info.tags.map((tag: string) => (
+                            <span key={tag} className="px-1.5 py-0.5 bg-white/5 rounded text-[10px] text-muted-foreground border border-white/5">{tag}</span>
                         ))}
                     </div>
                 </div>

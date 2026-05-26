@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useMemo, useState, useEffect, memo, useRef } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import {
@@ -147,36 +148,44 @@ function Flow() {
     currentCanvasMetadata
   } = useCanvasContext();
 
-  // Select from store
-  const nodes = useCanvasStore((state) => state.nodes);
-  const onNodesChange = useCanvasStore((state) => state.onNodesChange);
-  const setNodes = useCanvasStore((state) => state.setNodes);
-
-  const edges = useCanvasStore((state) => state.edges);
-  const onEdgesChange = useCanvasStore((state) => state.onEdgesChange);
-  const setEdges = useCanvasStore((state) => state.setEdges);
-  const onConnect = useCanvasStore((state) => state.onConnect);
-  const takeSnapshot = useCanvasStore((state) => state.saveHistory);
-  const undo = useCanvasStore((state) => state.undo);
-  const redo = useCanvasStore((state) => state.redo);
-
-  // Groups
-  const groups = useCanvasStore((state) => state.groups);
-  const selectedGroupId = useCanvasStore((state) => state.selectedGroupId);
-  const setSelectedGroupId = useCanvasStore((state) => state.setSelectedGroupId);
-  const createGroupFromSelected = useCanvasStore((state) => state.createGroupFromSelected);
-  const deleteGroup = useCanvasStore((state) => state.deleteGroup);
-  const ungroup = useCanvasStore((state) => state.ungroup);
-  const updateGroup = useCanvasStore((state) => state.updateGroup);
+  // Select from store — batch related selectors to reduce re-renders
+  const {
+    nodes, edges, onNodesChange, onEdgesChange, setNodes, setEdges, onConnect,
+    saveHistory: takeSnapshot, undo, redo,
+    groups, selectedGroupId, setSelectedGroupId,
+    createGroupFromSelected, deleteGroup, ungroup, updateGroup,
+  } = useCanvasStore(useShallow((s) => ({
+    nodes: s.nodes,
+    edges: s.edges,
+    onNodesChange: s.onNodesChange,
+    onEdgesChange: s.onEdgesChange,
+    setNodes: s.setNodes,
+    setEdges: s.setEdges,
+    onConnect: s.onConnect,
+    saveHistory: s.saveHistory,
+    undo: s.undo,
+    redo: s.redo,
+    groups: s.groups,
+    selectedGroupId: s.selectedGroupId,
+    setSelectedGroupId: s.setSelectedGroupId,
+    createGroupFromSelected: s.createGroupFromSelected,
+    deleteGroup: s.deleteGroup,
+    ungroup: s.ungroup,
+    updateGroup: s.updateGroup,
+  })));
 
   const { screenToFlowPosition, zoomIn, zoomOut, zoomTo, fitView } = useReactFlow();
   const { zoom } = useViewport();
 
-  // Check model availability
-  const { imageModels, videoModels, llmModels } = useModelStore();
+  // Check model availability — only subscribe to what we need
+  const { imageModels, videoModels, llmModels } = useModelStore(
+    useShallow((s) => ({ imageModels: s.imageModels, videoModels: s.videoModels, llmModels: s.llmModels }))
+  );
 
   // Warn if models are not loaded (only once on mount)
+  const hasWarnedRef = useRef(false);
   useEffect(() => {
+    if (hasWarnedRef.current) return;
     const hasModels = Object.keys(imageModels).length > 0 ||
                      Object.keys(videoModels).length > 0 ||
                      Object.keys(llmModels).length > 0;
@@ -184,7 +193,8 @@ function Flow() {
     if (!hasModels) {
       log.warn('No models loaded yet. Node creation may use fallback defaults.');
     }
-  }, [imageModels, videoModels, llmModels]);
+    hasWarnedRef.current = true;
+  }, []);
 
   const defaultEdgeOptions = useMemo(() => ({
         type: 'gradient',
@@ -776,10 +786,19 @@ function Flow() {
             )}
         </ReactFlow>
 
-        {/* Render Groups */}
-        {groups.map((group) => {
-          // Get nodes in this group
-          const groupNodes = nodes.filter(n => (n as any).parentId === group.id);
+        {/* Render Groups — pre-compute grouped nodes outside the loop */}
+        {(() => {
+          const nodesByGroup = new Map<string, typeof nodes>();
+          for (const n of nodes) {
+            const pid = (n as any).parentId as string | undefined;
+            if (pid) {
+              const arr = nodesByGroup.get(pid);
+              if (arr) arr.push(n);
+              else nodesByGroup.set(pid, [n]);
+            }
+          }
+          return groups.map((group) => {
+            const groupNodes = nodesByGroup.get(group.id) ?? [];
 
           return (
             <GroupNode
@@ -802,11 +821,12 @@ function Flow() {
               onDragStart={() => {
                 takeSnapshot();
               }}
-              onDrag={(dx, dy) => {
+              onDrag={(dx: number, dy: number) => {
+                const gid = group.id;
                 // Move all nodes in the group
                 setNodes((prevNodes) =>
                   prevNodes.map(node => {
-                    if ((node as any).parentId === group.id) {
+                    if ((node as any).parentId === gid) {
                       return {
                         ...node,
                         position: {
@@ -819,7 +839,7 @@ function Flow() {
                   })
                 );
                 // Update group position
-                updateGroup(group.id, {
+                updateGroup(gid, {
                   x: group.x + dx,
                   y: group.y + dy
                 });
@@ -829,7 +849,8 @@ function Flow() {
               }}
             />
           );
-        })}
+        });
+        })()}
 
         <CanvasViewportControls
           isMiniMapOpen={isMiniMapOpen}

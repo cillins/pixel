@@ -6,6 +6,7 @@ export type UpdateEpisodeRequest = {
     title?: (string | null);
     order?: (number | null);
     desc?: (string | null);
+    content?: (string | null);
     status?: ('draft' | 'production' | 'completed' | null);
 };
 

@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { StringListEditor, KeyValueEditor } from './ModelEditors';
 import { useModelStore } from '@/lib/store/modelStore';
+import { logger } from '@/lib/utils/logger';
 
 interface ModelsTabProps {
     models: any[];
@@ -152,7 +153,7 @@ export const ModelsTab: React.FC<ModelsTabProps> = ({
 
         // 2. Structure Validation
         if (!editingModel.capabilities || typeof editingModel.capabilities !== 'object') {
-            console.error("Invalid capabilities structure", editingModel);
+            logger.error("Invalid capabilities structure", editingModel);
             confirm({
                 title: '验证失败',
                 description: '模型配置错误: capabilities 结构无效',
@@ -198,7 +199,7 @@ export const ModelsTab: React.FC<ModelsTabProps> = ({
                 }
             }
         } catch (e: any) {
-            console.error(e);
+            logger.error(e);
             confirm({
                 title: '操作失败',
                 description: e.message || "未知错误",

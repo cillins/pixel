@@ -351,8 +351,8 @@ export const LibraryPanel = ({
                             />
                         ) : (
                             <div className="grid grid-cols-2 gap-2 p-1">
-                                {filteredAndSortedItems.map((item, idx) => (
-                                    <React.Fragment key={idx}>
+                                {filteredAndSortedItems.map((item) => (
+                                    <React.Fragment key={item.id}>
                                         {renderAssetItem(item)}
                                     </React.Fragment>
                                 ))}

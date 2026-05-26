@@ -64,7 +64,7 @@ function formatRelativeTime(timestamp: string): string {
 
 export function RecentActivity({ activities, isLoading }: RecentActivityProps) {
   return (
-    <Card className="h-full">
+    <Card className="h-full rounded-xl border-border/40 shadow-sm">
       <CardHeader>
         <CardTitle>最近活动</CardTitle>
       </CardHeader>

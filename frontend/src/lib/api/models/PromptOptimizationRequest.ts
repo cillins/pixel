@@ -10,7 +10,7 @@ export type PromptOptimizationRequest = {
     /**
      * Target generation type
      */
-    target_type?: PromptOptimizationRequest.target_type;
+    target_type?: string;
     /**
      * Optimization template name
      */
@@ -18,18 +18,9 @@ export type PromptOptimizationRequest = {
     model?: (string | null);
     provider?: (string | null);
     /**
-     * Target language for optimization
+     * Target language
      */
     language?: (string | null);
     extraParams?: (Record<string, any> | null);
 };
-export namespace PromptOptimizationRequest {
-    /**
-     * Target generation type
-     */
-    export enum target_type {
-        IMAGE = 'image',
-        VIDEO = 'video',
-    }
-}
 

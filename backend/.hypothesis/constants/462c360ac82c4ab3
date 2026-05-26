@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/project_initialization_service.py
+# hypothesis_version: 6.151.5
+
+['3s', 'AI 正在分析文本...', 'Unknown', 'active', 'age', 'analyzing', 'appearance', 'assets', 'atmosphere', 'audio_desc', 'audio_description', 'camera_angle', 'camera_movement', 'chapters', 'character', 'character_list', 'characters', 'color_style', 'content', 'desc', 'description', 'dialogue', 'draft', 'duration', 'error', 'failed', 'finalizing', 'focus', 'id', 'image_prompt', 'image_urls', 'lens', 'lighting', 'location', 'medium', 'merge_image_prompt', 'message', 'name', 'order', 'original_text', 'processing_assets', 'progress', 'prop', 'prop_list', 'props', 'role', 'scene', 'scenes', 'shot', 'shot_title', 'shot_type', 'starting', 'status', 'storyboards', 'style_id', 'summary', 'tags', 'time_of_day', 'title', 'transition', 'type', 'usage', 'video_prompt', 'video_urls', 'visual_description', 'voiceover', '正在保存项目数据...', '正在启动初始化流程...', '正在处理资产数据...']

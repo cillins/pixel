@@ -1,8 +1,9 @@
 import os
 import shutil
 from abc import ABC, abstractmethod
-from typing import Union, BinaryIO, Optional
+from typing import Union, BinaryIO, Optional, Dict
 import logging
+import httpx
 import oss2
 from src.config.settings import PROJECTS_DIR, STORAGE_TYPE
 from src.utils import oss_utils
@@ -205,12 +206,19 @@ class OSSStorageProvider(StorageProvider):
 class StorageManager:
     _instance = None
     _provider: StorageProvider = None
+    _http_clients: Dict[float, httpx.AsyncClient] = {}
 
     def __new__(cls):
         if cls._instance is None:
             cls._instance = super(StorageManager, cls).__new__(cls)
             cls._instance._init_provider()
         return cls._instance
+
+    def _get_http_client(self, timeout: float = 60.0) -> httpx.AsyncClient:
+        """Get or create a shared httpx.AsyncClient with connection pooling."""
+        if timeout not in StorageManager._http_clients or StorageManager._http_clients[timeout].is_closed:
+            StorageManager._http_clients[timeout] = httpx.AsyncClient(timeout=timeout)
+        return StorageManager._http_clients[timeout]
 
     def _init_provider(self):
         # Use DATA_DIR as root for local storage (parent of projects)
@@ -248,21 +256,22 @@ class StorageManager:
     def list_files(self, path: str) -> list[str]:
         return self._provider.list_files(path)
 
-    def save_from_url(self, url: str, key: str) -> Optional[str]:
+    async def save_from_url(self, url: str, key: str) -> Optional[str]:
         """ 下载 file from URL and save to storage.
         If URL is already a local file path (starts with /files/), returns it as is.
         """
         # If it's already a local file path (starts with /files/), skip
         if url.startswith('/files/'):
              return url
-             
+
         try:
-            import requests
-            response = requests.get(url, timeout=60)
+            import httpx
+            client = self._get_http_client()
+            response = await client.get(url)
             if response.status_code != 200:
                 logger.error(f"Failed to download file from {url}: {response.status_code}")
                 return None
-            
+
             return self.save(key, response.content)
         except Exception as e:
             logger.error(f"Failed to save file from {url}: {e}")

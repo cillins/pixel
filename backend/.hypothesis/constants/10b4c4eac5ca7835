@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/models/schemas/script.py
+# hypothesis_version: 6.151.5
+
+['Already known props', 'Already known scenes', 'Chinese', 'Full novel text', 'Original novel text', 'Target language', 'characterList', 'default', 'extraParams', 'general', 'image', 'scriptScenes', 'timeOfDay']

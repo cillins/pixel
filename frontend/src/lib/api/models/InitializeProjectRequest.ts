@@ -2,10 +2,12 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-
 export type InitializeProjectRequest = {
     name: string;
-    description?: string;
-    template_id?: string;
-    settings?: Record<string, any>;
+    novelText: string;
+    style?: string;
+    description?: (string | null);
+    model?: (string | null);
+    provider?: (string | null);
 };
+

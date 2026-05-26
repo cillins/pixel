@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { Edge } from '@xyflow/react';
 import { AppNodeType } from '../types/node';
 import { useCanvasStore } from '@/lib/store/canvasStore';
+import { logger } from '@/lib/utils/logger';
 
 interface HistoryState {
     nodes: AppNodeType[];
@@ -54,7 +55,7 @@ export const useHistory = (
     const canRedo = canvasCanRedo();
 
     if (process.env.NODE_ENV === 'development') {
-        console.warn('[useHistory] 已弃用，请迁移到 useCanvasStore: const { undo, redo, canUndo, canRedo } = useCanvasStore()');
+        logger.warn('[useHistory] 已弃用，请迁移到 useCanvasStore: const { undo, redo, canUndo, canRedo } = useCanvasStore()');
     }
 
     return { 

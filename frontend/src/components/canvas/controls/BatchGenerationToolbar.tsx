@@ -12,7 +12,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/utils';
 import { useCanvasStore } from '@/lib/store/canvasStore';
-import { BatchService } from '@/lib/api';
+import { GenerationsService } from '@/lib/api';
+import { logger } from '@/lib/utils/logger';
 import { AppNodeType, NodeType } from '../types/node';
 
 interface BatchGenerationToolbarProps {
@@ -72,7 +73,8 @@ export function BatchGenerationToolbar({ onClose }: BatchGenerationToolbarProps)
         };
       });
       
-      const job = await BatchService.createJob(items);
+      const response = await GenerationsService.generateBatch({ items });
+      const job = (response as any).data;
 
       setResult({
         success: job.status !== 'failed',
@@ -87,7 +89,7 @@ export function BatchGenerationToolbar({ onClose }: BatchGenerationToolbarProps)
         }, 3000);
       }
     } catch (error) {
-      console.error('Batch generation failed:', error);
+      logger.error('Batch generation failed:', error);
       setResult({
         success: false,
         message: '批量生成失败，请重试'

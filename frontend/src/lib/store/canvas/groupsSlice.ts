@@ -3,6 +3,7 @@
  */
 import { AppNodeType, Group } from '@/components/canvas/types';
 import { CanvasState } from './types';
+import { logger } from '@/lib/utils/logger';
 
 export const createGroupsActions = (set: any, get: any) => ({
     setGroups: (updater: Group[] | ((prev: Group[]) => Group[])) => set((state: CanvasState) => {
@@ -13,7 +14,7 @@ export const createGroupsActions = (set: any, get: any) => ({
         const { selectedNodeIds, nodes, groups } = get();
 
         if (selectedNodeIds.length < 2) {
-            console.warn('[CanvasStore] Need at least 2 nodes to create a group');
+            logger.warn('[CanvasStore] Need at least 2 nodes to create a group');
             return null;
         }
 
@@ -55,7 +56,7 @@ export const createGroupsActions = (set: any, get: any) => ({
         const { groups, nodes } = get();
         const group = groups.find((g: Group) => g.id === groupId);
         if (!group) {
-            console.warn(`[CanvasStore] Group ${groupId} not found`);
+            logger.warn(`[CanvasStore] Group ${groupId} not found`);
             return;
         }
 

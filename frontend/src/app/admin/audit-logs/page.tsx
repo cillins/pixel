@@ -39,6 +39,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Eye, FileText } from 'lucide-react';
+import { logger } from '@/lib/utils/logger';
 
 export default function AdminAuditLogsPage() {
   const [page, setPage] = useState(1);
@@ -74,7 +75,7 @@ export default function AdminAuditLogsPage() {
       a.click();
       URL.revokeObjectURL(url);
     } catch (error) {
-      console.error('导出失败:', error);
+      logger.error('导出失败:', error);
     }
   };
 

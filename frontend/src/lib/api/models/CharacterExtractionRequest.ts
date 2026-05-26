@@ -16,11 +16,11 @@ export type CharacterExtractionRequest = {
     model?: (string | null);
     extraParams?: (Record<string, any> | null);
     /**
-     * Global summary of the novel for context
+     * Global summary for context
      */
     global_summary?: (string | null);
     /**
-     * List of already known characters
+     * Already known characters
      */
     known_characters?: null;
 };

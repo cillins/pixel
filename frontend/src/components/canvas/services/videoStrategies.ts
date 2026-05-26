@@ -3,6 +3,7 @@ import { AppNodeData, VideoGenerationMode } from '../types/node';
 import { Node } from '@xyflow/react';
 import { useModelStore } from '@lib/store/modelStore';
 import { extractLastFrame, urlToBase64, analyzeVideo, orchestrateVideoPrompt, generateImage } from './canvasService';
+import { logger } from '@/lib/utils/logger';
 
 type AppNode = Node<AppNodeData, 'appNode'>;
 
@@ -91,7 +92,7 @@ export const processStoryContinuator = async (
                  inputImages = [lastFrame];
              }
          } catch (e) {
-             console.warn("StoryContinuator: Frame extraction failed", e);
+             logger.warn("StoryContinuator: Frame extraction failed", e);
          }
     }
 
@@ -122,7 +123,7 @@ export const processFrameWeaver = async (
         try { 
             finalPrompt = await orchestrateVideoPrompt(inputImages, prompt); 
         } catch (e) {
-            console.warn("FrameWeaver: Orchestration failed, using raw prompt", e);
+            logger.warn("FrameWeaver: Orchestration failed, using raw prompt", e);
         }
     }
 
@@ -217,7 +218,7 @@ export const processSceneDirector = async (
                 inputImageForGeneration = restoredImages[0];
             }
         } catch (reframeErr) {
-            console.warn("SceneDirector: Restoration failed, using original crop", reframeErr);
+            logger.warn("SceneDirector: Restoration failed, using original crop", reframeErr);
         }
     }
 
@@ -259,7 +260,7 @@ export const processCharacterRef = async (
                 modelConfig?.llmModel
             );
         } catch (e) {
-            console.warn("CharacterRef: Motion analysis failed", e);
+            logger.warn("CharacterRef: Motion analysis failed", e);
             motionDescription = "performing dynamic action"; // Fallback
         }
     }

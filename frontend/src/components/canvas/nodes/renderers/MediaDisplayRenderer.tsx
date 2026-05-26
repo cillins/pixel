@@ -255,8 +255,8 @@ export const MediaDisplayRenderer = memo(({
             {showImageGrid && ((images && images.length > 1) || (videoUris && videoUris.length > 1)) && (
                 <div className="absolute inset-0 bg-black/40 z-10 grid grid-cols-2 gap-2 p-2 animate-in fade-in duration-200">
                     {(images || videoUris || []).slice(0, 4).map((item, i) => (
-                        <div 
-                            key={i} 
+                        <div
+                            key={`${item}-${i}`}
                             className={cn(
                                 "relative w-full h-full overflow-hidden rounded-lg bg-card cursor-pointer border-2 transition-all duration-200",
                                 (videoUris ? item === videoUri : item === image) 

@@ -1,6 +1,7 @@
+import asyncio
 import logging
 import oss2
-import requests
+import httpx
 from typing import Optional, Union
 from src.config.settings import (
     OSS_REGION, 
@@ -190,25 +191,26 @@ def object_exists(key: str) -> bool:
         logger.error(f"Failed to check object existence ({key}): {e}")
         return False
 
-def download_and_upload(url: str, key: str) -> Optional[str]:
+async def download_and_upload(url: str, key: str) -> Optional[str]:
     """ 下载 from URL and upload to OSS.
-    
+
     Args:
         url: Source URL
         key: Target object key
-        
+
     Returns:
         Signed OSS URL if successful, None otherwise
     """
     bucket = OSSClient.get_bucket()
     if not bucket:
         return None
-        
+
     try:
-        response = requests.get(url, timeout=30)
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.get(url)
         if response.status_code == 200:
-            bucket.put_object(key, response.content)
-            # 返回 signed URL
+            # put_object is synchronous — run in thread pool to avoid blocking event loop
+            await asyncio.to_thread(bucket.put_object, key, response.content)
             return sign_oss_url(key)
         return None
     except Exception as e:

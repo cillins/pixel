@@ -23,12 +23,14 @@ export function ModelInitializer() {
     const { data, isLoading, error } = useModels();
     const { data: apiKeys } = useUserApiKeys(isAuthenticated);
 
-    // Get configured providers
+    // Get configured providers from user API keys
     const configuredProviders = useMemo(() => {
-        return new Set(apiKeys?.filter(k => k.isActive).map(k => k.provider) || []);
+        const activeKeys = apiKeys?.filter(k => k.isActive).map(k => k.provider) || [];
+        // If no user API keys configured, return null to indicate "use all models" (system env-var keys)
+        return activeKeys.length > 0 ? new Set(activeKeys) : null;
     }, [apiKeys]);
 
-    // Filter models based on configured API keys
+    // Filter models based on configured API keys; if no user keys, show all models (system keys)
     const filteredData = useMemo(() => {
         if (!data) return null;
 
@@ -52,7 +54,7 @@ export function ModelInitializer() {
             if (type in result && typeof typeModels === 'object' && typeModels !== null) {
                 for (const [id, model] of Object.entries(typeModels)) {
                     const modelProvider = (model as any)?.provider;
-                    if (modelProvider && configuredProviders.has(modelProvider)) {
+                    if (modelProvider && (!configuredProviders || configuredProviders.has(modelProvider))) {
                         (result as any)[type][id] = model;
                     }
                 }

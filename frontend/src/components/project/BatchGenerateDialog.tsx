@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { X, Sparkles, Image as ImageIcon, Video, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { Asset, Storyboard } from '@/types';
+import { logger } from '@/lib/utils/logger';
 
 interface BatchGenerateDialogProps {
   items: (Asset | Storyboard)[];
@@ -69,7 +70,7 @@ export default function BatchGenerateDialog({
     try {
       await onGenerate(itemsToGenerate);
     } catch (error) {
-      console.error('Batch generation failed:', error);
+      logger.error('Batch generation failed:', error);
     } finally {
       setGenerating(false);
     }

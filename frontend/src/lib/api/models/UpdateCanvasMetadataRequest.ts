@@ -2,9 +2,13 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-
+/**
+ * Update canvas metadata request
+ */
 export type UpdateCanvasMetadataRequest = {
-    name?: string;
-    description?: string;
-    metadata?: Record<string, any>;
+    name?: (string | null);
+    description?: (string | null);
+    isPinned?: (boolean | null);
+    tags?: (Array<string> | null);
 };
+

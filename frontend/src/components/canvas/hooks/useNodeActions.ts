@@ -7,6 +7,7 @@ import { GenerationRecord, AssetType } from '@/types';
 import { useCanvasEvents } from './useCanvasEvents';
 import { useCanvasContext } from '../CanvasContext';
 import { getStorageDownloadUrl } from '@/lib/api/urls';
+import { logger } from '@/lib/utils/logger';
 
 export const useNodeActions = (
     id: string,
@@ -61,7 +62,7 @@ export const useNodeActions = (
             const apiUrl = getStorageDownloadUrl(src);
             triggerDownloadFromUrl(apiUrl);
         } catch (e) {
-            console.warn('Failed to trigger download via storage download API, falling back to direct src', e);
+            logger.warn('Failed to trigger download via storage download API, falling back to direct src', e);
             triggerDownloadFromUrl(src);
         }
     };

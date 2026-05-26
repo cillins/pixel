@@ -29,22 +29,22 @@ export interface ModelTestResult {
 }
 
 export const listModels = async (): Promise<ModelInfo[]> => {
-  const response = await client.get('/api/admin/models');
+  const response = await client.get('/api/v1/admin/models');
   return response.data;
 };
 
 export const toggleModel = async (id: string, _enabled?: boolean): Promise<ModelInfo> => {
-  const response = await client.post(`/api/admin/models/${id}/toggle`);
+  const response = await client.post(`/api/v1/admin/models/${id}/toggle`);
   return response.data;
 };
 
 export const setDefaultModel = async (id: string): Promise<ModelInfo> => {
-  const response = await client.post(`/api/admin/models/${id}/set-default`);
+  const response = await client.post(`/api/v1/admin/models/${id}/set-default`);
   return response.data;
 };
 
 export const testModel = async (id: string): Promise<ModelTestResult> => {
-  const response = await client.post(`/api/admin/models/${id}/test`);
+  const response = await client.post(`/api/v1/admin/models/${id}/test`);
   return response.data;
 };
 
@@ -58,10 +58,10 @@ export const listProviders = async (): Promise<ProvidersResponse> => {
 };
 
 export const toggleProvider = async (id: string, _enabled?: boolean): Promise<ProviderInfo> => {
-  const response = await client.post(`/api/admin/providers/${id}/toggle`);
+  const response = await client.post(`/api/v1/admin/providers/${id}/toggle`);
   return response.data;
 };
 
 export const deleteProvider = async (id: string): Promise<void> => {
-  await client.delete(`/api/admin/providers/${id}`);
+  await client.delete(`/api/v1/admin/providers/${id}`);
 };

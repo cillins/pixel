@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/projects/storyboards.py
+# hypothesis_version: 6.151.5
+
+[404, 500, 'Project not found', 'Storyboard not found', 'generations', 'id', 'projects-storyboards']

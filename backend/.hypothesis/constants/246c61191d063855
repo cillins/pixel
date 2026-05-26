@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/admin_service/projects.py
+# hypothesis_version: 6.151.5
+
+['created_at', 'desc', 'id', 'name', 'order', 'search', 'shot', 'status', 'title', 'type', 'updated_at']

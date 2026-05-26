@@ -5,6 +5,7 @@ import { Layers, Trash2, Loader2, Users, Clapperboard, Box, Image as ImageIcon, 
 import { Episode, EpisodeId } from '@/types';
 import { InputControl, SelectControl } from '../../../shared/FormControls';
 import { DefaultService } from '@lib/api';
+import { logger } from '@/lib/utils/logger';
 import { useProjectStore } from '@lib/store/project';
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -79,7 +80,7 @@ export const EpisodeDetails: React.FC<EpisodeDetailsProps> = ({
                 setProject(updatedProject);
             }
         } catch (error) {
-            console.error("Analysis failed:", error);
+            logger.error("Analysis failed:", error);
             alert("智能解析失败，请重试");
         } finally {
             setIsAnalyzing(false);

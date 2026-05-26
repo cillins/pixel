@@ -7,7 +7,6 @@ export type VideoGenerationParams = {
     duration?: (number | null);
     aspectRatio?: (string | null);
     resolution?: (string | null);
-    seed?: (number | null);
     imageInputs?: (Array<string> | null);
     videoInputs?: (Array<string> | null);
     audioInputs?: (Array<string> | null);

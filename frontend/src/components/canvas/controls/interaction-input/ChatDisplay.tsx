@@ -42,7 +42,7 @@ export const ChatDisplay = ({ messages, isLoading }: ChatDisplayProps) => {
                 if (m.role === 'model' && !m.text) return null;
                 
                 return (
-                    <div key={i} className={`flex w-full ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                    <div key={`${m.role}-${i}`} className={`flex w-full ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                         <div className={`flex flex-col max-w-[90%] gap-1 ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
                             {m.role === 'model' && (
                                 <div className="flex items-center gap-1.5 px-1 mb-0.5">

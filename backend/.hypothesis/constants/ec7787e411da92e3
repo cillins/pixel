@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/provider/dashscope/image/wan.py
+# hypothesis_version: 6.151.5
+
+[30.0, 60.0, 200, '*', '1024*1024', '1280*1280', 'Authorization', 'Content-Type', 'UNKNOWN', 'X-DashScope-Async', 'actual_prompt', 'application/json', 'choices', 'config', 'content', 'dashscope', 'enable', 'end_time', 'i2i', 'image', 'image_inputs', 'images', 'input', 'message', 'messages', 'model', 'models.json', 'n', 'negative_prompt', 'orig_prompt', 'output', 'parameters', 'prompt', 'prompt_extend', 'request_id', 'results', 'role', 'seed', 'size', 'submit_time', 't2i', 'task_id', 'task_status', 'text', 'type', 'url', 'usage', 'user', 'user_id', 'variants', 'wan2.5', 'wan2.6', 'wan2.6-t2i', 'watermark', 'x']

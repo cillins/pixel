@@ -7,6 +7,7 @@ import { cn } from '@/utils';
 import { ProjectData } from '@/types';
 import { DefaultService } from '@/lib/api';
 import Link from 'next/link';
+import { logger } from '@/lib/utils/logger';
 
 interface ProjectCardProps {
     project: ProjectData;
@@ -39,7 +40,7 @@ export function ProjectCard({ project: initialProject, viewMode, onDelete, onUpd
                     clearInterval(pollInterval);
                 }
             } catch (error) {
-                console.error('Failed to poll project progress:', error);
+                logger.error('Failed to poll project progress:', error);
             }
         }, 2000);
         

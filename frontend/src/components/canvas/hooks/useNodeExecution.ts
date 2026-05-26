@@ -5,6 +5,7 @@ import { useModelStore } from '@lib/store/modelStore';
 import { useCanvasActionContext } from '../CanvasContext';
 import { useProjectStore } from '@lib/store/project';
 import { getExecutionStrategy, ExecutionContext } from '../services/execution';
+import { logger } from '@/lib/utils/logger';
 
 // Helper to get input nodes based on edges
 const getInputNodes = (nodeId: string, nodes: AppNodeType[], edges: Edge[]): Node<AppNodeData, 'appNode'>[] => {
@@ -102,7 +103,7 @@ export function useNodeExecution() {
             await strategy.execute(context);
 
         } catch (error: any) {
-            console.error('[useNodeExecution] Execution Failed:', error);
+            logger.error('[useNodeExecution] Execution Failed:', error);
             updateNodeData(id, { 
                 taskId: undefined,
                 status: 'ERROR', 

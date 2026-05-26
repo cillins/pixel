@@ -112,8 +112,8 @@ class UserManagementService:
                 permissions=user.permissions or [],
                 roles=user.roles or [],
                 avatar_url=user.avatar_url,
-                created_at=user.created_at,
-                last_login=user.last_login,
+                created_at=_timestamp_to_iso(user.created_at),
+                last_login=_timestamp_to_iso(user.last_login),
             )
 
     async def update_user(
@@ -146,8 +146,8 @@ class UserManagementService:
                 permissions=user.permissions or [],
                 roles=user.roles or [],
                 avatar_url=user.avatar_url,
-                created_at=user.created_at,
-                last_login=user.last_login,
+                created_at=_timestamp_to_iso(user.created_at),
+                last_login=_timestamp_to_iso(user.last_login),
             )
 
     async def toggle_user_active(self, user_id: str, is_active: bool) -> Optional[AdminUserListItem]:

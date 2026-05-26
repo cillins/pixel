@@ -5,6 +5,7 @@ import { Loader2, CheckCircle2, XCircle, Clock } from 'lucide-react';
 import { DefaultService } from '@/lib/api';
 import { ProjectData, InitializationProgress as IProgress } from '@/types';
 import { Button } from '@/components/ui/button';
+import { logger } from '@/lib/utils/logger';
 
 interface InitializationProgressProps {
   projectId: string;
@@ -43,7 +44,7 @@ export function InitializationProgress({
           onError(data.error || { message: '初始化失败' });
         }
       } catch (error) {
-        console.error('Failed to poll progress:', error);
+        logger.error('Failed to poll progress:', error);
       }
     };
 

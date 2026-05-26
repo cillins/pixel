@@ -1,11 +1,12 @@
 import { useCallback } from 'react';
-import { 
-    Connection, 
-    Edge, 
-    addEdge, 
+import {
+    Connection,
+    Edge,
+    addEdge,
     MarkerType,
 } from '@xyflow/react';
 import { AppNodeType, AppNodeData } from '../types/node';
+import { logger } from '@/lib/utils/logger';
 
 // Define valid connection types
 // Key: Source Node Type, Value: Array of valid Target Node Types
@@ -44,7 +45,7 @@ export function useSocketInteraction(
         const validTargets = VALID_CONNECTIONS[sourceType];
         if (!validTargets || !validTargets.includes(targetType)) {
             // Optional: You could add a toast notification here explaining why it's invalid
-            console.warn(`Invalid connection: ${sourceType} -> ${targetType}`);
+            logger.warn(`Invalid connection: ${sourceType} -> ${targetType}`);
             return false;
         }
 

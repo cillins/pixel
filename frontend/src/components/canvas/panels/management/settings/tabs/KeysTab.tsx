@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { SettingCard } from "@/components/ui/setting-card";
 import { DefaultService } from "@/lib/api";
 import { ProviderIcon } from "@/components/common/ProviderIcon";
+import { logger } from '@/lib/utils/logger';
 
 // 简单的辅助函数：首字母大写
 const capitalize = (s: string) => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
@@ -123,7 +124,7 @@ export const KeysTab: React.FC<KeysTabProps> = ({ config, setConfig }) => {
                     setProviders(apiKeyProviders);
                 }
             } catch (error) {
-                console.error("Failed to fetch providers:", error);
+                logger.error("Failed to fetch providers:", error);
             } finally {
                 setIsLoading(false);
             }

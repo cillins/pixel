@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/utils/auth_logging.py
+# hypothesis_version: 6.151.5
+
+['account_locked', 'account_unlocked', 'action', 'event_type', 'ip_address', 'login_failure', 'login_success', 'logout', 'metadata', 'password_change', 'permission_denied', 'permission_granted', 'reason', 'resource', 'success', 'timestamp', 'token_expired', 'token_invalid', 'token_refresh', 'two_factor_disabled', 'two_factor_enabled', 'two_factor_failure', 'two_factor_success', 'user_agent', 'user_id', 'username']
