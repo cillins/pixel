@@ -7,7 +7,9 @@ Provides:
 - Rate limit headers in responses
 """
 
+import asyncio
 import logging
+import threading
 import time
 from collections import defaultdict, deque
 from typing import Callable, Deque, Dict, Optional
@@ -55,6 +57,13 @@ class RateLimiter:
             "/generations/video",
         )
         self._local_windows: Dict[str, Deque[float]] = defaultdict(deque)
+        # Track last-access time per key for memory-bound cleanup
+        self._last_access: Dict[str, float] = {}
+        # asyncio.Lock protects _local_windows / _last_access in async context
+        self._local_lock = asyncio.Lock()
+        # Counters to trigger periodic cleanup
+        self._local_call_count: int = 0
+        self._local_last_cleanup: float = time.time()
 
     async def connect(self):
         """Establish connection to Redis."""
@@ -138,32 +147,84 @@ class RateLimiter:
         normalized_path = self._normalize_path(path)
         return any(normalized_path.startswith(prefix) for prefix in self.local_fallback_prefixes)
 
-    def _check_local_fallback(self, identifier: str, path: str, current_time: float) -> tuple[bool, int, int, int]:
+    async def _check_local_fallback(self, identifier: str, path: str, current_time: float) -> tuple[bool, int, int, int]:
         """
         In-memory fallback limiter used only when Redis is unavailable.
+        Protected by asyncio.Lock; periodically cleans up stale entries to
+        bound memory usage.
         Returns same tuple format as Redis limiter.
         """
-        normalized_path = self._normalize_path(path)
-        limit, window = self.get_rate_limit(normalized_path)
+        async with self._local_lock:
+            normalized_path = self._normalize_path(path)
+            limit, window = self.get_rate_limit(normalized_path)
 
-        if limit <= 0:
-            return False, 0, 0, 0
+            if limit <= 0:
+                return False, 0, 0, 0
 
-        key = f"local_rate_limit:{identifier}:{normalized_path}"
-        bucket = self._local_windows[key]
-        window_start = current_time - window
+            key = f"local_rate_limit:{identifier}:{normalized_path}"
+            bucket = self._local_windows[key]
+            window_start = current_time - window
 
-        while bucket and bucket[0] <= window_start:
-            bucket.popleft()
+            while bucket and bucket[0] <= window_start:
+                bucket.popleft()
 
-        current_count = len(bucket)
-        is_limited = current_count >= limit
+            current_count = len(bucket)
+            is_limited = current_count >= limit
 
-        if not is_limited:
-            bucket.append(current_time)
+            if not is_limited:
+                bucket.append(current_time)
 
-        reset_time = int(current_time + window)
-        return is_limited, current_count, limit, reset_time
+            # Update last-access tracking for this key
+            self._last_access[key] = current_time
+            self._local_call_count += 1
+
+            # Trigger periodic cleanup every 100 calls or 60 seconds
+            if (
+                self._local_call_count >= 100
+                or (current_time - self._local_last_cleanup) >= 60
+            ):
+                self._cleanup_local_windows(current_time)
+                self._local_call_count = 0
+                self._local_last_cleanup = current_time
+
+            reset_time = int(current_time + window)
+            return is_limited, current_count, limit, reset_time
+
+    def _cleanup_local_windows(self, current_time: float) -> None:
+        """
+        Remove stale entries from _local_windows to bound memory usage.
+
+        - Removes keys not accessed in the last 5 minutes.
+        - If more than 10000 keys remain, removes the oldest 20% by
+          last-access time.
+        Must be called while holding self._local_lock.
+        """
+        stale_cutoff = current_time - 300  # 5 minutes
+
+        # Phase 1: evict keys that haven't been accessed in 5 minutes
+        stale_keys = [
+            k for k, ts in self._last_access.items() if ts < stale_cutoff
+        ]
+        for k in stale_keys:
+            self._local_windows.pop(k, None)
+            self._last_access.pop(k, None)
+
+        # Phase 2: if still over 10000 keys, drop the oldest 20%
+        if len(self._local_windows) > 10000:
+            # Sort keys by last-access time ascending (oldest first)
+            sorted_keys = sorted(
+                self._last_access.keys(),
+                key=lambda k: self._last_access.get(k, 0.0),
+            )
+            remove_count = len(sorted_keys) // 5  # 20%
+            for k in sorted_keys[:remove_count]:
+                self._local_windows.pop(k, None)
+                self._last_access.pop(k, None)
+            logger.info(
+                "Local rate-limit windows exceeded 10000 keys; "
+                "evicted %d oldest entries",
+                remove_count,
+            )
 
     def get_identifier(self, request: Request) -> str:
         """获取 unique identifier for rate limiting.
@@ -209,7 +270,7 @@ class RateLimiter:
 
         if not self._connected:
             if self._should_use_local_fallback(normalized_path):
-                return self._check_local_fallback(identifier, normalized_path, time.time())
+                return await self._check_local_fallback(identifier, normalized_path, time.time())
             # Redis is not connected, non-critical paths fail open.
             logger.warning("Redis not connected, rate limiting disabled for non-critical endpoints")
             return False, 0, 0, 0
@@ -261,7 +322,7 @@ class RateLimiter:
         except RedisError as e:
             logger.error(f"Redis error in rate limiting: {e}")
             if self._should_use_local_fallback(normalized_path):
-                return self._check_local_fallback(identifier, normalized_path, now)
+                return await self._check_local_fallback(identifier, normalized_path, now)
             # On error, non-critical paths fail open.
             return False, 0, 0, 0
 
@@ -277,21 +338,27 @@ class RateLimiter:
         logger.info(f"Configured rate limit for {path}: {limit} requests per {window}s")
 
 
-# 全局的 rate limiter instance
+# 全局的 rate limiter instance (thread-safe double-checked locking)
 _rate_limiter: Optional[RateLimiter] = None
+_rl_lock = threading.Lock()
 
 
 def get_rate_limiter() -> RateLimiter:
     """获取 the global rate limiter instance.
+
+    Uses double-checked locking with a threading.Lock to ensure only one
+    instance is created even under concurrent access from multiple threads.
 
     Returns:
         RateLimiter instance
     """
     global _rate_limiter
     if _rate_limiter is None:
-        from src.config.settings import REDIS_URL
+        with _rl_lock:
+            if _rate_limiter is None:
+                from src.config.settings import REDIS_URL
 
-        _rate_limiter = RateLimiter(redis_url=REDIS_URL)
+                _rate_limiter = RateLimiter(redis_url=REDIS_URL)
     return _rate_limiter
 
 

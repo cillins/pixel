@@ -115,7 +115,7 @@ export default function AdminStoragePage() {
         />
       </PageStats>
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'overview' | 'ranking' | 'files')}>
         <TabsList>
           <TabsTrigger value="overview">概览</TabsTrigger>
           <TabsTrigger value="ranking">用户排行</TabsTrigger>

@@ -104,10 +104,10 @@ export const createHistoryActions = (set: any, get: any) => ({
 
         const newTimeout = setTimeout(() => {
             get().saveHistory();
-            set({ saveHistoryTimeout: null } as any);
+            set({ saveHistoryTimeout: null });
         }, SAVE_HISTORY_DELAY);
 
-        set({ saveHistoryTimeout: newTimeout } as any);
+        set({ saveHistoryTimeout: newTimeout });
     },
 
     undo: () => {

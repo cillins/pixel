@@ -123,12 +123,8 @@ export function useProgressiveLoading(options: ProgressiveLoadingOptions) {
 
       // Extract structure (strip heavy content from nodes)
       const structureNodes = canvasState.nodes.map((node) => {
-        // Handle group nodes (they don't have heavy content)
-        if ((node as any).type === 'group') {
-          return node;
-        }
-
-        // Handle app nodes - strip heavy content
+        // AppNodeType has type: 'appNode' — group nodes are not expected here.
+        // Strip heavy content from app nodes
         return {
           ...node,
           data: {
@@ -139,7 +135,7 @@ export function useProgressiveLoading(options: ProgressiveLoadingOptions) {
             videoUri: undefined,
             videoUris: undefined,
             audioUri: undefined,
-            content: (node.data as any).content ? '[Loading...]' : undefined,
+            content: node.data.content ? '[Loading...]' : undefined,
           },
         } as AppNodeType;
       });
@@ -334,12 +330,7 @@ export function useProgressiveLoading(options: ProgressiveLoadingOptions) {
  * Helper function to create placeholder nodes for loading state
  */
 export function createPlaceholderNode(node: AppNodeType): AppNodeType {
-  // Handle group nodes (they don't need placeholders)
-  if ((node as any).type === 'group') {
-    return node;
-  }
-
-  // Handle app nodes - create placeholder
+  // AppNodeType is constrained to type: 'appNode' — no group check needed
   return {
     ...node,
     data: {
@@ -350,7 +341,7 @@ export function createPlaceholderNode(node: AppNodeType): AppNodeType {
       videoUri: undefined,
       videoUris: undefined,
       audioUri: undefined,
-      content: (node.data as any).content ? '[Loading...]' : undefined,
+      content: node.data.content ? '[Loading...]' : undefined,
     },
   } as AppNodeType;
 }
@@ -359,12 +350,7 @@ export function createPlaceholderNode(node: AppNodeType): AppNodeType {
  * Helper function to check if a node has heavy content
  */
 export function hasHeavyContent(node: AppNodeType): boolean {
-  // Group nodes don't have heavy content
-  if ((node as any).type === 'group') {
-    return false;
-  }
-
-  const data = node.data as any;
+  const data = node.data;
   return !!(
     data.image ||
     data.images?.length ||
@@ -381,12 +367,7 @@ export function estimateLoadingTime(nodes: AppNodeType[]): number {
   let heavyContentCount = 0;
   
   nodes.forEach((node) => {
-    // Skip group nodes
-    if ((node as any).type === 'group') {
-      return;
-    }
-
-    const data = node.data as any;
+    const data = node.data;
     if (data.image) heavyContentCount++;
     if (data.images) heavyContentCount += data.images.length;
     if (data.videoUri) heavyContentCount += 2; // Videos are heavier

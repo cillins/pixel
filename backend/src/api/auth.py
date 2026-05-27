@@ -24,7 +24,7 @@ from src.auth.models import RefreshTokenRequest
 from src.models.schemas import ResponseModel
 from src.services.session_service import session_service
 from src.services.storage_service import storage_manager
-from src.services.token_blacklist_service import token_blacklist_service
+from src.services.token_blacklist_service import get_token_blacklist_service
 from src.services.user_service import user_service
 from src.utils.errors import AppException, ErrorCode
 
@@ -143,7 +143,7 @@ async def login(request: LoginRequest, http_request: Request):
             session_id=session_id,
             session_family_id=session_family_id,
         )
-        session_service.create_session(
+        await session_service.create_session(
             user_id=user.id,
             refresh_token=tokens.refresh_token,
             session_id=session_id,
@@ -259,7 +259,7 @@ async def refresh_token(request: RefreshTokenRequest, http_request: Request):
         user = await user_service.get_user_by_id(payload.sub)
         if not user or not user.is_active:
             if user:
-                session_service.revoke_user_sessions(user.id, reason="inactive_user")
+                await session_service.revoke_user_sessions(user.id, reason="inactive_user")
             raise AppException(
                 code=ErrorCode.UNAUTHORIZED,
                 message="User session is no longer active",
@@ -374,7 +374,7 @@ async def list_sessions(
 ):
     payload = await _get_access_payload(http_request)
     current_session_id = payload.sid if payload else None
-    sessions = session_service.list_user_sessions(
+    sessions = await session_service.list_user_sessions(
         current_user.id,
         include_inactive=include_inactive,
     )
@@ -411,7 +411,7 @@ async def revoke_session(
     if payload and payload.sid == session_id:
         access_token = _extract_bearer_token(http_request)
         if access_token:
-            revoked_access = await token_blacklist_service.revoke_token(
+            revoked_access = await get_token_blacklist_service().revoke_token(
                 access_token,
                 reason="user_revoke",
             )
@@ -441,7 +441,7 @@ async def logout(
         access_token = _extract_bearer_token(http_request)
         revoked_access = False
         if access_token:
-            revoked_access = await token_blacklist_service.revoke_token(
+            revoked_access = await get_token_blacklist_service().revoke_token(
                 access_token,
                 reason="logout",
             )
@@ -452,7 +452,7 @@ async def logout(
             refresh_payload = await verify_token(request.refresh_token, token_type="refresh")
             if refresh_payload and refresh_payload.sid:
                 session_service.revoke_session(refresh_payload.sid, reason="logout")
-            await token_blacklist_service.revoke_token(request.refresh_token, reason="logout")
+            await get_token_blacklist_service().revoke_token(request.refresh_token, reason="logout")
             revoked_refresh = True
 
         logger.info(f"User logged out: {current_user.username} ({current_user.id})")
@@ -487,8 +487,8 @@ async def logout_all_devices(request: LogoutAllRequest, current_user: UserAuth =
     """
     try:
         # 撤销该用户所有 token
-        await token_blacklist_service.revoke_all_user_tokens(current_user.id, reason="logout_all")
-        revoked_sessions = session_service.revoke_user_sessions(
+        await get_token_blacklist_service().revoke_all_user_tokens(current_user.id, reason="logout_all")
+        revoked_sessions = await session_service.revoke_user_sessions(
             current_user.id,
             reason="logout_all",
         )

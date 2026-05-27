@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional
 from sqlmodel import Session, select
 
 from src.config.database import engine, init_db
+from src.config.database_async import get_async_session_context
 from src.models.entities import TaskDB
 from src.models.schemas import Task
 from src.services.provider.base import TaskStatus
@@ -147,14 +148,14 @@ class UnifiedTaskManager:
         Requirements: 2.3
         """
         try:
-            with Session(engine) as session:
+            async with get_async_session_context() as session:
                 # 查询所有未完成的任务
                 statement = select(TaskDB).where(
                     TaskDB.status.in_(
                         [TaskStatus.PENDING.value, TaskStatus.PROCESSING.value, TaskStatus.RETRYING.value]
                     )
                 )
-                pending_tasks = session.exec(statement).all()
+                pending_tasks = list((await session.execute(statement)).scalars().all())
 
                 recovered_count = 0
                 for task_db in pending_tasks:
@@ -168,7 +169,7 @@ class UnifiedTaskManager:
                     await self._task_queue.put(task_item)
                     recovered_count += 1
 
-                session.commit()
+                await session.commit()
 
                 if recovered_count > 0:
                     logger.info(f"Recovered {recovered_count} pending tasks from database")
@@ -266,10 +267,10 @@ class UnifiedTaskManager:
         )
 
         # 保存到数据库
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             session.add(task_db)
-            session.commit()
-            session.refresh(task_db)
+            await session.commit()
+            await session.refresh(task_db)
 
         # 加入队列
         task_item = TaskItem(task_db.id, priority)
@@ -291,8 +292,8 @@ class UnifiedTaskManager:
 
     async def get_task(self, task_id: str) -> Optional[Task]:
         """获取任务信息"""
-        with Session(engine) as session:
-            task_db = session.get(TaskDB, task_id)
+        async with get_async_session_context() as session:
+            task_db = await session.get(TaskDB, task_id)
             if not task_db:
                 return None
             return self._db_to_task(task_db)
@@ -356,8 +357,8 @@ class UnifiedTaskManager:
 
     async def cancel_task(self, task_id: str) -> bool:
         """取消任务"""
-        with Session(engine) as session:
-            task_db = session.get(TaskDB, task_id)
+        async with get_async_session_context() as session:
+            task_db = await session.get(TaskDB, task_id)
             if not task_db:
                 raise TaskNotFoundException(task_id)
 
@@ -366,7 +367,7 @@ class UnifiedTaskManager:
 
             task_db.status = TaskStatus.CANCELLED.value
             task_db.completed_at = datetime.now().timestamp()
-            session.commit()
+            await session.commit()
             return True
 
     async def retry_task(self, task_id: str) -> bool:
@@ -381,8 +382,8 @@ class UnifiedTaskManager:
         Raises:
             TaskNotFoundException: 任务不存在
         """
-        with Session(engine) as session:
-            task_db = session.get(TaskDB, task_id)
+        async with get_async_session_context() as session:
+            task_db = await session.get(TaskDB, task_id)
             if not task_db:
                 raise TaskNotFoundException(task_id)
 
@@ -400,8 +401,8 @@ class UnifiedTaskManager:
             # 清除完成时间
             task_db.completed_at = None
 
-            session.commit()
-            session.refresh(task_db)
+            await session.commit()
+            await session.refresh(task_db)
 
             # 重新加入队列
             task_item = TaskItem(task_db.id, TaskPriority.NORMAL)
@@ -467,8 +468,8 @@ class UnifiedTaskManager:
         Requirements: 2.4
         """
         # 加载任务
-        with Session(engine) as session:
-            task_db = session.get(TaskDB, task_id)
+        async with get_async_session_context() as session:
+            task_db = await session.get(TaskDB, task_id)
             if not task_db:
                 logger.error(f"Task {task_id} not found")
                 return
@@ -627,10 +628,10 @@ class UnifiedTaskManager:
     async def _save_task(self, task_db: TaskDB):
         """保存任务到数据库"""
         task_db.updated_at = datetime.now().timestamp()
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             session.add(task_db)
-            session.commit()
-            session.refresh(task_db)
+            await session.commit()
+            await session.refresh(task_db)
 
     async def _heartbeat_monitor(self):
         """心跳监控 - 检测并清理卡死的僵尸任务
@@ -651,10 +652,10 @@ class UnifiedTaskManager:
                 now = time.time()
                 zombie_count = 0
 
-                with Session(engine) as session:
+                async with get_async_session_context() as session:
                     # 查询所有处于 PROCESSING 状态的任务
                     statement = select(TaskDB).where(TaskDB.status == TaskStatus.PROCESSING.value)
-                    processing_tasks = session.exec(statement).all()
+                    processing_tasks = list((await session.execute(statement)).scalars().all())
 
                     for task_db in processing_tasks:
                         if not task_db.started_at:
@@ -698,7 +699,7 @@ class UnifiedTaskManager:
                                 )
 
                     if zombie_count > 0:
-                        session.commit()
+                        await session.commit()
 
                 if zombie_count > 0:
                     logger.info(f"Heartbeat check complete: {zombie_count} zombie task(s) cleaned up")

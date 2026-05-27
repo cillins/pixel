@@ -13,10 +13,10 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Optional
 
-from sqlmodel import Session, select
+from sqlmodel import select
 
 from src.auth.jwt import REFRESH_TOKEN_EXPIRE_DAYS
-from src.config.database import engine
+from src.config.database_async import get_async_session_context
 from src.models.session import UserSessionDB
 
 logger = logging.getLogger(__name__)
@@ -44,7 +44,7 @@ class SessionService:
     def hash_refresh_token(refresh_token: str) -> str:
         return hashlib.sha256(refresh_token.encode("utf-8")).hexdigest()
 
-    def create_session(
+    async def create_session(
         self,
         user_id: str,
         refresh_token: str,
@@ -71,59 +71,61 @@ class SessionService:
             device_name=device_name,
         )
 
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             session.add(session_db)
-            session.commit()
-            session.refresh(session_db)
+            await session.commit()
+            await session.refresh(session_db)
 
         return session_db
 
-    def get_session(self, session_id: str) -> Optional[UserSessionDB]:
-        with Session(engine) as session:
-            return session.get(UserSessionDB, session_id)
+    async def get_session(self, session_id: str) -> Optional[UserSessionDB]:
+        async with get_async_session_context() as session:
+            return await session.get(UserSessionDB, session_id)
 
-    def get_active_session(self, session_id: str) -> Optional[UserSessionDB]:
-        with Session(engine) as session:
-            return session.exec(
+    async def get_active_session(self, session_id: str) -> Optional[UserSessionDB]:
+        async with get_async_session_context() as session:
+            result = await session.execute(
                 select(UserSessionDB).where(
                     UserSessionDB.id == session_id,
                     UserSessionDB.status == "active",
                 )
-            ).first()
+            )
+            return result.scalars().one_or_none()
 
-    def list_user_sessions(self, user_id: str, include_inactive: bool = False) -> list[UserSessionDB]:
-        with Session(engine) as session:
+    async def list_user_sessions(self, user_id: str, include_inactive: bool = False) -> list[UserSessionDB]:
+        async with get_async_session_context() as session:
             query = select(UserSessionDB).where(UserSessionDB.user_id == user_id)
             if not include_inactive:
                 query = query.where(UserSessionDB.status == "active")
             query = query.order_by(UserSessionDB.updated_at.desc())
-            return list(session.exec(query).all())
+            result = await session.execute(query)
+            return list(result.scalars().all())
 
-    def is_session_active(self, session_id: str) -> bool:
-        session_db = self.get_active_session(session_id)
+    async def is_session_active(self, session_id: str) -> bool:
+        session_db = await self.get_active_session(session_id)
         if not session_db:
             return False
         if session_db.expires_at <= self._now():
             return False
         return True
 
-    def validate_refresh_token(self, session_id: str, refresh_token: str) -> Optional[UserSessionDB]:
-        session_db = self.get_active_session(session_id)
+    async def validate_refresh_token(self, session_id: str, refresh_token: str) -> Optional[UserSessionDB]:
+        session_db = await self.get_active_session(session_id)
         if not session_db:
             return None
 
         if session_db.expires_at <= self._now():
-            self.revoke_session(session_id, reason="expired")
+            await self.revoke_session(session_id, reason="expired")
             return None
 
         expected_hash = self.hash_refresh_token(refresh_token)
         if session_db.refresh_token_hash != expected_hash:
-            self.revoke_session_family(session_db.session_family_id, reason="refresh_reuse_detected")
+            await self.revoke_session_family(session_db.session_family_id, reason="refresh_reuse_detected")
             return None
 
         return session_db
 
-    def rotate_refresh_token(
+    async def rotate_refresh_token(
         self,
         session_id: str,
         current_refresh_token: str,
@@ -135,11 +137,11 @@ class SessionService:
         user_agent: Optional[str] = None,
         device_name: Optional[str] = None,
     ) -> Optional[UserSessionDB]:
-        current_session = self.validate_refresh_token(session_id, current_refresh_token)
+        current_session = await self.validate_refresh_token(session_id, current_refresh_token)
         if not current_session:
             return None
 
-        replacement_session = self.create_session(
+        replacement_session = await self.create_session(
             user_id=current_session.user_id,
             refresh_token=new_refresh_token,
             session_id=new_session_id,
@@ -151,8 +153,8 @@ class SessionService:
         )
 
         now = self._now()
-        with Session(engine) as session:
-            session_db = session.get(UserSessionDB, session_id)
+        async with get_async_session_context() as session:
+            session_db = await session.get(UserSessionDB, session_id)
             if not session_db:
                 return replacement_session
 
@@ -163,25 +165,25 @@ class SessionService:
             session_db.revoked_reason = "rotated"
             session_db.replaced_by_session_id = replacement_session.id
             session.add(session_db)
-            session.commit()
+            await session.commit()
 
         return replacement_session
 
-    def touch_session(self, session_id: str) -> None:
+    async def touch_session(self, session_id: str) -> None:
         now = self._now()
-        with Session(engine) as session:
-            session_db = session.get(UserSessionDB, session_id)
+        async with get_async_session_context() as session:
+            session_db = await session.get(UserSessionDB, session_id)
             if not session_db:
                 return
             session_db.last_used_at = now
             session_db.updated_at = now
             session.add(session_db)
-            session.commit()
+            await session.commit()
 
-    def revoke_session(self, session_id: str, reason: str = "manual") -> bool:
+    async def revoke_session(self, session_id: str, reason: str = "manual") -> bool:
         now = self._now()
-        with Session(engine) as session:
-            session_db = session.get(UserSessionDB, session_id)
+        async with get_async_session_context() as session:
+            session_db = await session.get(UserSessionDB, session_id)
             if not session_db:
                 return False
 
@@ -193,28 +195,29 @@ class SessionService:
             session_db.revoked_at = now
             session_db.revoked_reason = reason
             session.add(session_db)
-            session.commit()
+            await session.commit()
             return True
 
-    def revoke_user_session(self, user_id: str, session_id: str, reason: str = "manual") -> bool:
-        with Session(engine) as session:
-            session_db = session.get(UserSessionDB, session_id)
+    async def revoke_user_session(self, user_id: str, session_id: str, reason: str = "manual") -> bool:
+        async with get_async_session_context() as session:
+            session_db = await session.get(UserSessionDB, session_id)
             if not session_db or session_db.user_id != user_id:
                 return False
 
-        return self.revoke_session(session_id, reason=reason)
+        return await self.revoke_session(session_id, reason=reason)
 
-    def revoke_session_family(self, session_family_id: str, reason: str = "manual") -> int:
+    async def revoke_session_family(self, session_family_id: str, reason: str = "manual") -> int:
         now = self._now()
         revoked_count = 0
 
-        with Session(engine) as session:
-            sessions = session.exec(
+        async with get_async_session_context() as session:
+            result = await session.execute(
                 select(UserSessionDB).where(
                     UserSessionDB.session_family_id == session_family_id,
                     UserSessionDB.status == "active",
                 )
-            ).all()
+            )
+            sessions = result.scalars().all()
 
             for session_db in sessions:
                 session_db.status = "revoked"
@@ -224,21 +227,22 @@ class SessionService:
                 session.add(session_db)
                 revoked_count += 1
 
-            session.commit()
+            await session.commit()
 
         return revoked_count
 
-    def revoke_user_sessions(self, user_id: str, reason: str = "manual") -> int:
+    async def revoke_user_sessions(self, user_id: str, reason: str = "manual") -> int:
         now = self._now()
         revoked_count = 0
 
-        with Session(engine) as session:
-            sessions = session.exec(
+        async with get_async_session_context() as session:
+            result = await session.execute(
                 select(UserSessionDB).where(
                     UserSessionDB.user_id == user_id,
                     UserSessionDB.status == "active",
                 )
-            ).all()
+            )
+            sessions = result.scalars().all()
 
             for session_db in sessions:
                 session_db.status = "revoked"
@@ -248,7 +252,7 @@ class SessionService:
                 session.add(session_db)
                 revoked_count += 1
 
-            session.commit()
+            await session.commit()
 
         return revoked_count
 

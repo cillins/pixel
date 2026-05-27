@@ -145,7 +145,7 @@ async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
             await session.close()
 
 
-async def get_async_session_context() -> AsyncSession:
+def get_async_session_context() -> AsyncSession:
     """
     Get async session as context manager.
 

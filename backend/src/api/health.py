@@ -10,9 +10,10 @@ from datetime import datetime
 
 from fastapi import APIRouter, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
-from sqlmodel import Session, text
+from sqlalchemy import text
 
-from src.config.database import engine, get_pool_status
+from src.config.database import get_pool_status
+from src.config.database_async import get_async_session_context
 from src.models.schemas import ResponseModel
 from src.services.provider.health import health_monitor
 from src.services.provider.registry import ModelRegistry
@@ -62,8 +63,8 @@ async def detailed_health_check():
     # 检查数据库连接
     try:
         start = time.time()
-        with Session(engine) as session:
-            session.exec(text("SELECT 1"))
+        async with get_async_session_context() as session:
+            await session.execute(text("SELECT 1"))
         latency_ms = (time.time() - start) * 1000
 
         # Get connection pool status
@@ -181,8 +182,8 @@ async def readiness_probe():
 
     # 检查数据库
     try:
-        with Session(engine) as session:
-            session.exec(text("SELECT 1"))
+        async with get_async_session_context() as session:
+            await session.execute(text("SELECT 1"))
         components["database"] = "ready"
     except Exception as e:
         ready = False

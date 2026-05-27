@@ -9,9 +9,9 @@ import time
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
-from sqlmodel import Session, func, select
+from sqlmodel import func, select
 
-from src.config.database import engine
+from src.config.database_async import get_async_session_context
 from src.models.admin_schemas import (
     AdminTaskListItem,
     AdminTaskQueueStatusResponse,
@@ -41,7 +41,7 @@ class TaskManagementService:
         sort_order: str = "desc",
     ) -> Tuple[List[AdminTaskListItem], int]:
         """List tasks with pagination and filtering"""
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             query = select(TaskDB)
 
             # Apply filters
@@ -58,7 +58,9 @@ class TaskManagementService:
                     query = query.where(TaskDB.project_id == filters["project_id"])
 
             # Get total count
-            total = session.exec(select(func.count()).select_from(query.subquery())).one()
+            total = (await session.execute(
+                select(func.count()).select_from(query.subquery())
+            )).one()
 
             # Apply sorting
             if sort_by == "created_at":
@@ -77,25 +79,30 @@ class TaskManagementService:
             offset = (page - 1) * page_size
             query = query.offset(offset).limit(page_size)
 
-            tasks = session.exec(query).all()
+            tasks = list((await session.execute(query)).scalars().all())
+
+            # Batch user lookup (1 query instead of N)
+            user_ids = {t.user_id for t in tasks if t.user_id}
+            users = {}
+            if user_ids:
+                for u in list((await session.execute(
+                    select(UserDB).where(UserDB.id.in_(user_ids))
+                )).scalars().all()):
+                    users[u.id] = u
+
+            # Batch project lookup (1 query instead of N)
+            project_ids = {t.project_id for t in tasks if t.project_id}
+            projects = {}
+            if project_ids:
+                for p in list((await session.execute(
+                    select(ProjectDB).where(ProjectDB.id.in_(project_ids))
+                )).scalars().all()):
+                    projects[p.id] = p
 
             items = []
             for task in tasks:
-                # Get user name and email
-                user_name = None
-                user_email = None
-                if task.user_id:
-                    user = session.exec(select(UserDB).where(UserDB.id == task.user_id)).first()
-                    if user:
-                        user_name = user.username
-                        user_email = user.email
-
-                # Get project name
-                project_name = None
-                if task.project_id:
-                    project = session.exec(select(ProjectDB).where(ProjectDB.id == task.project_id)).first()
-                    if project:
-                        project_name = project.name
+                user = users.get(task.user_id) if task.user_id else None
+                project = projects.get(task.project_id) if task.project_id else None
 
                 # Calculate duration in seconds
                 duration = None
@@ -118,10 +125,10 @@ class TaskManagementService:
                         completed_at=_timestamp_to_iso(task.completed_at),
                         duration=duration,
                         user_id=task.user_id,
-                        user_name=user_name,
-                        user_email=user_email,
+                        user_name=user.username if user else None,
+                        user_email=user.email if user else None,
                         project_id=task.project_id,
-                        project_name=project_name,
+                        project_name=project.name if project else None,
                         retry_count=task.retry_count,
                         max_retries=task.max_retries,
                         error=task.error,
@@ -132,8 +139,8 @@ class TaskManagementService:
 
     async def get_task_detail(self, task_id: str) -> Optional[AdminTaskListItem]:
         """Get task detail by ID"""
-        with Session(engine) as session:
-            task = session.get(TaskDB, task_id)
+        async with get_async_session_context() as session:
+            task = await session.get(TaskDB, task_id)
             if not task:
                 return None
 
@@ -141,7 +148,9 @@ class TaskManagementService:
             user_name = None
             user_email = None
             if task.user_id:
-                user = session.exec(select(UserDB).where(UserDB.id == task.user_id)).first()
+                user = (await session.execute(
+                    select(UserDB).where(UserDB.id == task.user_id)
+                )).scalars().one_or_none()
                 if user:
                     user_name = user.username
                     user_email = user.email
@@ -149,7 +158,9 @@ class TaskManagementService:
             # Get project name
             project_name = None
             if task.project_id:
-                project = session.exec(select(ProjectDB).where(ProjectDB.id == task.project_id)).first()
+                project = (await session.execute(
+                    select(ProjectDB).where(ProjectDB.id == task.project_id)
+                )).scalars().one_or_none()
                 if project:
                     project_name = project.name
 
@@ -184,27 +195,31 @@ class TaskManagementService:
 
     async def get_task_stats(self) -> AdminTaskStatsResponse:
         """Get task statistics"""
-        with Session(engine) as session:
-            # Count by status
-            status_counts = {}
+        async with get_async_session_context() as session:
+            # Count by status (single GROUP BY query instead of 6 individual queries)
+            status_rows = list((await session.execute(
+                select(TaskDB.status, func.count()).group_by(TaskDB.status)
+            )).all())
+            status_counts = {row[0]: row[1] for row in status_rows}
             for status in ["pending", "processing", "success", "failed", "timeout", "retrying"]:
-                count = session.exec(select(func.count()).select_from(TaskDB).where(TaskDB.status == status)).one()
-                status_counts[status] = count
+                status_counts.setdefault(status, 0)
 
-            # Count by type
-            type_counts = {}
+            # Count by type (single GROUP BY query instead of 5 individual queries)
+            type_rows = list((await session.execute(
+                select(TaskDB.type, func.count()).group_by(TaskDB.type)
+            )).all())
+            type_counts = {row[0]: row[1] for row in type_rows}
             for task_type in ["image", "video", "audio", "music", "script"]:
-                count = session.exec(select(func.count()).select_from(TaskDB).where(TaskDB.type == task_type)).one()
-                type_counts[task_type] = count
+                type_counts.setdefault(task_type, 0)
 
             # Count by provider
-            providers = session.exec(
+            providers = list((await session.execute(
                 select(TaskDB.provider, func.count()).where(TaskDB.provider.is_not(None)).group_by(TaskDB.provider)
-            ).all()
+            )).all())
             provider_counts = {p[0]: p[1] for p in providers}
 
             # Total count
-            total = session.exec(select(func.count()).select_from(TaskDB)).one()
+            total = (await session.execute(select(func.count()).select_from(TaskDB))).one()
 
             # Success rate
             success_count = status_counts.get("success", 0)
@@ -213,13 +228,13 @@ class TaskManagementService:
             success_rate = (success_count / completed_count * 100) if completed_count > 0 else 0.0
 
             # Average processing time
-            completed_tasks = session.exec(
+            completed_tasks = list((await session.execute(
                 select(TaskDB).where(
                     TaskDB.status == "success",
                     TaskDB.started_at.is_not(None),
                     TaskDB.completed_at.is_not(None),
                 )
-            ).all()
+            )).scalars().all())
 
             avg_processing_time = None
             if completed_tasks:
@@ -237,14 +252,17 @@ class TaskManagementService:
 
     async def get_task_queue_status(self) -> AdminTaskQueueStatusResponse:
         """Get task queue status"""
-        with Session(engine) as session:
-            pending = session.exec(select(func.count()).select_from(TaskDB).where(TaskDB.status == "pending")).one()
-
-            processing = session.exec(
-                select(func.count()).select_from(TaskDB).where(TaskDB.status == "processing")
-            ).one()
-
-            retrying = session.exec(select(func.count()).select_from(TaskDB).where(TaskDB.status == "retrying")).one()
+        async with get_async_session_context() as session:
+            # Single GROUP BY query instead of 3 individual count queries
+            status_rows = list((await session.execute(
+                select(TaskDB.status, func.count())
+                .where(TaskDB.status.in_(["pending", "processing", "retrying"]))
+                .group_by(TaskDB.status)
+            )).all())
+            counts = {row[0]: row[1] for row in status_rows}
+            pending = counts.get("pending", 0)
+            processing = counts.get("processing", 0)
+            retrying = counts.get("retrying", 0)
 
         # Get task manager info if available
         try:
@@ -252,7 +270,8 @@ class TaskManagementService:
 
             max_workers = task_manager.max_workers
             active_workers = len(task_manager._active_tasks)
-        except Exception:
+        except Exception as e:
+            logger.warning(f"Failed to get task manager info: {e}")
             max_workers = 0
             active_workers = 0
 
@@ -267,8 +286,10 @@ class TaskManagementService:
 
     async def retry_task(self, task_id: str) -> Optional[TaskDB]:
         """Retry a failed task"""
-        with Session(engine) as session:
-            task = session.exec(select(TaskDB).where(TaskDB.id == task_id)).first()
+        async with get_async_session_context() as session:
+            task = (await session.execute(
+                select(TaskDB).where(TaskDB.id == task_id)
+            )).scalars().one_or_none()
 
             if not task:
                 return None
@@ -284,19 +305,21 @@ class TaskManagementService:
             task.updated_at = datetime.now().timestamp()
 
             session.add(task)
-            session.commit()
-            session.refresh(task)
+            await session.commit()
+            await session.refresh(task)
 
             return task
 
     async def delete_task(self, task_id: str) -> bool:
         """Delete a task"""
-        with Session(engine) as session:
-            task = session.exec(select(TaskDB).where(TaskDB.id == task_id)).first()
+        async with get_async_session_context() as session:
+            task = (await session.execute(
+                select(TaskDB).where(TaskDB.id == task_id)
+            )).scalars().one_or_none()
 
             if not task:
                 return False
 
             session.delete(task)
-            session.commit()
+            await session.commit()
             return True

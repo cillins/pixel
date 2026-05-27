@@ -2,9 +2,9 @@ import logging
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Query
-from sqlmodel import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.config.database import engine
+from src.config.database_async import get_async_session_context
 from src.models.schemas import CanvasMetadata, CreateGeneralCanvasRequest, ResponseModel, UpdateCanvasMetadataRequest
 from src.services.canvas_metadata_service import CanvasMetadataService
 from src.utils.errors import BusinessException, ErrorCode, ResourceNotFoundException
@@ -13,9 +13,9 @@ router = APIRouter(tags=["canvas_metadata"])
 logger = logging.getLogger(__name__)
 
 
-def get_session():
+async def get_session():
     """依赖 to get database session"""
-    with Session(engine) as session:
+    async with get_async_session_context() as session:
         yield session
 
 
@@ -24,7 +24,7 @@ async def list_project_canvases(
     project_id: str,
     canvas_type: Optional[str] = Query(None, description="Filter by type: general, asset, storyboard"),
     include_deleted: bool = Query(False, description="Include deleted canvases"),
-    session: Session = Depends(get_session),
+    session: AsyncSession = Depends(get_session),
 ):
     """查询 all canvases for a project.
 
@@ -75,7 +75,7 @@ async def list_project_canvases(
 
 
 @router.get("/canvases/{canvas_id}/metadata", response_model=ResponseModel)
-async def get_canvas_metadata(canvas_id: str, session: Session = Depends(get_session)):
+async def get_canvas_metadata(canvas_id: str, session: AsyncSession = Depends(get_session)):
     """Get canvas metadata by ID.
 
     Args:
@@ -129,7 +129,7 @@ async def get_canvas_metadata(canvas_id: str, session: Session = Depends(get_ses
 
 
 @router.get("/assets/{asset_id}/canvas", response_model=ResponseModel)
-async def get_asset_canvas(asset_id: str, session: Session = Depends(get_session)):
+async def get_asset_canvas(asset_id: str, session: AsyncSession = Depends(get_session)):
     """Get canvas associated with an asset.
     Automatically creates the canvas if it doesn't exist.
 
@@ -178,7 +178,7 @@ async def get_asset_canvas(asset_id: str, session: Session = Depends(get_session
 
 
 @router.get("/storyboards/{storyboard_id}/canvas", response_model=ResponseModel)
-async def get_storyboard_canvas(storyboard_id: str, session: Session = Depends(get_session)):
+async def get_storyboard_canvas(storyboard_id: str, session: AsyncSession = Depends(get_session)):
     """Get canvas associated with a storyboard.
     Automatically creates the canvas if it doesn't exist.
 
@@ -230,7 +230,7 @@ async def get_storyboard_canvas(storyboard_id: str, session: Session = Depends(g
 
 @router.post("/projects/{project_id}/canvases", response_model=ResponseModel)
 async def create_general_canvas(
-    project_id: str, request: CreateGeneralCanvasRequest, session: Session = Depends(get_session)
+    project_id: str, request: CreateGeneralCanvasRequest, session: AsyncSession = Depends(get_session)
 ):
     """Create a new general canvas for a project.
 
@@ -280,7 +280,7 @@ async def create_general_canvas(
 
 @router.put("/canvases/{canvas_id}/metadata", response_model=ResponseModel)
 async def update_canvas_metadata(
-    canvas_id: str, request: UpdateCanvasMetadataRequest, session: Session = Depends(get_session)
+    canvas_id: str, request: UpdateCanvasMetadataRequest, session: AsyncSession = Depends(get_session)
 ):
     """更新 canvas metadata.
 
@@ -337,7 +337,7 @@ async def update_canvas_metadata(
 
 
 @router.put("/projects/{project_id}/canvases/reorder", response_model=ResponseModel)
-async def reorder_canvases(project_id: str, canvas_orders: List[dict], session: Session = Depends(get_session)):
+async def reorder_canvases(project_id: str, canvas_orders: List[dict], session: AsyncSession = Depends(get_session)):
     """批处理 update canvas order indices.
 
     Args:
@@ -366,7 +366,7 @@ async def reorder_canvases(project_id: str, canvas_orders: List[dict], session: 
 async def delete_canvas(
     canvas_id: str,
     hard_delete: bool = Query(False, description="Permanently delete (true) or soft delete (false)"),
-    session: Session = Depends(get_session),
+    session: AsyncSession = Depends(get_session),
 ):
     """删除 a canvas.
 

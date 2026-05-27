@@ -4,6 +4,17 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ProjectsService } from '@/lib/api/services/ProjectsService';
+import { ProjectData } from '@/types';
+
+interface ApiResponse<T> {
+  code?: string;
+  message?: string;
+  data?: T;
+}
+
+interface ProjectListResponse {
+  items: ProjectData[];
+}
 
 export const projectKeys = {
   all: ['projects'] as const,
@@ -20,14 +31,14 @@ export const useProjectListInfinite = (limit: number = 20) => {
       const response = await ProjectsService.listProjects();
       // API returns { data: { items: [...] }, meta: {...} }
       // After camelCase conversion, response.data.items contains the projects
-      const data = response.data as any;
-      return data?.items || data || [];
+      const listData = (response as ApiResponse<ProjectListResponse>).data;
+      return listData?.items || [];
     },
   });
 
   // Return expected structure for page component
   return {
-    projects: (query.data as any[]) || [],
+    projects: query.data || [],
     hasNextPage: false,
     fetchNextPage: () => {},
     isFetchingNextPage: query.isFetching,
@@ -58,7 +69,8 @@ export const useProjectWorkspace = (projectId: string) => {
     },
     enabled: !!projectId,
     refetchInterval: (query) => {
-      const project = (query.state.data as any)?.data?.data ?? (query.state.data as any)?.data;
+      const projectResponse = query.state.data as ApiResponse<ProjectData> | undefined;
+      const project = projectResponse?.data;
       return project?.status === 'initializing' ? 2000 : false;
     },
   });

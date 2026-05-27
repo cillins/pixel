@@ -3,7 +3,7 @@
  */
 import { AppNodeType } from '@/components/canvas/types';
 import { AppNodeDataSchema } from '@/components/canvas/types/schemas';
-import { applyNodeChanges, NodeChange } from '@xyflow/react';
+import { applyNodeChanges, NodeChange, NodePositionChange, NodeDimensionChange } from '@xyflow/react';
 import { CanvasState } from './types';
 import { MAX_HISTORY_SIZE } from './types';
 import { IncrementalHistory } from '@/lib/utils/historyDiff';
@@ -49,14 +49,14 @@ export const createNodesActions = (set: any, get: any) => ({
             if (posChange && 'id' in posChange) {
                 get().saveHistoryWithMerge({
                     type: 'node-move',
-                    nodeId: (posChange as any).id,
-                    data: (posChange as any).position
+                    nodeId: (posChange as NodePositionChange).id,
+                    data: (posChange as NodePositionChange).position
                 });
             } else if (dimChange && 'id' in dimChange) {
                 get().saveHistoryWithMerge({
                     type: 'node-resize',
-                    nodeId: (dimChange as any).id,
-                    data: (dimChange as any).dimensions
+                    nodeId: (dimChange as NodeDimensionChange).id,
+                    data: (dimChange as NodeDimensionChange).dimensions
                 });
             } else {
                 get().saveHistoryThrottled();
@@ -126,8 +126,9 @@ export const createNodesActions = (set: any, get: any) => ({
         set((state: CanvasState) => {
             state.nodes = state.nodes.filter(n => !ids.includes(n.id));
             state.nodes.forEach(n => {
-                if ((n.data as any).inputs) {
-                    (n.data as any).inputs = (n.data as any).inputs.filter((i: string) => !ids.includes(i));
+                const inputs = n.data.inputs;
+                if (inputs && Array.isArray(inputs)) {
+                    n.data.inputs = (inputs as string[]).filter((i: string) => !ids.includes(i));
                 }
             });
             state.edges = state.edges.filter(e => e.source !== ids[0] && e.target !== ids[0]);
@@ -166,7 +167,7 @@ export const createNodesActions = (set: any, get: any) => ({
             const node = state.nodes.find(n => n.id === id);
             if (node) {
                 if (data) node.data = { ...node.data, ...data };
-                if (title && 'title' in node.data) (node.data as any).title = title;
+                if (title && 'title' in node.data) node.data.title = title;
                 if (size) {
                     if (size.width) node.width = size.width;
                     if (size.height) node.height = size.height;

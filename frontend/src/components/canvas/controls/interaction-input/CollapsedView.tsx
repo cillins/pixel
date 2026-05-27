@@ -2,7 +2,7 @@
 
 import React, { memo, useCallback, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Image as ImageIcon, Film, MessageSquare, Mic2, Music2, Maximize2, RotateCcw, ArrowRight, Loader2, X } from 'lucide-react';
+import { Image as ImageIcon, Film, Mic2, Music2, Maximize2, ArrowRight, Loader2, X } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { GenerationType } from './types';
 import { TabButton } from './TabButton';
@@ -10,7 +10,6 @@ import type { InputAsset } from '../../types/node';
 import { AutoResizeTextarea } from './AutoResizeTextarea';
 
 const TABS = [
-    { id: 'text', icon: MessageSquare, label: '助手' },
     { id: 'image', icon: ImageIcon, label: '图片' },
     { id: 'video', icon: Film, label: '视频' },
     { id: 'audio', icon: Mic2, label: '音频' },
@@ -44,9 +43,7 @@ export const CollapsedView = memo(({
     onTabChange,
     onInputChange,
     onSubmit,
-    onWorkflowSubmit,
     onExpand,
-    onClearChat,
     disableTabs = false,
     inputAssets,
     inputPlaceholder,
@@ -60,9 +57,7 @@ export const CollapsedView = memo(({
     onTabChange: (tab: GenerationType) => void;
     onInputChange: (value: string) => void;
     onSubmit: () => void;
-    onWorkflowSubmit?: () => void;
     onExpand: () => void;
-    onClearChat: () => void;
     isVisible?: boolean;
     disableTabs?: boolean;
     inputAssets?: InputAsset[];
@@ -78,12 +73,8 @@ export const CollapsedView = memo(({
 
     const handleExpandClick = useCallback((e: React.MouseEvent) => {
         e.stopPropagation();
-        if (activeTab === 'text') {
-            onClearChat();
-        } else {
-            onExpand();
-        }
-    }, [activeTab, onClearChat, onExpand]);
+        onExpand();
+    }, [onExpand]);
 
     const handleSubmitClick = useCallback((e: React.MouseEvent) => {
         e.stopPropagation();
@@ -133,9 +124,9 @@ export const CollapsedView = memo(({
                   variant="ghost"
                   onClick={handleExpandClick}
                   className="flex items-center justify-center w-7 h-7 rounded-full text-foreground/50 hover:bg-white/10 hover:text-foreground transition-colors p-0 shrink-0"
-                  title={activeTab === 'text' ? "重新开始对话" : "展开"}
+                  title="展开"
               >
-                  {activeTab === 'text' ? <RotateCcw className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                  <Maximize2 className="w-3.5 h-3.5" />
               </Button>
 
                <Button 

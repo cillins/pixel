@@ -5,6 +5,12 @@ import { Loader2 } from 'lucide-react';
 import { DefaultService } from '@lib/api';
 import { logger } from '@/lib/utils/logger';
 
+interface SignUrlResponse {
+    code?: string;
+    message?: string;
+    data?: { url?: string };
+}
+
 interface SecureVideoProps extends React.VideoHTMLAttributes<HTMLVideoElement> {
     src?: string;
 }
@@ -42,7 +48,7 @@ export const SecureVideo = forwardRef<HTMLVideoElement, SecureVideoProps>(({ src
              if (!blob) {
                  try {
                      const response = await DefaultService.signUrlEndpoint({ url: src });
-                     const signedUrl = (response as any).data.url;
+                     const signedUrl = (response as SignUrlResponse).data?.url;
                      if (signedUrl && signedUrl !== src) {
                         finalSignedUrl = signedUrl;
                         blob = await tryFetch(signedUrl);

@@ -8,9 +8,9 @@ import logging
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
-from sqlmodel import Session, func, select
+from sqlmodel import func, select
 
-from src.config.database import engine
+from src.config.database_async import get_async_session_context
 from src.models.admin_schemas import AdminUserListItem
 from src.models.entities import UserDB
 
@@ -36,7 +36,7 @@ class UserManagementService:
         sort_order: str = "desc",
     ) -> Tuple[List[AdminUserListItem], int]:
         """List users with pagination and filtering"""
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             query = select(UserDB)
 
             # Apply filters
@@ -50,7 +50,7 @@ class UserManagementService:
                     query = query.where((UserDB.username.ilike(search)) | (UserDB.email.ilike(search)))
 
             # Get total count
-            total = session.exec(select(func.count()).select_from(query.subquery())).one()
+            total = (await session.execute(select(func.count()).select_from(query.subquery()))).one()
 
             # Apply sorting
             if sort_by == "created_at":
@@ -71,7 +71,7 @@ class UserManagementService:
             offset = (page - 1) * page_size
             query = query.offset(offset).limit(page_size)
 
-            users = session.exec(query).all()
+            users = list((await session.execute(query)).scalars().all())
 
             items = [
                 AdminUserListItem(
@@ -93,8 +93,8 @@ class UserManagementService:
 
     async def get_user(self, user_id: str) -> Optional[AdminUserListItem]:
         """Get user by ID"""
-        with Session(engine) as session:
-            user = session.exec(select(UserDB).where(UserDB.id == user_id)).first()
+        async with get_async_session_context() as session:
+            user = (await session.execute(select(UserDB).where(UserDB.id == user_id))).scalars().one_or_none()
 
             if not user:
                 return None
@@ -114,8 +114,8 @@ class UserManagementService:
 
     async def update_user(self, user_id: str, update_data: Dict[str, Any]) -> Optional[AdminUserListItem]:
         """Update user information"""
-        with Session(engine) as session:
-            user = session.exec(select(UserDB).where(UserDB.id == user_id)).first()
+        async with get_async_session_context() as session:
+            user = (await session.execute(select(UserDB).where(UserDB.id == user_id))).scalars().one_or_none()
 
             if not user:
                 return None
@@ -128,8 +128,8 @@ class UserManagementService:
 
             user.updated_at = datetime.now().timestamp()
             session.add(user)
-            session.commit()
-            session.refresh(user)
+            await session.commit()
+            await session.refresh(user)
 
             return AdminUserListItem(
                 id=user.id,
@@ -150,12 +150,12 @@ class UserManagementService:
 
     async def delete_user(self, user_id: str) -> bool:
         """Delete a user"""
-        with Session(engine) as session:
-            user = session.exec(select(UserDB).where(UserDB.id == user_id)).first()
+        async with get_async_session_context() as session:
+            user = (await session.execute(select(UserDB).where(UserDB.id == user_id))).scalars().one_or_none()
 
             if not user:
                 return False
 
             session.delete(user)
-            session.commit()
+            await session.commit()
             return True

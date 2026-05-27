@@ -187,14 +187,14 @@ export const StylesTab: React.FC = () => {
         <div className="flex items-center justify-between">
           {/* Tabs */}
           <div className="flex space-x-1 bg-muted/20 p-1 rounded-lg border border-border w-fit">
-              {[
+              {([
                 { id: 'all', label: '全部' },
                 { id: 'prompt', label: 'Prompt' },
                 { id: 'lora', label: 'LoRA' }
-              ].map((tab) => (
+              ] as const).map((tab) => (
                   <button
                       key={tab.id}
-                      onClick={() => setActiveTab(tab.id as any)}
+                      onClick={() => setActiveTab(tab.id)}
                       className={cn(
                           "flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all",
                           activeTab === tab.id
@@ -329,7 +329,7 @@ export const StylesTab: React.FC = () => {
                     { label: '纯提示词 (Prompt) - 通过文本描述实现风格', value: 'prompt' },
                     { label: 'LoRA 模型 - 使用训练好的风格模型', value: 'lora' }
                   ]}
-                  onChange={(val) => setEditingStyle({...editingStyle, type: val as any})}
+                  onChange={(val) => setEditingStyle({...editingStyle, type: val as 'prompt' | 'lora'})}
                 />
 
                 {/* Prompt Config */}

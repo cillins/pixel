@@ -132,14 +132,14 @@ export const UserApiKeysTab: React.FC<UserApiKeysTabProps> = ({
         <div className="flex items-center justify-between">
           {/* Tabs */}
           <div className="flex space-x-1 bg-muted/20 p-1 rounded-lg border border-border w-fit">
-            {[
+            {([
               { id: 'all', label: '全部' },
               { id: 'configured', label: '已配置' },
               { id: 'unconfigured', label: '未配置' },
-            ].map((tab) => (
+            ] as const).map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
+                onClick={() => setActiveTab(tab.id)}
                 className={cn(
                   "flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all",
                   activeTab === tab.id

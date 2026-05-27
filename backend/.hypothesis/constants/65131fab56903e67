@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/session_service.py
+# hypothesis_version: 6.151.5
+
+['active', 'expired', 'manual', 'revoked', 'rotated', 'utf-8']

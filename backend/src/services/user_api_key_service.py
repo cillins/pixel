@@ -9,9 +9,9 @@ import logging
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from sqlmodel import Session, select
+from sqlmodel import select
 
-from src.config.database import engine
+from src.config.database_async import get_async_session_context
 from src.models.entities import UserApiKeyDB
 from src.utils.crypto import crypto
 
@@ -28,7 +28,7 @@ class UserApiKeyService:
             cls._instance = super().__new__(cls)
         return cls._instance
 
-    def create_api_key(
+    async def create_api_key(
         self,
         user_id: str,
         provider: str,
@@ -49,7 +49,7 @@ class UserApiKeyService:
         Returns:
             创建的 API Key 记录
         """
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             # 加密 API Key
             encrypted_key = crypto.encrypt(api_key)
 
@@ -68,13 +68,13 @@ class UserApiKeyService:
             )
 
             session.add(api_key_db)
-            session.commit()
-            session.refresh(api_key_db)
+            await session.commit()
+            await session.refresh(api_key_db)
 
             logger.info(f"API Key created for user {user_id}, provider {provider}")
             return api_key_db
 
-    def get_user_api_keys(self, user_id: str, include_inactive: bool = False) -> List[Dict[str, Any]]:
+    async def get_user_api_keys(self, user_id: str, include_inactive: bool = False) -> List[Dict[str, Any]]:
         """
         获取用户的所有 API Key（脱敏显示）
 
@@ -85,17 +85,17 @@ class UserApiKeyService:
         Returns:
             API Key 列表（脱敏）
         """
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             query = select(UserApiKeyDB).where(UserApiKeyDB.user_id == user_id)
             if not include_inactive:
                 query = query.where(UserApiKeyDB.is_active == True)
 
-            results = session.exec(query).all()
+            results = list((await session.execute(query)).scalars().all())
 
             # 脱敏显示
             return [self._mask_api_key(key) for key in results]
 
-    def get_api_key_by_id(self, key_id: str, user_id: str) -> Optional[Dict[str, Any]]:
+    async def get_api_key_by_id(self, key_id: str, user_id: str) -> Optional[Dict[str, Any]]:
         """
         根据 ID 获取 API Key（脱敏）
 
@@ -106,17 +106,17 @@ class UserApiKeyService:
         Returns:
             API Key 信息（脱敏）或 None
         """
-        with Session(engine) as session:
-            key_db = session.exec(
+        async with get_async_session_context() as session:
+            key_db = (await session.execute(
                 select(UserApiKeyDB).where(UserApiKeyDB.id == key_id, UserApiKeyDB.user_id == user_id)
-            ).first()
+            )).scalars().one_or_none()
 
             if not key_db:
                 return None
 
             return self._mask_api_key(key_db)
 
-    def get_decrypted_key(self, key_id: str, user_id: str) -> Optional[str]:
+    async def get_decrypted_key(self, key_id: str, user_id: str) -> Optional[str]:
         """
         获取解密后的 API Key（用于调用第三方 API）
 
@@ -127,12 +127,12 @@ class UserApiKeyService:
         Returns:
             解密后的 API Key 或 None
         """
-        with Session(engine) as session:
-            key_db = session.exec(
+        async with get_async_session_context() as session:
+            key_db = (await session.execute(
                 select(UserApiKeyDB).where(
                     UserApiKeyDB.id == key_id, UserApiKeyDB.user_id == user_id, UserApiKeyDB.is_active == True
                 )
-            ).first()
+            )).scalars().one_or_none()
 
             if not key_db:
                 return None
@@ -143,13 +143,13 @@ class UserApiKeyService:
                 key_db.last_used_at = datetime.now().timestamp()
                 key_db.usage_count += 1
                 session.add(key_db)
-                session.commit()
+                await session.commit()
                 return decrypted
             except Exception as e:
                 logger.error(f"Failed to decrypt API key {key_id}: {e}")
                 return None
 
-    def get_user_provider_key(self, user_id: str, provider: str) -> Optional[str]:
+    async def get_user_provider_key(self, user_id: str, provider: str) -> Optional[str]:
         """
         获取用户指定 provider 的活跃 API Key（解密）
 
@@ -161,12 +161,12 @@ class UserApiKeyService:
             解密后的 API Key 或 None
         """
         logger.info(f"[get_user_provider_key] Querying for user_id={user_id}, provider={provider}")
-        with Session(engine) as session:
-            key_db = session.exec(
+        async with get_async_session_context() as session:
+            key_db = (await session.execute(
                 select(UserApiKeyDB).where(
                     UserApiKeyDB.user_id == user_id, UserApiKeyDB.provider == provider, UserApiKeyDB.is_active == True
                 )
-            ).first()
+            )).scalars().one_or_none()
 
             if not key_db:
                 logger.warning(
@@ -182,13 +182,13 @@ class UserApiKeyService:
                 key_db.last_used_at = datetime.now().timestamp()
                 key_db.usage_count += 1
                 session.add(key_db)
-                session.commit()
+                await session.commit()
                 return decrypted
             except Exception as e:
                 logger.error(f"[get_user_provider_key] Failed to decrypt API key for provider {provider}: {e}")
                 return None
 
-    def get_user_provider_key_with_config(self, user_id: str, provider: str) -> Optional[Dict[str, Any]]:
+    async def get_user_provider_key_with_config(self, user_id: str, provider: str) -> Optional[Dict[str, Any]]:
         """
         获取用户指定 provider 的活跃 API Key（解密）及额外配置
         用于多 key 提供商（如 Kling、Midjourney）
@@ -201,12 +201,12 @@ class UserApiKeyService:
             包含 api_key 和 extra_config 的字典，或 None
             格式: {"api_key": "...", "extra_config": {...}}
         """
-        with Session(engine) as session:
-            key_db = session.exec(
+        async with get_async_session_context() as session:
+            key_db = (await session.execute(
                 select(UserApiKeyDB).where(
                     UserApiKeyDB.user_id == user_id, UserApiKeyDB.provider == provider, UserApiKeyDB.is_active == True
                 )
-            ).first()
+            )).scalars().one_or_none()
 
             if not key_db:
                 return None
@@ -217,13 +217,13 @@ class UserApiKeyService:
                 key_db.last_used_at = datetime.now().timestamp()
                 key_db.usage_count += 1
                 session.add(key_db)
-                session.commit()
+                await session.commit()
                 return {"api_key": decrypted, "extra_config": key_db.extra_config or {}}
             except Exception as e:
                 logger.error(f"Failed to decrypt API key for provider {provider}: {e}")
                 return None
 
-    def update_api_key(
+    async def update_api_key(
         self,
         key_id: str,
         user_id: str,
@@ -246,10 +246,10 @@ class UserApiKeyService:
         Returns:
             更新后的 API Key（脱敏）或 None
         """
-        with Session(engine) as session:
-            key_db = session.exec(
+        async with get_async_session_context() as session:
+            key_db = (await session.execute(
                 select(UserApiKeyDB).where(UserApiKeyDB.id == key_id, UserApiKeyDB.user_id == user_id)
-            ).first()
+            )).scalars().one_or_none()
 
             if not key_db:
                 return None
@@ -266,13 +266,13 @@ class UserApiKeyService:
 
             key_db.updated_at = datetime.now().timestamp()
             session.add(key_db)
-            session.commit()
-            session.refresh(key_db)
+            await session.commit()
+            await session.refresh(key_db)
 
             logger.info(f"API Key {key_id} updated")
             return self._mask_api_key(key_db)
 
-    def delete_api_key(self, key_id: str, user_id: str) -> bool:
+    async def delete_api_key(self, key_id: str, user_id: str) -> bool:
         """
         删除 API Key
 
@@ -283,16 +283,16 @@ class UserApiKeyService:
         Returns:
             是否成功删除
         """
-        with Session(engine) as session:
-            key_db = session.exec(
+        async with get_async_session_context() as session:
+            key_db = (await session.execute(
                 select(UserApiKeyDB).where(UserApiKeyDB.id == key_id, UserApiKeyDB.user_id == user_id)
-            ).first()
+            )).scalars().one_or_none()
 
             if not key_db:
                 return False
 
-            session.delete(key_db)
-            session.commit()
+            await session.delete(key_db)
+            await session.commit()
 
             logger.info(f"API Key {key_id} deleted")
             return True
@@ -308,10 +308,10 @@ class UserApiKeyService:
         Returns:
             验证结果
         """
-        with Session(engine) as session:
-            key_db = session.exec(
+        async with get_async_session_context() as session:
+            key_db = (await session.execute(
                 select(UserApiKeyDB).where(UserApiKeyDB.id == key_id, UserApiKeyDB.user_id == user_id)
-            ).first()
+            )).scalars().one_or_none()
 
             if not key_db:
                 return {"valid": False, "error": "API Key not found"}
@@ -574,7 +574,8 @@ class UserApiKeyService:
         try:
             decrypted = crypto.decrypt(key_db.encrypted_key)
             masked_key = crypto.mask_key(decrypted)
-        except Exception:
+        except Exception as e:
+            logger.warning(f"Failed to decrypt API key {key_db.id}: {e}")
             masked_key = "***invalid***"
 
         # 脱敏 extra_config 中的敏感字段
@@ -615,7 +616,7 @@ class UserApiKeyService:
         field_lower = field_name.lower()
         return any(keyword in field_lower for keyword in sensitive_keywords)
 
-    def get_decrypted_key_by_id(self, key_id: str, user_id: str) -> Optional[Dict[str, Any]]:
+    async def get_decrypted_key_by_id(self, key_id: str, user_id: str) -> Optional[Dict[str, Any]]:
         """
         获取解密后的完整 API Key 信息（用于用户查看自己的 Key）
 
@@ -634,10 +635,10 @@ class UserApiKeyService:
                 "is_active": bool
             }
         """
-        with Session(engine) as session:
-            key_db = session.exec(
+        async with get_async_session_context() as session:
+            key_db = (await session.execute(
                 select(UserApiKeyDB).where(UserApiKeyDB.id == key_id, UserApiKeyDB.user_id == user_id)
-            ).first()
+            )).scalars().one_or_none()
 
             if not key_db:
                 return None
@@ -654,7 +655,8 @@ class UserApiKeyService:
                         if value and isinstance(value, str):
                             try:
                                 decrypted_extra_config[field_name] = crypto.decrypt(value)
-                            except Exception:
+                            except Exception as e:
+                                logger.warning(f"Failed to decrypt extra_config field '{field_name}' for key {key_db.id}: {e}")
                                 # 解密失败，使用原值
                                 decrypted_extra_config[field_name] = value
                         else:
@@ -672,7 +674,7 @@ class UserApiKeyService:
                 logger.error(f"Failed to decrypt API key {key_id}: {e}")
                 return None
 
-    def is_user_superuser(self, user_id: str) -> bool:
+    async def is_user_superuser(self, user_id: str) -> bool:
         """
         检查用户是否为超级用户（管理员）
 
@@ -684,8 +686,8 @@ class UserApiKeyService:
         """
         from src.models.entities import UserDB
 
-        with Session(engine) as session:
-            user = session.exec(select(UserDB).where(UserDB.id == user_id)).first()
+        async with get_async_session_context() as session:
+            user = (await session.execute(select(UserDB).where(UserDB.id == user_id))).scalars().one_or_none()
             if user:
                 return user.is_superuser
             return False

@@ -9,9 +9,9 @@ import time
 from datetime import datetime
 from typing import Optional
 
-from sqlmodel import Session, func, select
+from sqlmodel import func, select
 
-from src.config.database import engine
+from src.config.database_async import get_async_session_context
 from src.models.admin_schemas import (
     ActivityItem,
     DashboardActivityResponse,
@@ -35,11 +35,11 @@ class DashboardService:
 
     async def get_dashboard_stats(self) -> DashboardStatsResponse:
         """Get dashboard statistics"""
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             # Single query for all counts
             from sqlalchemy import case
 
-            stats = session.exec(
+            stats = (await session.execute(
                 select(
                     func.count(UserDB.id).label("total_users"),
                     func.count(ProjectDB.id).label("total_projects"),
@@ -52,7 +52,7 @@ class DashboardService:
                 .select_from(UserDB)
                 .outerjoin(ProjectDB)
                 .outerjoin(TaskDB)
-            ).one()
+            )).one()
 
             total_users, total_projects, total_tasks, active_tasks, pending_tasks, failed_tasks, completed_tasks = stats
 
@@ -98,9 +98,11 @@ class DashboardService:
         # In a production system, you might have a dedicated activity log table
         activities = []
 
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             # Recent users
-            recent_users = session.exec(select(UserDB).order_by(UserDB.created_at.desc()).limit(limit // 3)).all()
+            recent_users = list((await session.execute(
+                select(UserDB).order_by(UserDB.created_at.desc()).limit(limit // 3)
+            )).scalars().all())
 
             for user in recent_users:
                 activities.append(
@@ -118,9 +120,9 @@ class DashboardService:
                 )
 
             # Recent projects
-            recent_projects = session.exec(
+            recent_projects = list((await session.execute(
                 select(ProjectDB).order_by(ProjectDB.created_at.desc()).limit(limit // 3)
-            ).all()
+            )).scalars().all())
 
             for project in recent_projects:
                 activities.append(
@@ -138,7 +140,9 @@ class DashboardService:
                 )
 
             # Recent tasks
-            recent_tasks = session.exec(select(TaskDB).order_by(TaskDB.created_at.desc()).limit(limit // 3)).all()
+            recent_tasks = list((await session.execute(
+                select(TaskDB).order_by(TaskDB.created_at.desc()).limit(limit // 3)
+            )).scalars().all())
 
             for task in recent_tasks:
                 activities.append(

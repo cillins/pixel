@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/auth/dependencies.py
+# hypothesis_version: 6.151.5
+
+['*', '/api/v1/auth/login', 'Bearer', 'Inactive user', 'NODE_ENV', 'PYTEST_CURRENT_TEST', 'User is inactive', 'WWW-Authenticate', 'access', 'production', 'test', 'test-user', 'test_user']

@@ -151,8 +151,8 @@ async def generate_image(prompt: str, user_id: Optional[str] = None) -> ToolResp
         if "task_record" in locals():
             try:
                 await asyncio.to_thread(task_manager.update_task, task_record.id, status="failed", error=str(e))
-            except Exception:
-                pass
+            except Exception as update_err:
+                logger.error(f"Failed to update task {task_record.id} to failed status: {update_err}")
         return ToolResponse(content=[TextBlock(type="text", text=f"Error generating image: {str(e)}")])
 
 
@@ -267,6 +267,6 @@ async def generate_video(prompt: str, image_url: Optional[str] = None, user_id: 
         if "task_record" in locals():
             try:
                 await asyncio.to_thread(task_manager.update_task, task_record.id, status="failed", error=str(e))
-            except Exception:
-                pass
+            except Exception as update_err:
+                logger.error(f"Failed to update task {task_record.id} to failed status: {update_err}")
         return ToolResponse(content=[TextBlock(type="text", text=f"Error generating video: {str(e)}")])

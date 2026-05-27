@@ -1,6 +1,6 @@
 """简单任务记录服务
 
-这是一个轻量级的同步任务管理器，仅供 Agent 工具（agents/tools/*.py）用于记录任务状态。它不负责任务的实际执行。
+这是一个轻量级的异步任务管理器，仅供 Agent 工具（agents/tools/*.py）用于记录任务状态。它不负责任务的实际执行。
 
 对于主要的生成接口（generations.py），请使用 task_manager，
 它提供完整的异步任务执行和工作池调度功能。
@@ -10,14 +10,15 @@
 - API 端点：请从 task_manager.py 使用 task_manager
 """
 
+import asyncio
 import logging
-import threading
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from sqlmodel import Session, select
+from sqlmodel import select
 
-from src.config.database import engine, init_db
+from src.config.database import init_db
+from src.config.database_async import get_async_session_context
 from src.models.entities import TaskDB
 from src.models.schemas import Task
 
@@ -26,42 +27,42 @@ logger = logging.getLogger(__name__)
 
 class TaskManager:
     def __init__(self):
-        self._lock = threading.Lock()
+        self._lock = asyncio.Lock()
         init_db()
 
-    def create_task(self, type: str, model: str, params: Dict[str, Any], user_id: Optional[str] = None) -> Task:
+    async def create_task(self, type: str, model: str, params: Dict[str, Any], user_id: Optional[str] = None) -> Task:
         # 创建 TaskDB object
         # 注意: id, created_at, updated_at have defaults in TaskDB
         task_db = TaskDB(type=type, model=model, params=params, status="pending", user_id=user_id)
 
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             session.add(task_db)
-            session.commit()
-            session.refresh(task_db)
+            await session.commit()
+            await session.refresh(task_db)
 
             return self._db_to_task(task_db)
 
-    def get_task(self, task_id: str) -> Optional[Task]:
-        with Session(engine) as session:
-            task_db = session.get(TaskDB, task_id)
+    async def get_task(self, task_id: str) -> Optional[Task]:
+        async with get_async_session_context() as session:
+            task_db = await session.get(TaskDB, task_id)
             if not task_db:
                 return None
             return self._db_to_task(task_db)
 
-    def list_tasks(self, type: Optional[str] = None, limit: int = 50, offset: int = 0) -> List[Task]:
-        with Session(engine) as session:
+    async def list_tasks(self, type: Optional[str] = None, limit: int = 50, offset: int = 0) -> List[Task]:
+        async with get_async_session_context() as session:
             statement = select(TaskDB).order_by(TaskDB.created_at.desc())
             if type:
                 statement = statement.where(TaskDB.type == type)
             statement = statement.offset(offset).limit(limit)
 
-            results = session.exec(statement).all()
+            results = list((await session.execute(statement)).scalars().all())
             return [self._db_to_task(task) for task in results]
 
-    def update_task(self, task_id: str, **updates) -> Optional[Task]:
-        with self._lock:  # Keep lock for thread safety if needed
-            with Session(engine) as session:
-                task_db = session.get(TaskDB, task_id)
+    async def update_task(self, task_id: str, **updates) -> Optional[Task]:
+        async with self._lock:  # Keep lock for concurrency safety if needed
+            async with get_async_session_context() as session:
+                task_db = await session.get(TaskDB, task_id)
                 if not task_db:
                     return None
 
@@ -72,8 +73,8 @@ class TaskManager:
                         setattr(task_db, k, v)
 
                 session.add(task_db)
-                session.commit()
-                session.refresh(task_db)
+                await session.commit()
+                await session.refresh(task_db)
 
                 return self._db_to_task(task_db)
 

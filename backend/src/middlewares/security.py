@@ -8,8 +8,10 @@ Provides:
 - Input sanitization for all requests
 """
 
+import asyncio
 import json
 import logging
+import threading
 import time
 from collections import defaultdict
 from typing import Callable, Dict, Optional, Set
@@ -53,10 +55,16 @@ class SecurityMonitor:
         self.max_requests_per_minute = 6000  # Increased for dev/elasticity testing
         self.suspicious_request_threshold = 10000  # Increased for dev/elasticity testing
 
+        # Blocked IP TTL (seconds) - default 30 minutes
+        self.blocked_ip_ttl = 1800
+
         # In-memory tracking (fallback if Redis unavailable)
         self._failed_logins: Dict[str, list] = defaultdict(list)
-        self._blocked_ips: Set[str] = set()
+        self._blocked_ips: Dict[str, float] = {}
         self._request_counts: Dict[str, list] = defaultdict(list)
+
+        # Async lock for thread-safe access to in-memory structures
+        self._memory_lock = asyncio.Lock()
 
     async def connect(self):
         """Establish connection to Redis."""
@@ -119,28 +127,43 @@ class SecurityMonitor:
             except RedisError as e:
                 logger.error(f"Redis error recording failed login: {e}")
                 # Fall back to in-memory tracking
-                return self._record_failed_login_memory(identifier, ip_address, current_time)
+                return await self._record_failed_login_memory(identifier, ip_address, current_time)
         else:
             # Use in-memory tracking
-            return self._record_failed_login_memory(identifier, ip_address, current_time)
+            return await self._record_failed_login_memory(identifier, ip_address, current_time)
 
-    def _record_failed_login_memory(self, identifier: str, ip_address: str, current_time: float) -> bool:
-        """In-memory fallback for failed login tracking."""
-        key = f"{identifier}:{ip_address}"
+    async def _record_failed_login_memory(self, identifier: str, ip_address: str, current_time: float) -> bool:
+        """In-memory fallback for failed login tracking with memory bounds."""
+        async with self._memory_lock:
+            key = f"{identifier}:{ip_address}"
 
-        # Add timestamp
-        self._failed_logins[key].append(current_time)
+            # Add timestamp
+            self._failed_logins[key].append(current_time)
 
-        # Remove old entries
-        window_start = current_time - self.failed_login_window
-        self._failed_logins[key] = [t for t in self._failed_logins[key] if t > window_start]
+            # Remove old entries outside the window
+            window_start = current_time - self.failed_login_window
+            self._failed_logins[key] = [t for t in self._failed_logins[key] if t > window_start]
 
-        # Check threshold
-        if len(self._failed_logins[key]) >= self.max_failed_logins:
-            self._blocked_ips.add(ip_address)
-            return True
+            # Periodic cleanup: enforce max size of 5000 keys
+            if len(self._failed_logins) > 5000:
+                # Remove oldest 20% of entries by earliest timestamp
+                items = []
+                for k, timestamps in self._failed_logins.items():
+                    if timestamps:
+                        items.append((k, min(timestamps)))
+                    else:
+                        items.append((k, 0))
+                items.sort(key=lambda x: x[1])
+                keys_to_remove = int(len(items) * 0.2)
+                for k, _ in items[:keys_to_remove]:
+                    del self._failed_logins[k]
 
-        return False
+            # Check threshold
+            if len(self._failed_logins[key]) >= self.max_failed_logins:
+                self._blocked_ips[ip_address] = current_time
+                return True
+
+            return False
 
     async def _block_ip(self, ip_address: str, reason: str):
         """
@@ -157,9 +180,11 @@ class SecurityMonitor:
                 await self._redis.setex(key, self.block_duration, reason)
             except RedisError as e:
                 logger.error(f"Redis error blocking IP: {e}")
-                self._blocked_ips.add(ip_address)
+                async with self._memory_lock:
+                    self._blocked_ips[ip_address] = time.time()
         else:
-            self._blocked_ips.add(ip_address)
+            async with self._memory_lock:
+                self._blocked_ips[ip_address] = time.time()
 
     async def is_ip_blocked(self, ip_address: str) -> tuple[bool, Optional[str]]:
         """
@@ -181,10 +206,23 @@ class SecurityMonitor:
                 return False, None
             except RedisError as e:
                 logger.error(f"Redis error checking blocked IP: {e}")
-                # Fall back to in-memory
-                return ip_address in self._blocked_ips, "blocked" if ip_address in self._blocked_ips else None
+                # Fall back to in-memory with TTL check
+                return await self._check_ip_blocked_memory(ip_address)
         else:
-            return ip_address in self._blocked_ips, "blocked" if ip_address in self._blocked_ips else None
+            return await self._check_ip_blocked_memory(ip_address)
+
+    async def _check_ip_blocked_memory(self, ip_address: str) -> tuple[bool, Optional[str]]:
+        """Check if IP is blocked in memory with TTL expiry."""
+        async with self._memory_lock:
+            if ip_address in self._blocked_ips:
+                block_time = self._blocked_ips[ip_address]
+                # Check if TTL has expired
+                if time.time() - block_time > self.blocked_ip_ttl:
+                    # Auto-unblock expired IP
+                    del self._blocked_ips[ip_address]
+                    return False, None
+                return True, "blocked"
+            return False, None
 
     async def record_request(self, ip_address: str) -> bool:
         """记录 a request and check for suspicious patterns.
@@ -232,19 +270,34 @@ class SecurityMonitor:
                 logger.error(f"Redis error recording request: {e}")
                 return False
         else:
-            # In-memory tracking
-            self._request_counts[ip_address].append(current_time)
+            # In-memory tracking with bounds
+            async with self._memory_lock:
+                self._request_counts[ip_address].append(current_time)
 
-            # Remove old entries
-            window_start = current_time - 60
-            self._request_counts[ip_address] = [t for t in self._request_counts[ip_address] if t > window_start]
+                # Remove old entries older than 60 seconds
+                window_start = current_time - 60
+                self._request_counts[ip_address] = [t for t in self._request_counts[ip_address] if t > window_start]
 
-            # Check threshold
-            if len(self._request_counts[ip_address]) > self.suspicious_request_threshold:
-                self._blocked_ips.add(ip_address)
-                return True
+                # Periodic cleanup: enforce max size of 5000 keys
+                if len(self._request_counts) > 5000:
+                    # Remove oldest 20% of entries by earliest timestamp
+                    items = []
+                    for k, timestamps in self._request_counts.items():
+                        if timestamps:
+                            items.append((k, min(timestamps)))
+                        else:
+                            items.append((k, 0))
+                    items.sort(key=lambda x: x[1])
+                    keys_to_remove = int(len(items) * 0.2)
+                    for k, _ in items[:keys_to_remove]:
+                        del self._request_counts[k]
 
-            return False
+                # Check threshold
+                if len(self._request_counts[ip_address]) > self.suspicious_request_threshold:
+                    self._blocked_ips[ip_address] = current_time
+                    return True
+
+                return False
 
     async def unblock_ip(self, ip_address: str):
         """
@@ -262,12 +315,14 @@ class SecurityMonitor:
             except RedisError as e:
                 logger.error(f"Redis error unblocking IP: {e}")
 
-        # Also remove from in-memory set
-        self._blocked_ips.discard(ip_address)
+        # Also remove from in-memory dict
+        async with self._memory_lock:
+            self._blocked_ips.pop(ip_address, None)
 
 
 # 全局的 security monitor instance
 _security_monitor: Optional[SecurityMonitor] = None
+_sm_lock = threading.Lock()
 
 
 def get_security_monitor() -> SecurityMonitor:
@@ -278,9 +333,11 @@ def get_security_monitor() -> SecurityMonitor:
     """
     global _security_monitor
     if _security_monitor is None:
-        from src.config.settings import REDIS_URL
+        with _sm_lock:
+            if _security_monitor is None:
+                from src.config.settings import REDIS_URL
 
-        _security_monitor = SecurityMonitor(redis_url=REDIS_URL)
+                _security_monitor = SecurityMonitor(redis_url=REDIS_URL)
     return _security_monitor
 
 

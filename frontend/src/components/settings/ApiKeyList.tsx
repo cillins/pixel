@@ -156,14 +156,14 @@ export function ApiKeyList({ apiKeys, isLoading, onEdit, onRefresh, onCreate }: 
         <div className="flex items-center justify-between">
           {/* Tabs */}
           <div className="flex space-x-1 bg-muted/20 p-1 rounded-lg border border-border w-fit">
-            {[
+            {([
               { id: 'all', label: '全部' },
               { id: 'active', label: '已启用' },
               { id: 'inactive', label: '已禁用' },
-            ].map((tab) => (
+            ] as const).map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
+                onClick={() => setActiveTab(tab.id)}
                 className={cn(
                   "flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all",
                   activeTab === tab.id

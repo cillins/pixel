@@ -1,9 +1,8 @@
 import logging
 
 from fastapi import APIRouter, Query
-from sqlmodel import Session
 
-from src.config.database import engine
+from src.config.database_async import get_async_session_context
 from src.models.entities import CanvasDB
 from src.models.schemas import CanvasState, ResponseModel
 from src.utils.errors import BusinessException, ErrorCode
@@ -22,8 +21,8 @@ async def get_canvas_state(id: str = "default", projectId: str = Query(None)):
         BusinessException: Failed to fetch canvas
     """
     try:
-        with Session(engine) as session:
-            canvas_db = session.get(CanvasDB, id)
+        async with get_async_session_context() as session:
+            canvas_db = await session.get(CanvasDB, id)
 
             if not canvas_db:
                 # If not found, return empty default state
@@ -56,7 +55,7 @@ async def save_canvas_state(state: CanvasState):
         BusinessException: Failed to save canvas
     """
     try:
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             # Use merge to handle both insert and update gracefully
             canvas_db = CanvasDB(
                 id=state.id,
@@ -69,8 +68,8 @@ async def save_canvas_state(state: CanvasState):
                 updated_at=state.updated_at,
             )
 
-            session.merge(canvas_db)
-            session.commit()
+            await session.merge(canvas_db)
+            await session.commit()
 
             return ResponseModel(data={"id": state.id, "updated": True})
     except Exception as e:

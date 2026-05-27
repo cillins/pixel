@@ -301,15 +301,15 @@ export const LibraryPanel = ({
                         {/* Type Tabs: Only show if "all" tab is active (or if sourceContext is null) */}
                         {activeLibraryTab === 'all' && (
                             <div className="flex bg-black/20 p-1 rounded-lg">
-                                {[
+                                {([
                                     { id: 'character', label: '角色' },
                                     { id: 'scene', label: '场景' },
                                     { id: 'prop', label: '道具' },
                                     { id: 'other', label: '其他' },
-                                ].map(tab => (
+                                ] as const).map(tab => (
                                     <button
                                         key={tab.id}
-                                        onClick={() => setActiveLibraryType(tab.id as any)}
+                                        onClick={() => setActiveLibraryType(tab.id)}
                                         className={cn(
                                             "flex-1 py-1 text-[10px] font-bold rounded-md transition-all",
                                             activeLibraryType === tab.id 

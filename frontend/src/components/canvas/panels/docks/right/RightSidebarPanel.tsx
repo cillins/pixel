@@ -117,15 +117,15 @@ export const RightSidebarPanel = ({
 
               {!isStoryboard && !isGeneral && (
                   <div className="flex bg-black/20 p-1 rounded-lg">
-                      {[
+                      {([
                           { id: 'character', label: '角色' },
                           { id: 'scene', label: '场景' },
                           { id: 'prop', label: '道具' },
                           { id: 'other', label: '其他' },
-                      ].map(tab => (
+                      ] as const).map(tab => (
                           <button
                               key={tab.id}
-                              onClick={() => setActiveAssetTab(tab.id as any)}
+                              onClick={() => setActiveAssetTab(tab.id)}
                               className={cn(
                                   "flex-1 py-1 text-[10px] font-bold rounded-md transition-all",
                                   activeAssetTab === tab.id 
@@ -172,7 +172,7 @@ export const RightSidebarPanel = ({
                                                   item={item}
                                                   type="storyboard"
                                                   activeItemId={activeItemId}
-                                                  onNavigate={onNavigate as any}
+                                                  onNavigate={onNavigate}
                                                   onContextMenu={onContextMenu}
                                               />
                                           ))}
@@ -197,7 +197,7 @@ export const RightSidebarPanel = ({
                                           item={item}
                                           type="storyboard"
                                           activeItemId={activeItemId}
-                                          onNavigate={onNavigate as any}
+                                          onNavigate={onNavigate}
                                           onContextMenu={onContextMenu}
                                       />
                                   ))}
@@ -213,7 +213,7 @@ export const RightSidebarPanel = ({
                           item={item}
                           type={isStoryboard ? 'storyboard' : isGeneral ? 'general' : 'asset'}
                           activeItemId={activeItemId}
-                          onNavigate={onNavigate as any}
+                          onNavigate={onNavigate}
                           onContextMenu={onContextMenu}
                         />
                       ))}

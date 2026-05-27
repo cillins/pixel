@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from src.auth.dependencies import get_current_user, require_admin
 from src.auth.models import UserAuth
+from src.config.database_async import get_async_session_context
 from src.models.schemas import ResponseModel
 from src.services.user_api_key_service import user_api_key_service
 from src.utils.errors import AppException, ErrorCode
@@ -107,7 +108,7 @@ async def list_api_keys(current_user: UserAuth = Depends(get_current_user), incl
     Args:
         include_inactive: 是否包含已禁用的 Key
     """
-    keys = user_api_key_service.get_user_api_keys(user_id=current_user.id, include_inactive=include_inactive)
+    keys = await user_api_key_service.get_user_api_keys(user_id=current_user.id, include_inactive=include_inactive)
     return ResponseModel(data=keys)
 
 
@@ -117,14 +118,14 @@ async def create_api_key(request: ApiKeyCreateRequest, current_user: UserAuth = 
     创建新的 API Key
     """
     try:
-        key_db = user_api_key_service.create_api_key(
+        key_db = await user_api_key_service.create_api_key(
             user_id=current_user.id,
             provider=request.provider,
             api_key=request.api_key,
             name=request.name,
             extra_config=request.extra_config,
         )
-        key = user_api_key_service.get_api_key_by_id(key_db.id, current_user.id)
+        key = await user_api_key_service.get_api_key_by_id(key_db.id, current_user.id)
         return ResponseModel(data=key)
     except ValueError as e:
         raise AppException(message=str(e), code=ErrorCode.INVALID_PARAMETER, status_code=400)
@@ -135,7 +136,7 @@ async def get_api_key(key_id: str, current_user: UserAuth = Depends(get_current_
     """
     获取指定 API Key 的详细信息
     """
-    key = user_api_key_service.get_api_key_by_id(key_id, current_user.id)
+    key = await user_api_key_service.get_api_key_by_id(key_id, current_user.id)
     if not key:
         raise AppException(message="API Key not found", code=ErrorCode.NOT_FOUND, status_code=404)
     return ResponseModel(data=key)
@@ -146,7 +147,7 @@ async def update_api_key(key_id: str, request: ApiKeyUpdateRequest, current_user
     """
     更新 API Key
     """
-    key = user_api_key_service.update_api_key(
+    key = await user_api_key_service.update_api_key(
         key_id=key_id,
         user_id=current_user.id,
         name=request.name,
@@ -164,7 +165,7 @@ async def delete_api_key(key_id: str, current_user: UserAuth = Depends(get_curre
     """
     删除 API Key
     """
-    success = user_api_key_service.delete_api_key(key_id, current_user.id)
+    success = await user_api_key_service.delete_api_key(key_id, current_user.id)
     if not success:
         raise AppException(message="API Key not found", code=ErrorCode.NOT_FOUND, status_code=404)
     return ResponseModel(data={"deleted": True, "id": key_id})
@@ -199,12 +200,11 @@ async def admin_list_api_keys(
     支持分页、按用户 ID、提供商过滤。
     需要管理员权限。
     """
-    from sqlmodel import Session, func, select
+    from sqlmodel import func, select
 
-    from src.config.database import engine
     from src.models.entities import UserApiKeyDB, UserDB
 
-    with Session(engine) as session:
+    async with get_async_session_context() as session:
         query = select(UserApiKeyDB)
 
         # 应用过滤
@@ -214,18 +214,18 @@ async def admin_list_api_keys(
             query = query.where(UserApiKeyDB.provider == provider)
 
         # 获取总数
-        total = session.exec(select(func.count()).select_from(query.subquery())).one()
+        total = (await session.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
 
         # 分页
         offset = (page - 1) * page_size
         query = query.order_by(UserApiKeyDB.created_at.desc()).offset(offset).limit(page_size)
 
-        api_keys = session.exec(query).all()
+        api_keys = list((await session.execute(query)).scalars().all())
 
         # 构建响应项（关联用户信息）
         items = []
         for key in api_keys:
-            user = session.get(UserDB, key.user_id)
+            user = await session.get(UserDB, key.user_id)
             # 获取脱敏 key
             raw_key = key.encrypted_key[:8] + "***" if key.encrypted_key else ""
             items.append(
@@ -264,20 +264,17 @@ async def admin_revoke_api_key(
 
     需要管理员权限。
     """
-    from sqlmodel import Session
-
-    from src.config.database import engine
     from src.models.entities import UserApiKeyDB
 
-    with Session(engine) as session:
-        key = session.get(UserApiKeyDB, key_id)
+    async with get_async_session_context() as session:
+        key = await session.get(UserApiKeyDB, key_id)
         if not key:
             raise AppException(message="API Key not found", code=ErrorCode.NOT_FOUND, status_code=404)
 
         key.is_active = False
         key.updated_at = datetime.now().timestamp()
         session.add(key)
-        session.commit()
+        await session.commit()
 
         return ResponseModel(
             data={
@@ -298,20 +295,19 @@ async def admin_get_api_key_usage(
 
     需要管理员权限。
     """
-    from sqlmodel import Session, select
+    from sqlmodel import select
 
-    from src.config.database import engine
     from src.models.entities import TaskDB, UserApiKeyDB
 
-    with Session(engine) as session:
-        key = session.get(UserApiKeyDB, key_id)
+    async with get_async_session_context() as session:
+        key = await session.get(UserApiKeyDB, key_id)
         if not key:
             raise AppException(message="API Key not found", code=ErrorCode.NOT_FOUND, status_code=404)
 
         # 查询相关任务记录
-        tasks = session.exec(
+        tasks = list((await session.execute(
             select(TaskDB).where(TaskDB.user_id == key.user_id).order_by(TaskDB.created_at.desc()).limit(50)
-        ).all()
+        )).scalars().all())
 
         usage_records = [
             AdminApiKeyUsageRecord(

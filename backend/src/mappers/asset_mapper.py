@@ -39,7 +39,8 @@ class AssetMapper:
 
                 adapter = TypeAdapter(list[GenerationRecord])
                 generations = adapter.validate_python(db.generations)
-            except Exception:
+            except Exception as e:
+                logger.warning(f"Failed to parse generations for asset {db.id}: {e}")
                 generations = []
 
         # Base fields common to all asset types

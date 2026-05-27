@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/main.py
+# hypothesis_version: 6.151.5
+
+[0.1, 1.0, 1000, '*', '/api/v1', '/docs', '/files', '/openapi.json', '/redoc', '/uploads', '0.1.0', 'AI生成服务 - 图片、视频、音频生成', 'Application shutdown', 'Application startup', 'Canvas操作 - 节点和边的管理', 'DEBUG', 'INFO', 'MIT', 'Pixel API', 'Pixel Team', 'admin', 'admin-storage', 'audit-logs', 'auth', 'canvas', 'canvas-metadata', 'canvas_metadata', 'chat', 'config', 'defaultAudioModel', 'defaultImageModel', 'defaultLLMModel', 'defaultLyricsModel', 'defaultMusicModel', 'defaultVideoModel', 'description', 'development', 'email', 'endpoint', 'files', 'generations', 'health', 'local', 'name', 'pixel-api', 'production', 'projects', 'prompt-templates', 'r', 'services', 'skills', 'storage', 'support@pixel.ai', 'tasks', 'uploads', 'url', 'user-api-keys', 'user_config.json', 'utf-8', '任务管理 - 查询任务状态、取消任务', '健康检查和系统状态', '文件存储 - 上传和管理文件', '聊天服务 - AI对话和剧本分析', '配置管理 - 模型配置、用户设置', '项目管理 - 创建、查询、更新、删除项目']

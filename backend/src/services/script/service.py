@@ -33,12 +33,12 @@ class ScriptService:
             self._pipeline = ScriptAnalysisPipeline()
         return self._pipeline
 
-    def _get_user_api_key(self, user_id: str, provider: str) -> Optional[str]:
+    async def _get_user_api_key(self, user_id: str, provider: str) -> Optional[str]:
         """获取用户的 API Key（纯用户密钥模式）"""
         if not user_id:
             return None
         try:
-            return user_api_key_service.get_user_provider_key(user_id, provider)
+            return await user_api_key_service.get_user_provider_key(user_id, provider)
         except Exception as e:
             logger.warning(f"Failed to get user API key for provider {provider}: {e}")
             return None
@@ -81,7 +81,7 @@ class ScriptService:
         resolved_provider = provider or (self._resolve_provider_from_model(model_name) if model_name else None)
         api_key = None
         if user_id and resolved_provider:
-            api_key = self._get_user_api_key(user_id, resolved_provider)
+            api_key = await self._get_user_api_key(user_id, resolved_provider)
             if not api_key:
                 raise RuntimeError(
                     f"No API key configured for provider '{resolved_provider}'. "
@@ -220,7 +220,7 @@ class ScriptService:
         resolved_provider = provider or (self._resolve_provider_from_model(model_name) if model_name else None)
         api_key = None
         if user_id and resolved_provider:
-            api_key = self._get_user_api_key(user_id, resolved_provider)
+            api_key = await self._get_user_api_key(user_id, resolved_provider)
             if not api_key:
                 raise RuntimeError(
                     f"No API key configured for provider '{resolved_provider}'. "
@@ -375,7 +375,7 @@ class ScriptService:
         resolved_provider = self._resolve_provider_from_model(model_name) if model_name else None
         api_key = None
         if user_id and resolved_provider:
-            api_key = self._get_user_api_key(user_id, resolved_provider)
+            api_key = await self._get_user_api_key(user_id, resolved_provider)
             if not api_key:
                 raise RuntimeError(
                     f"No API key configured for provider '{resolved_provider}'. "
@@ -623,7 +623,7 @@ class ScriptService:
         resolved_provider = provider or (self._resolve_provider_from_model(model_name) if model_name else None)
         api_key = None
         if user_id and resolved_provider:
-            api_key = self._get_user_api_key(user_id, resolved_provider)
+            api_key = await self._get_user_api_key(user_id, resolved_provider)
             if not api_key:
                 raise RuntimeError(
                     f"No API key configured for provider '{resolved_provider}'. "
@@ -656,7 +656,7 @@ class ScriptService:
         resolved_provider = provider or (self._resolve_provider_from_model(model_name) if model_name else None)
         api_key = None
         if user_id and resolved_provider:
-            api_key = self._get_user_api_key(user_id, resolved_provider)
+            api_key = await self._get_user_api_key(user_id, resolved_provider)
             if not api_key:
                 raise RuntimeError(
                     f"No API key configured for provider '{resolved_provider}'. "
@@ -684,7 +684,7 @@ class ScriptService:
         resolved_provider = provider or (self._resolve_provider_from_model(model_name) if model_name else None)
         api_key = None
         if user_id and resolved_provider:
-            api_key = self._get_user_api_key(user_id, resolved_provider)
+            api_key = await self._get_user_api_key(user_id, resolved_provider)
             if not api_key:
                 raise RuntimeError(
                     f"No API key configured for provider '{resolved_provider}'. "
@@ -710,7 +710,7 @@ class ScriptService:
         resolved_provider = provider or (self._resolve_provider_from_model(model_name) if model_name else None)
         api_key = None
         if user_id and resolved_provider:
-            api_key = self._get_user_api_key(user_id, resolved_provider)
+            api_key = await self._get_user_api_key(user_id, resolved_provider)
             if not api_key:
                 raise RuntimeError(
                     f"No API key configured for provider '{resolved_provider}'. "
@@ -738,7 +738,7 @@ class ScriptService:
         resolved_provider = self._resolve_provider_from_model(model_name) if model_name else None
         api_key = None
         if user_id and resolved_provider:
-            api_key = self._get_user_api_key(user_id, resolved_provider)
+            api_key = await self._get_user_api_key(user_id, resolved_provider)
             if not api_key:
                 raise RuntimeError(
                     f"No API key configured for provider '{resolved_provider}'. "
@@ -767,7 +767,7 @@ class ScriptService:
         resolved_provider = provider or (self._resolve_provider_from_model(model_name) if model_name else None)
         api_key = None
         if user_id and resolved_provider:
-            api_key = self._get_user_api_key(user_id, resolved_provider)
+            api_key = await self._get_user_api_key(user_id, resolved_provider)
             if not api_key:
                 raise RuntimeError(
                     f"No API key configured for provider '{resolved_provider}'. "
@@ -797,7 +797,7 @@ class ScriptService:
         resolved_provider = self._resolve_provider_from_model(model_name) if model_name else None
         api_key = None
         if user_id and resolved_provider:
-            api_key = self._get_user_api_key(user_id, resolved_provider)
+            api_key = await self._get_user_api_key(user_id, resolved_provider)
             if not api_key:
                 raise RuntimeError(
                     f"No API key configured for provider '{resolved_provider}'. "
@@ -821,7 +821,7 @@ class ScriptService:
         resolved_provider = self._resolve_provider_from_model(model_name) if model_name else None
         api_key = None
         if user_id and resolved_provider:
-            api_key = self._get_user_api_key(user_id, resolved_provider)
+            api_key = await self._get_user_api_key(user_id, resolved_provider)
             if not api_key:
                 raise RuntimeError(
                     f"No API key configured for provider '{resolved_provider}'. "
@@ -853,7 +853,7 @@ class ScriptService:
             resolved_provider = self._resolve_provider_from_model(model_name) if model_name else None
             api_key = None
             if user_id and resolved_provider:
-                api_key = self._get_user_api_key(user_id, resolved_provider)
+                api_key = await self._get_user_api_key(user_id, resolved_provider)
                 if not api_key:
                     raise RuntimeError(
                         f"No API key configured for provider '{resolved_provider}'. "

@@ -69,8 +69,8 @@ def get_oss_key(path: str) -> str:
                     # If it's just a path, it's our bucket, extract key
                     key = parsed.path.lstrip("/")
         # Not our bucket, we might still want to strip params if it's just a path string
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(f"Failed to parse OSS URL '{path}': {e}")
     else:
         # Check if it looks like a relative path with query params
         if "?" in path:

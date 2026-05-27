@@ -48,7 +48,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({ selectedEpisodeId, onEpiso
           <div className="flex items-center gap-3">
              <Select 
                 value={episode.status} 
-                onValueChange={(v) => updateEpisode(episode.id, { status: v as any })}
+                onValueChange={(v) => updateEpisode(episode.id, { status: v as 'draft' | 'production' | 'completed' })}
              >
                 <SelectTrigger className={`h-7 w-[100px] text-xs border ${getStatusColor(episode.status)}`}>
                   <SelectValue />

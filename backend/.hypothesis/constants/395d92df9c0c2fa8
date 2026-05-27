@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/models/entities.py
+# hypothesis_version: 6.151.5
+
+['AssetDB', 'CanvasMetadataDB', 'EpisodeDB', 'ProjectDB', 'StoryboardDB', 'UserApiKeyDB', 'UserDB', 'Z', 'active', 'all, delete-orphan', 'api_keys', 'assets', 'canvas', 'canvas_metadata', 'canvases', 'cascade', 'deleted_at', 'draft', 'episode', 'episodes', 'episodes.id', 'historyIndex', 'image', 'order', 'owner', 'project', 'projects', 'projects.id', 'provider', 'status', 'storyboards', 'tasks', 'updated_at', 'user', 'user_api_keys', 'user_id', 'users', 'users.id', '使用次数', '关联实体 ID', '创建时间', '加密的API Key', '头像URL', '密码哈希', '所属项目 ID', '是否启用', '是否激活', '是否置顶', '是否超级用户', '显示顺序（仅通用画布使用）', '更新时间', '最后使用时间', '最后登录时间', '最后访问时间', '权限列表', '标签', '用户ID', '用户名', '画布名称', '画布唯一标识符', '画布描述', '自定义名称', '节点数量', '角色列表', '访问次数', '软删除时间', '邮箱', '项目所有者ID', '额外配置']

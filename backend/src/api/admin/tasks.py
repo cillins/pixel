@@ -208,17 +208,15 @@ async def batch_retry_tasks(
     try:
         from datetime import datetime
 
-        from sqlmodel import Session
-
-        from src.config.database import engine
+        from src.config.database_async import get_async_session_context
         from src.models.entities import TaskDB
 
         retried = []
         failed = []
 
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             for task_id in task_ids:
-                task = session.get(TaskDB, task_id)
+                task = await session.get(TaskDB, task_id)
                 if not task:
                     failed.append({"id": task_id, "reason": "Task not found"})
                     continue
@@ -234,7 +232,7 @@ async def batch_retry_tasks(
                 session.add(task)
                 retried.append(task_id)
 
-            session.commit()
+            await session.commit()
 
         return ResponseModel(
             data={
@@ -263,17 +261,15 @@ async def batch_cancel_tasks(
     try:
         from datetime import datetime
 
-        from sqlmodel import Session
-
-        from src.config.database import engine
+        from src.config.database_async import get_async_session_context
         from src.models.entities import TaskDB
 
         cancelled = []
         failed = []
 
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             for task_id in task_ids:
-                task = session.get(TaskDB, task_id)
+                task = await session.get(TaskDB, task_id)
                 if not task:
                     failed.append({"id": task_id, "reason": "Task not found"})
                     continue
@@ -287,7 +283,7 @@ async def batch_cancel_tasks(
                 session.add(task)
                 cancelled.append(task_id)
 
-            session.commit()
+            await session.commit()
 
         return ResponseModel(
             data={
@@ -314,17 +310,15 @@ async def batch_delete_tasks(
     Requires admin privileges.
     """
     try:
-        from sqlmodel import Session
-
-        from src.config.database import engine
+        from src.config.database_async import get_async_session_context
         from src.models.entities import TaskDB
 
         deleted = []
         failed = []
 
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             for task_id in task_ids:
-                task = session.get(TaskDB, task_id)
+                task = await session.get(TaskDB, task_id)
                 if not task:
                     failed.append({"id": task_id, "reason": "Task not found"})
                     continue
@@ -332,7 +326,7 @@ async def batch_delete_tasks(
                 session.delete(task)
                 deleted.append(task_id)
 
-            session.commit()
+            await session.commit()
 
         return ResponseModel(
             data={
@@ -362,25 +356,25 @@ async def cleanup_completed_tasks(
         import time
         from datetime import datetime
 
-        from sqlmodel import Session, select
+        from sqlmodel import select
 
-        from src.config.database import engine
+        from src.config.database_async import get_async_session_context
         from src.models.entities import TaskDB
 
         cutoff_timestamp = time.time() - (days * 24 * 60 * 60)
 
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             # Find completed tasks older than cutoff
-            old_tasks = session.exec(
+            old_tasks = list((await session.execute(
                 select(TaskDB).where(TaskDB.status == "success", TaskDB.completed_at < cutoff_timestamp)
-            ).all()
+            )).scalars().all())
 
             deleted_count = 0
             for task in old_tasks:
                 session.delete(task)
                 deleted_count += 1
 
-            session.commit()
+            await session.commit()
 
         return ResponseModel(
             data={

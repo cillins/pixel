@@ -66,8 +66,8 @@ export default function CreateAssetForm({
             newAsset = {
                 ...baseAsset,
                 age,
-                gender: gender as any,
-                role: role as any,
+                gender,
+                role,
                 appearance,
                 imageUrls: []
             } as Asset;

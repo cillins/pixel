@@ -16,6 +16,16 @@ import { GenerationsService } from '@/lib/api';
 import { logger } from '@/lib/utils/logger';
 import { AppNodeType, NodeType } from '../types/node';
 
+interface BatchJobResponse {
+    code?: string;
+    message?: string;
+    data?: {
+        id: string;
+        status: string;
+        total: number;
+    };
+}
+
 interface BatchGenerationToolbarProps {
   onClose: () => void;
 }
@@ -74,7 +84,11 @@ export function BatchGenerationToolbar({ onClose }: BatchGenerationToolbarProps)
       });
       
       const response = await GenerationsService.generateBatch({ items });
-      const job = (response as any).data;
+      const job = (response as BatchJobResponse).data;
+
+      if (!job) {
+        throw new Error('No job data returned');
+      }
 
       setResult({
         success: job.status !== 'failed',

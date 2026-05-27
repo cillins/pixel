@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/canvas.py
+# hypothesis_version: 6.151.5
+
+['/canvas', 'canvas', 'canvas_id', 'default', 'id', 'reason', 'updated']

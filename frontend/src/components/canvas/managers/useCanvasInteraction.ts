@@ -166,7 +166,7 @@ export const useCanvasInteraction = ({
             if (selectedNodes.length === 1) {
                 const selectedNode = selectedNodes[0];
                 if (selectedNode.type === 'appNode') {
-                     const assetInfo = selectedNode.data.assetInfo as any;
+                     const assetInfo = selectedNode.data.assetInfo as { id?: string; type?: string } | undefined;
                      if (assetInfo && assetInfo.id) {
                          if (assetInfo.type === 'storyboard') {
                              generationContext = { assetId: null, storyboardId: assetInfo.id };
@@ -209,7 +209,7 @@ export const useCanvasInteraction = ({
             if (selectedNodes.length === 1) {
                 const selectedNode = selectedNodes[0];
                 if (selectedNode.type === 'appNode') {
-                     const assetInfo = selectedNode.data.assetInfo as any;
+                     const assetInfo = selectedNode.data.assetInfo as { id?: string; type?: string } | undefined;
                      if (assetInfo && assetInfo.id) {
                          if (assetInfo.type === 'storyboard') {
                              generationContext = { assetId: null, storyboardId: assetInfo.id };

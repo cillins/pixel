@@ -2,6 +2,12 @@
 import { DefaultService } from '@/lib/api';
 import { logger } from '@/lib/utils/logger';
 
+interface SignUrlResponse {
+    code?: string;
+    message?: string;
+    data?: { url?: string };
+}
+
 export const urlToBase64 = async (url: string): Promise<string> => {
     const fetchAndConvert = async (fetchUrl: string): Promise<string | null> => {
         try {
@@ -26,7 +32,7 @@ export const urlToBase64 = async (url: string): Promise<string> => {
     // If direct fetch fails, try signing the URL
     try {
         const response = await DefaultService.signUrlEndpoint({ url });
-        const signedUrl = (response as any).data?.url;
+        const signedUrl = (response as SignUrlResponse).data?.url;
         if (signedUrl && signedUrl !== url) {
              result = await fetchAndConvert(signedUrl);
              if (result) return result;

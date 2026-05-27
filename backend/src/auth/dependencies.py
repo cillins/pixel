@@ -21,14 +21,12 @@ def _is_test_env() -> bool:
     # Never allow test bypass in production
     if os.getenv("NODE_ENV") == "production":
         return False
-    return (
-        os.getenv("PYTEST_CURRENT_TEST") is not None
-        or os.getenv("PIXEL_TEST_MODE") == "1"
-        or os.getenv("NODE_ENV") == "test"
-    )
+    # Only allow test bypass when running under pytest (PYTEST_CURRENT_TEST is auto-set)
+    return os.getenv("PYTEST_CURRENT_TEST") is not None
 
 
 def _build_test_user() -> UserAuth:
+    logger.info("Test mode auth bypass activated")
     return UserAuth(
         id="test-user",
         username="test_user",
@@ -93,7 +91,7 @@ async def get_current_user(token: Annotated[Optional[str], Depends(oauth2_scheme
     if payload.sid:
         from src.services.session_service import session_service
 
-        if not session_service.is_session_active(payload.sid):
+        if not await session_service.is_session_active(payload.sid):
             raise credentials_exception
 
     # 从缓存或数据库获取用户信息

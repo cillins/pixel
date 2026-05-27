@@ -238,9 +238,9 @@ async def verify_token(token: str, token_type: str = "access", check_blacklist: 
         # 检查是否在黑名单中
         if check_blacklist:
             try:
-                from src.services.token_blacklist_service import token_blacklist_service
+                from src.services.token_blacklist_service import get_token_blacklist_service
 
-                is_revoked = await token_blacklist_service.is_token_revoked(token)
+                is_revoked = await get_token_blacklist_service().is_token_revoked(token)
                 if is_revoked:
                     logger.warning(f"Token has been revoked: {payload.get('jti')}")
                     return None

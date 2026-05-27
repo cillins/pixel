@@ -168,14 +168,14 @@ export const Sidebar = ({
                     </div>
                 </div>
 
-                {[
+                {([
                     { id: 'library', icon: Box, tooltip: '素材库' },
                     { id: 'storyboard', icon: Clapperboard, tooltip: '分镜库' },
                     { id: 'history', icon: History, tooltip: '历史记录' },
-                ].map(item => (
+                ] as const).map(item => (
                     <div key={item.id} className="relative group flex items-center justify-center">
                         <button 
-                            onClick={() => togglePanel(item.id as any)}
+                            onClick={() => togglePanel(item.id)}
                             className={cn(
                                 "relative group w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95",
                                 activePanel === item.id ? 'bg-white text-black shadow-lg' : 'hover:bg-white/10 text-muted-foreground hover:text-black'

@@ -41,7 +41,7 @@ export const createGroupsActions = (set: any, get: any) => ({
             selectedNodes.forEach((node: AppNodeType) => {
                 const nodeInState = state.nodes.find(n => n.id === node.id);
                 if (nodeInState) {
-                    (nodeInState as any).parentId = newGroup.id;
+                    nodeInState.parentId = newGroup.id;
                 }
             });
             state.selectedGroupId = newGroup.id;
@@ -67,7 +67,7 @@ export const createGroupsActions = (set: any, get: any) => ({
             nodesToAdd.forEach((node: AppNodeType) => {
                 const nodeInState = state.nodes.find(n => n.id === node.id);
                 if (nodeInState) {
-                    (nodeInState as any).parentId = groupId;
+                    nodeInState.parentId = groupId;
                 }
             });
 
@@ -101,8 +101,8 @@ export const createGroupsActions = (set: any, get: any) => ({
         set((state: CanvasState) => {
             nodeIds.forEach(nodeId => {
                 const node = state.nodes.find(n => n.id === nodeId);
-                if (node && (node as any).parentId === groupId) {
-                    (node as any).parentId = undefined;
+                if (node && node.parentId === groupId) {
+                    node.parentId = undefined;
                 }
             });
 
@@ -137,8 +137,8 @@ export const createGroupsActions = (set: any, get: any) => ({
     deleteGroup: (groupId: string) => {
         set((state: CanvasState) => {
             state.nodes.forEach(node => {
-                if ((node as any).parentId === groupId) {
-                    (node as any).parentId = undefined;
+                if (node.parentId === groupId) {
+                    node.parentId = undefined;
                 }
             });
 

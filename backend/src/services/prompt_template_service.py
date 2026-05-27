@@ -6,9 +6,9 @@ import logging
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from sqlmodel import Session, and_, func, or_, select
+from sqlmodel import and_, func, or_, select
 
-from src.config.database import engine
+from src.config.database_async import get_async_session_context
 from src.models.prompt_template import (
     PromptTemplate,
     PromptTemplateCreate,
@@ -111,11 +111,11 @@ class PromptTemplateService:
     ]
 
     @staticmethod
-    def init_default_templates():
+    async def init_default_templates():
         """初始化系统默认模板"""
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             # 检查是否已初始化
-            existing_count = session.exec(select(func.count()).where(PromptTemplate.user_id == None)).one()
+            existing_count = (await session.execute(select(func.count()).where(PromptTemplate.user_id == None))).scalar_one()
 
             if existing_count > 0:
                 logger.info(f"Default templates already initialized ({existing_count} found)")
@@ -130,32 +130,32 @@ class PromptTemplateService:
                 )
                 session.add(template)
 
-            session.commit()
+            await session.commit()
             logger.info(f"Initialized {len(PromptTemplateService.DEFAULT_TEMPLATES)} default templates")
 
     @staticmethod
-    def create_template(user_id: str, data: PromptTemplateCreate) -> PromptTemplateResponse:
+    async def create_template(user_id: str, data: PromptTemplateCreate) -> PromptTemplateResponse:
         """创建新模板"""
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             template = PromptTemplate(**data.model_dump(), user_id=user_id)
             session.add(template)
-            session.commit()
-            session.refresh(template)
+            await session.commit()
+            await session.refresh(template)
 
-            return PromptTemplateService._to_response(template, user_id)
+            return await PromptTemplateService._to_response(template, user_id)
 
     @staticmethod
-    def get_template(template_id: str, user_id: Optional[str] = None) -> Optional[PromptTemplateResponse]:
+    async def get_template(template_id: str, user_id: Optional[str] = None) -> Optional[PromptTemplateResponse]:
         """获取单个模板"""
-        with Session(engine) as session:
-            template = session.get(PromptTemplate, template_id)
+        async with get_async_session_context() as session:
+            template = await session.get(PromptTemplate, template_id)
             if not template:
                 return None
 
-            return PromptTemplateService._to_response(template, user_id)
+            return await PromptTemplateService._to_response(template, user_id)
 
     @staticmethod
-    def list_templates(
+    async def list_templates(
         user_id: str,
         category: Optional[str] = None,
         target_type: Optional[str] = None,
@@ -165,7 +165,7 @@ class PromptTemplateService:
         page_size: int = 20,
     ) -> Dict[str, Any]:
         """获取模板列表"""
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             # 构建查询条件
             conditions = []
 
@@ -190,9 +190,9 @@ class PromptTemplateService:
 
             # 如果是仅收藏
             if favorites_only:
-                favorite_ids = session.exec(
+                favorite_ids = list((await session.execute(
                     select(PromptTemplateFavorite.template_id).where(PromptTemplateFavorite.user_id == user_id)
-                ).all()
+                )).scalars().all())
                 conditions.append(PromptTemplate.id.in_(favorite_ids))
 
             # 构建查询
@@ -204,33 +204,33 @@ class PromptTemplateService:
             count_query = select(func.count()).select_from(PromptTemplate)
             if conditions:
                 count_query = count_query.where(and_(*conditions))
-            total = session.exec(count_query).one()
+            total = (await session.execute(count_query)).scalar_one()
 
             # 分页和排序
             query = query.order_by(PromptTemplate.usage_count.desc())
             query = query.offset((page - 1) * page_size).limit(page_size)
 
-            templates = session.exec(query).all()
+            templates = list((await session.execute(query)).scalars().all())
 
             # 获取用户收藏列表
             favorite_ids = set(
-                session.exec(
+                (await session.execute(
                     select(PromptTemplateFavorite.template_id).where(PromptTemplateFavorite.user_id == user_id)
-                ).all()
+                )).scalars().all()
             )
 
             return {
-                "items": [PromptTemplateService._to_response(t, user_id, favorite_ids) for t in templates],
+                "items": [await PromptTemplateService._to_response(t, user_id, favorite_ids) for t in templates],
                 "total": total,
                 "page": page,
                 "page_size": page_size,
             }
 
     @staticmethod
-    def update_template(template_id: str, user_id: str, data: PromptTemplateUpdate) -> Optional[PromptTemplateResponse]:
+    async def update_template(template_id: str, user_id: str, data: PromptTemplateUpdate) -> Optional[PromptTemplateResponse]:
         """更新模板"""
-        with Session(engine) as session:
-            template = session.get(PromptTemplate, template_id)
+        async with get_async_session_context() as session:
+            template = await session.get(PromptTemplate, template_id)
             if not template:
                 return None
 
@@ -244,16 +244,16 @@ class PromptTemplateService:
 
             template.updated_at = datetime.utcnow()
             session.add(template)
-            session.commit()
-            session.refresh(template)
+            await session.commit()
+            await session.refresh(template)
 
-            return PromptTemplateService._to_response(template, user_id)
+            return await PromptTemplateService._to_response(template, user_id)
 
     @staticmethod
-    def delete_template(template_id: str, user_id: str) -> bool:
+    async def delete_template(template_id: str, user_id: str) -> bool:
         """删除模板"""
-        with Session(engine) as session:
-            template = session.get(PromptTemplate, template_id)
+        async with get_async_session_context() as session:
+            template = await session.get(PromptTemplate, template_id)
             if not template:
                 return False
 
@@ -261,80 +261,80 @@ class PromptTemplateService:
             if template.user_id != user_id:
                 raise PermissionError("Cannot delete template created by other users")
 
-            session.delete(template)
-            session.commit()
+            await session.delete(template)
+            await session.commit()
             return True
 
     @staticmethod
-    def toggle_favorite(template_id: str, user_id: str) -> bool:
+    async def toggle_favorite(template_id: str, user_id: str) -> bool:
         """切换收藏状态"""
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             # 检查是否已收藏
-            existing = session.exec(
+            existing = (await session.execute(
                 select(PromptTemplateFavorite).where(
                     and_(PromptTemplateFavorite.user_id == user_id, PromptTemplateFavorite.template_id == template_id)
                 )
-            ).first()
+            )).scalars().one_or_none()
 
             if existing:
                 # 取消收藏
-                session.delete(existing)
-                session.commit()
+                await session.delete(existing)
+                await session.commit()
                 return False
             else:
                 # 添加收藏
                 favorite = PromptTemplateFavorite(user_id=user_id, template_id=template_id)
                 session.add(favorite)
-                session.commit()
+                await session.commit()
                 return True
 
     @staticmethod
-    def increment_usage(template_id: str):
+    async def increment_usage(template_id: str):
         """增加模板使用次数"""
-        with Session(engine) as session:
-            template = session.get(PromptTemplate, template_id)
+        async with get_async_session_context() as session:
+            template = await session.get(PromptTemplate, template_id)
             if template:
                 template.usage_count += 1
                 session.add(template)
-                session.commit()
+                await session.commit()
 
     @staticmethod
-    def get_categories() -> List[Dict[str, Any]]:
+    async def get_categories() -> List[Dict[str, Any]]:
         """获取分类列表及其模板数量"""
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             result = []
             for value, label in PromptTemplateService.DEFAULT_CATEGORIES:
-                count = session.exec(select(func.count()).where(PromptTemplate.category == value)).one()
+                count = (await session.execute(select(func.count()).where(PromptTemplate.category == value))).scalar_one()
                 result.append({"value": value, "label": label, "count": count})
             return result
 
     @staticmethod
-    def apply_template(template_id: str, user_prompt: str) -> Optional[str]:
+    async def apply_template(template_id: str, user_prompt: str) -> Optional[str]:
         """应用模板到提示词"""
-        with Session(engine) as session:
-            template = session.get(PromptTemplate, template_id)
+        async with get_async_session_context() as session:
+            template = await session.get(PromptTemplate, template_id)
             if not template:
                 return None
 
             # 增加使用次数
             template.usage_count += 1
             session.add(template)
-            session.commit()
+            await session.commit()
 
             # 替换模板中的占位符
             return template.content.replace("{prompt}", user_prompt)
 
     @staticmethod
-    def _to_response(
+    async def _to_response(
         template: PromptTemplate, user_id: Optional[str] = None, favorite_ids: Optional[set] = None
     ) -> PromptTemplateResponse:
         """转换为响应模型"""
         if favorite_ids is None and user_id:
-            with Session(engine) as session:
+            async with get_async_session_context() as session:
                 favorite_ids = set(
-                    session.exec(
+                    (await session.execute(
                         select(PromptTemplateFavorite.template_id).where(PromptTemplateFavorite.user_id == user_id)
-                    ).all()
+                    )).scalars().all()
                 )
 
         is_favorite = template.id in (favorite_ids or set())

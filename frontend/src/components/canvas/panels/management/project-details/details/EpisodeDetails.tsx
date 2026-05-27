@@ -2,7 +2,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { useShallow } from 'zustand/react/shallow';
 import { Layers, Trash2, Loader2, Users, Clapperboard, Box, Image as ImageIcon, Sparkles, X } from 'lucide-react';
-import { Episode, EpisodeId } from '@/types';
+import { Episode, EpisodeId, ProjectData } from '@/types';
 import { InputControl, SelectControl } from '../../../shared/FormControls';
 import { DefaultService } from '@lib/api';
 import { logger } from '@/lib/utils/logger';
@@ -19,6 +19,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+
+interface EpisodeAnalyzeResponse {
+    code?: string;
+    message?: string;
+    data?: { data?: ProjectData };
+}
 
 interface EpisodeDetailsProps {
     episode: Episode;
@@ -75,7 +81,7 @@ export const EpisodeDetails: React.FC<EpisodeDetailsProps> = ({
         try {
             const response = await DefaultService.analyzeEpisode(projectId, episode.id);
             // BaseResponse structure: { code, message, data: { ... } }
-            const updatedProject = (response as any).data?.data;
+            const updatedProject = (response as EpisodeAnalyzeResponse).data?.data;
             if (updatedProject) {
                 setProject(updatedProject);
             }
@@ -172,7 +178,7 @@ export const EpisodeDetails: React.FC<EpisodeDetailsProps> = ({
                                     { label: '已完成', value: 'completed' }
                                 ]} 
                                 value={episode.status} 
-                                onChange={(v) => onUpdateEpisode(episode.id, { status: v as any })}
+                                onChange={(v) => onUpdateEpisode(episode.id, { status: v as 'draft' | 'production' | 'completed' })}
                             />
                         </div>
 

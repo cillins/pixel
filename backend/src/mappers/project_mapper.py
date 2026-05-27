@@ -1,8 +1,11 @@
 """Mapper for converting between ProjectDB entity and Project schemas"""
 
+import logging
 import uuid
 from datetime import datetime
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 from src.models.entities import ProjectDB
 from src.models.schemas import (
@@ -32,7 +35,8 @@ class ProjectMapper:
         if db.progress:
             try:
                 progress = InitializationProgress(**db.progress)
-            except Exception:
+            except Exception as e:
+                logger.warning(f"Failed to parse progress for project {db.id}: {e}")
                 progress = None
 
         # Parse error from database

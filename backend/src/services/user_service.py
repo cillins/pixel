@@ -11,10 +11,10 @@ from datetime import datetime
 from typing import Optional
 
 from passlib.context import CryptContext
-from sqlmodel import Session, select
+from sqlmodel import select
 
 from src.auth.models import UserAuth
-from src.config.database import engine
+from src.config.database_async import get_async_session_context
 from src.config.settings import REDIS_ENABLED
 from src.models.entities import UserDB
 from src.services.session_service import session_service
@@ -87,8 +87,9 @@ class UserService:
             return user
 
         # 2. 从数据库获取
-        with Session(engine) as session:
-            user_db = session.exec(select(UserDB).where(UserDB.id == user_id)).first()
+        async with get_async_session_context() as session:
+            result = await session.execute(select(UserDB).where(UserDB.id == user_id))
+            user_db = result.scalars().one_or_none()
             if user_db:
                 user = self._user_db_to_auth(user_db)
                 # 写入缓存
@@ -99,29 +100,32 @@ class UserService:
 
     async def get_user_by_username(self, username: str) -> Optional[UserAuth]:
         """根据用户名获取用户"""
-        with Session(engine) as session:
-            user_db = session.exec(select(UserDB).where(UserDB.username == username)).first()
+        async with get_async_session_context() as session:
+            result = await session.execute(select(UserDB).where(UserDB.username == username))
+            user_db = result.scalars().one_or_none()
             if user_db:
                 return self._user_db_to_auth(user_db)
         return None
 
     async def get_user_by_email(self, email: str) -> Optional[UserAuth]:
         """根据邮箱获取用户"""
-        with Session(engine) as session:
-            user_db = session.exec(select(UserDB).where(UserDB.email == email)).first()
+        async with get_async_session_context() as session:
+            result = await session.execute(select(UserDB).where(UserDB.email == email))
+            user_db = result.scalars().one_or_none()
             if user_db:
                 return self._user_db_to_auth(user_db)
         return None
 
     async def update_last_login(self, user_id: str) -> None:
         """更新用户最后登录时间"""
-        with Session(engine) as session:
-            user_db = session.exec(select(UserDB).where(UserDB.id == user_id)).first()
+        async with get_async_session_context() as session:
+            result = await session.execute(select(UserDB).where(UserDB.id == user_id))
+            user_db = result.scalars().one_or_none()
             if user_db:
                 user_db.last_login = datetime.now().timestamp()
                 user_db.updated_at = user_db.last_login
                 session.add(user_db)
-                session.commit()
+                await session.commit()
                 await self.invalidate_user_cache(user_id)
 
     async def authenticate_user(self, username: str, password: str) -> Optional[UserAuth]:
@@ -135,10 +139,11 @@ class UserService:
         Returns:
             认证成功返回 UserAuth，失败返回 None
         """
-        with Session(engine) as session:
-            user_db = session.exec(
+        async with get_async_session_context() as session:
+            result = await session.execute(
                 select(UserDB).where((UserDB.username == username) | (UserDB.email == username))
-            ).first()
+            )
+            user_db = result.scalars().one_or_none()
 
             if not user_db:
                 return None
@@ -149,7 +154,7 @@ class UserService:
             # 更新最后登录时间
             user_db.last_login = datetime.now().timestamp()
             session.add(user_db)
-            session.commit()
+            await session.commit()
 
             user = self._user_db_to_auth(user_db)
             await self._cache_user(user)
@@ -171,15 +176,17 @@ class UserService:
         Raises:
             ValueError: 用户名或邮箱已存在
         """
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             # 检查用户名是否已存在
-            existing = session.exec(select(UserDB).where(UserDB.username == username)).first()
+            result = await session.execute(select(UserDB).where(UserDB.username == username))
+            existing = result.scalars().one_or_none()
             if existing:
                 raise ValueError(f"Username '{username}' already exists")
 
             # 检查邮箱是否已存在
             if email:
-                existing = session.exec(select(UserDB).where(UserDB.email == email)).first()
+                result = await session.execute(select(UserDB).where(UserDB.email == email))
+                existing = result.scalars().one_or_none()
                 if existing:
                     raise ValueError(f"Email '{email}' already exists")
 
@@ -199,8 +206,8 @@ class UserService:
             )
 
             session.add(user_db)
-            session.commit()
-            session.refresh(user_db)
+            await session.commit()
+            await session.refresh(user_db)
 
             user = self._user_db_to_auth(user_db)
             await self._cache_user(user)
@@ -219,8 +226,9 @@ class UserService:
         Returns:
             更新后的用户，或 None（如果用户不存在）
         """
-        with Session(engine) as session:
-            user_db = session.exec(select(UserDB).where(UserDB.id == user_id)).first()
+        async with get_async_session_context() as session:
+            result = await session.execute(select(UserDB).where(UserDB.id == user_id))
+            user_db = result.scalars().one_or_none()
 
             if not user_db:
                 return None
@@ -241,8 +249,8 @@ class UserService:
 
             user_db.updated_at = datetime.now().timestamp()
             session.add(user_db)
-            session.commit()
-            session.refresh(user_db)
+            await session.commit()
+            await session.refresh(user_db)
 
             user = self._user_db_to_auth(user_db)
             await self._cache_user(user)
@@ -265,7 +273,7 @@ class UserService:
                 revoke_reason = "roles_changed"
 
             if should_revoke_sessions:
-                session_service.revoke_user_sessions(user_id, reason=revoke_reason)
+                await session_service.revoke_user_sessions(user_id, reason=revoke_reason)
 
             return user
 

@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/prompt_templates.py
+# hypothesis_version: 6.151.5
+
+[100, 403, 404, 500, '/prompt-templates', 'Template not found', 'enhanced', 'is_favorite', 'original', 'prompt-templates', '仅显示收藏', '分类过滤', '搜索关键词', '每页数量', '页码']

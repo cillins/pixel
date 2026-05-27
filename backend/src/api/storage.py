@@ -65,7 +65,8 @@ def _is_safe_url(url: str) -> bool:
             return True
         except (socket.gaierror, OSError):
             return False
-    except Exception:
+    except Exception as e:
+        logger.warning(f"URL safety check failed for '{url}': {e}")
         return False
 
 
@@ -132,7 +133,8 @@ async def download_file(
     # 如果是 OSS 原始地址，可以在这里重新签名（视业务需要）
     try:
         signed_url = storage_manager.sign_url(url) or url
-    except Exception:
+    except Exception as e:
+        logger.warning(f"Failed to sign URL '{url}', using original: {e}")
         # 签名失败时退回原始 URL
         signed_url = url
 

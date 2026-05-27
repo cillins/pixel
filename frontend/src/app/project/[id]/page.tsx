@@ -13,6 +13,13 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { Button } from "@/components/ui/button";
 import { CanvasErrorBoundary } from "@/components/common/ErrorBoundary";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { ProjectData } from "@/types";
+
+interface ProjectApiResponse {
+  code?: string;
+  message?: string;
+  data?: ProjectData;
+}
 
 function ProjectContent() {
   const params = useParams();
@@ -29,7 +36,8 @@ function ProjectContent() {
   );
 
   const { data, isLoading, error, refetch } = useProjectWorkspace(projectId);
-  const project = ((data as any)?.data?.data ?? (data as any)?.data) || null;
+  const projectResponse = data as ProjectApiResponse | undefined;
+  const project = projectResponse?.data ?? null;
 
   useEffect(() => {
     if (projectId) {

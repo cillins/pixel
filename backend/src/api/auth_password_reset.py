@@ -16,7 +16,7 @@ from pydantic import BaseModel, EmailStr, Field
 from src.config.settings import NODE_ENV, REDIS_ENABLED
 from src.models.schemas import ResponseModel
 from src.services.email_service import email_service
-from src.services.token_blacklist_service import token_blacklist_service
+from src.services.token_blacklist_service import get_token_blacklist_service
 from src.services.user_service import user_service
 from src.utils.errors import AppException, ErrorCode
 
@@ -84,8 +84,8 @@ async def _get_reset_token_user_id(token: str) -> Optional[str]:
             redis_client = await _get_redis_client()
             user_id = await redis_client.get(f"pwd_reset:{token}")
             return user_id
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(f"Redis get reset token failed, falling back to memory: {e}")
 
     token_data = _reset_tokens.get(token)
     if token_data:
@@ -103,8 +103,8 @@ async def _delete_reset_token(token: str) -> None:
             redis_client = await _get_redis_client()
             await redis_client.delete(f"pwd_reset:{token}")
             return
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(f"Redis delete reset token failed, falling back to memory: {e}")
 
     if token in _reset_tokens:
         del _reset_tokens[token]
@@ -213,7 +213,7 @@ async def reset_password(request: ResetPasswordRequest):
             raise AppException(message="User not found", code=ErrorCode.INVALID_PARAMETER, status_code=400)
 
         await _delete_reset_token(request.token)
-        await token_blacklist_service.revoke_all_user_tokens(user_id, reason="password_reset")
+        await get_token_blacklist_service().revoke_all_user_tokens(user_id, reason="password_reset")
         await user_service.invalidate_user_cache(user_id)
 
         logger.info(f"Password reset successful for user {updated_user.username}")

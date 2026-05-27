@@ -147,7 +147,7 @@ export default function AdminModelsPage() {
         description="管理 AI 模型和 Provider 配置"
       />
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'models' | 'providers')}>
         <TabsList>
           <TabsTrigger value="models">模型管理</TabsTrigger>
           <TabsTrigger value="providers">Provider 管理</TabsTrigger>

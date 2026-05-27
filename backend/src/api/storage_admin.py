@@ -9,11 +9,11 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
-from sqlmodel import Session, func, select
+from sqlmodel import func, select
 
 from src.auth.dependencies import require_admin
 from src.auth.models import UserAuth
-from src.config.database import engine
+from src.config.database_async import get_async_session_context
 from src.models.entities import ProjectDB, UserDB
 from src.models.schemas import ResponseModel
 from src.utils.errors import AppException, ErrorCode
@@ -81,7 +81,7 @@ async def get_storage_stats(
     """
     try:
         # 计算存储统计
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             # 这里需要根据实际存储实现调整
             # 暂时返回一个基础统计
             total_capacity = 100 * 1024 * 1024 * 1024  # 100GB
@@ -118,17 +118,17 @@ async def list_storage_files(
     需要管理员权限。
     """
     try:
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             # 查询项目关联的文件
             query = select(ProjectDB)
 
             if user_id:
                 query = query.where(ProjectDB.user_id == user_id)
 
-            total = session.exec(select(func.count()).select_from(query.subquery())).one()
+            total = (await session.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
 
             offset = (page - 1) * page_size
-            projects = session.exec(query.offset(offset).limit(page_size)).all()
+            projects = list((await session.execute(query.offset(offset).limit(page_size))).scalars().all())
 
             items = []
             for project in projects:
@@ -171,7 +171,7 @@ async def get_storage_user_ranking(
     需要管理员权限。
     """
     try:
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             # 查询用户项目数量作为排行依据
             query = """
                 SELECT user_id, COUNT(*) as project_count
@@ -182,11 +182,11 @@ async def get_storage_user_ranking(
             """
             # 简化的实现
             users_query = select(UserDB)
-            users = session.exec(users_query.limit(page_size).offset((page - 1) * page_size)).all()
+            users = list((await session.execute(users_query.limit(page_size).offset((page - 1) * page_size))).scalars().all())
 
             items = []
             for idx, user in enumerate(users):
-                project_count = session.exec(select(func.count()).where(ProjectDB.user_id == user.id)).one()
+                project_count = (await session.execute(select(func.count()).where(ProjectDB.user_id == user.id))).scalar_one()
 
                 items.append(
                     StorageUserRankingItem(
@@ -198,7 +198,7 @@ async def get_storage_user_ranking(
                     ).model_dump()
                 )
 
-            total = session.exec(select(func.count()).select_from(UserDB)).one()
+            total = (await session.execute(select(func.count()).select_from(UserDB))).scalar_one()
 
             paginator = Paginator(
                 items=items,

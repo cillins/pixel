@@ -247,7 +247,7 @@ export const ModelsTab: React.FC<ModelsTabProps> = ({
                 <div className="flex items-center justify-between">
                     {/* Tabs */}
                     <div className="flex space-x-1 bg-muted/20 p-1 rounded-lg border border-border w-fit">
-                        {[
+                        {([
                             { id: 'all', label: '全部' },
                             { id: 'llm', label: '文本' },
                             { id: 'image', label: '图像' },
@@ -255,10 +255,10 @@ export const ModelsTab: React.FC<ModelsTabProps> = ({
                             { id: 'audio', label: '音频' },
                             { id: 'lyrics', label: '歌词' },
                             { id: 'music', label: '歌曲' }
-                        ].map((tab) => (
+                        ] as const).map((tab) => (
                             <button
                                 key={tab.id}
-                                onClick={() => setActiveTab(tab.id as any)}
+                                onClick={() => setActiveTab(tab.id)}
                                 className={cn(
                                     "flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all",
                                     activeTab === tab.id

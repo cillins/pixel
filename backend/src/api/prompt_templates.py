@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 async def init_templates(current_user: UserAuth = Depends(get_current_user)):
     """初始化系统默认模板（仅管理员）"""
     # 这里可以添加管理员权限检查
-    PromptTemplateService.init_default_templates()
+    await PromptTemplateService.init_default_templates()
     return ResponseModel(message="Templates initialized successfully")
 
 
@@ -38,7 +38,7 @@ async def list_templates(
 ):
     """获取提示词模板列表"""
     try:
-        result = PromptTemplateService.list_templates(
+        result = await PromptTemplateService.list_templates(
             user_id=current_user.id,
             category=category,
             target_type=target_type,
@@ -56,7 +56,7 @@ async def list_templates(
 @router.get("/prompt-templates/categories", response_model=ResponseModel)
 async def get_categories(current_user: UserAuth = Depends(get_current_user)):
     """获取模板分类列表"""
-    categories = PromptTemplateService.get_categories()
+    categories = await PromptTemplateService.get_categories()
     return ResponseModel(data=categories)
 
 
@@ -64,7 +64,7 @@ async def get_categories(current_user: UserAuth = Depends(get_current_user)):
 async def create_template(data: PromptTemplateCreate, current_user: UserAuth = Depends(get_current_user)):
     """创建新模板"""
     try:
-        template = PromptTemplateService.create_template(user_id=current_user.id, data=data)
+        template = await PromptTemplateService.create_template(user_id=current_user.id, data=data)
         return ResponseModel(message="Template created successfully", data=template)
     except Exception as e:
         logger.error(f"Error creating template: {e}")
@@ -74,7 +74,7 @@ async def create_template(data: PromptTemplateCreate, current_user: UserAuth = D
 @router.get("/prompt-templates/{template_id}", response_model=ResponseModel)
 async def get_template(template_id: str, current_user: UserAuth = Depends(get_current_user)):
     """获取单个模板详情"""
-    template = PromptTemplateService.get_template(template_id=template_id, user_id=current_user.id)
+    template = await PromptTemplateService.get_template(template_id=template_id, user_id=current_user.id)
 
     if not template:
         raise AppException(message="Template not found", code=ErrorCode.NOT_FOUND, status_code=404)
@@ -88,7 +88,7 @@ async def update_template(
 ):
     """更新模板"""
     try:
-        template = PromptTemplateService.update_template(template_id=template_id, user_id=current_user.id, data=data)
+        template = await PromptTemplateService.update_template(template_id=template_id, user_id=current_user.id, data=data)
 
         if not template:
             raise AppException(message="Template not found", code=ErrorCode.NOT_FOUND, status_code=404)
@@ -105,7 +105,7 @@ async def update_template(
 async def delete_template(template_id: str, current_user: UserAuth = Depends(get_current_user)):
     """删除模板"""
     try:
-        success = PromptTemplateService.delete_template(template_id=template_id, user_id=current_user.id)
+        success = await PromptTemplateService.delete_template(template_id=template_id, user_id=current_user.id)
 
         if not success:
             raise AppException(message="Template not found", code=ErrorCode.NOT_FOUND, status_code=404)
@@ -122,7 +122,7 @@ async def delete_template(template_id: str, current_user: UserAuth = Depends(get
 async def toggle_favorite(template_id: str, current_user: UserAuth = Depends(get_current_user)):
     """切换模板收藏状态"""
     try:
-        is_favorite = PromptTemplateService.toggle_favorite(template_id=template_id, user_id=current_user.id)
+        is_favorite = await PromptTemplateService.toggle_favorite(template_id=template_id, user_id=current_user.id)
 
         return ResponseModel(message="Favorite toggled successfully", data={"is_favorite": is_favorite})
     except Exception as e:
@@ -133,7 +133,7 @@ async def toggle_favorite(template_id: str, current_user: UserAuth = Depends(get
 @router.post("/prompt-templates/{template_id}/apply", response_model=ResponseModel)
 async def apply_template(template_id: str, user_prompt: str, current_user: UserAuth = Depends(get_current_user)):
     """应用模板到提示词"""
-    result = PromptTemplateService.apply_template(template_id=template_id, user_prompt=user_prompt)
+    result = await PromptTemplateService.apply_template(template_id=template_id, user_prompt=user_prompt)
 
     if result is None:
         raise AppException(message="Template not found", code=ErrorCode.NOT_FOUND, status_code=404)

@@ -308,7 +308,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                     characterIds: storyboard.characterIds || [],
                     propIds: storyboard.propIds || [],
                   };
-                  addStoryboard(newStoryboard as any);
+                  addStoryboard(newStoryboard as Storyboard);
                   setIsCreatingStoryboard(false);
                 }}
                 availableScenes={assets.filter(a => a.type === 'scene').map(a => ({ label: a.name, value: a.id }))}

@@ -1,15 +1,12 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Film, Image as ImageIcon, MessageSquare, Mic2, Music2, Workflow } from 'lucide-react';
+import { Film, Image as ImageIcon, Mic2, Music2 } from 'lucide-react';
 import { cn } from '@/utils';
 import { useModelStore } from '@lib/store/modelStore';
-import { sendChatMessage } from './services/canvasService';
-import { Message } from './utils/chatUtils';
-import { useReactFlow, useNodes, useEdges } from '@xyflow/react';
-import { AppNodeData, NodeType, NodeStatus, AppNodeType } from './types/node';
+import { useNodes, useEdges } from '@xyflow/react';
+import { NodeType } from './types/node';
 import { retryWithBackoff, parseApiError, ErrorCode } from '@/lib/errors';
 import { processPromptWithAssets } from './utils';
 import { buildInputAssets } from './interaction-input-helpers';
@@ -36,35 +33,23 @@ import { DEFAULT_SETTINGS } from './controls/interaction-input/constants';
 import { InputThumbnails } from './nodes/components/InputThumbnails';
 import { TabButton } from './controls/interaction-input/TabButton';
 import { styles as uiStyles } from '@/styles/constants';
-import { useWorkflow } from '@lib/hooks/useWorkflow';
 import { useSelectedNode } from './hooks/useSelectedNode';
 import { useNodeData } from './hooks/useNodeData';
 import { useNodeExecution } from './hooks/useNodeExecution';
-import { useAgentCanvasActions } from './hooks/useAgentCanvasActions';
 import { useInteractionDefaults } from './hooks/useInteractionDefaults';
 import { useInteractionEditMode } from './hooks/useInteractionEditMode';
 import { DefaultService } from '@lib/api';
 import { logger } from '@/lib/utils/logger';
 
-const ChatDisplay = dynamic(
-  () => import('./controls/interaction-input/ChatDisplay').then(m => ({ default: m.ChatDisplay })),
-  { ssr: false }
-);
-
 const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
-  const { imageModels, videoModels, audioModels, lyricsModels, musicModels, llmModels } = useModelStore();
+  const { imageModels, videoModels, audioModels, lyricsModels, musicModels } = useModelStore();
   const { data: stylesData } = useStyles();
   const styleConfigs = (stylesData?.styles || []) as StyleConfig[];
-  const [activeTab, setActiveTab] = useState<GenerationType>('text');
+  const [activeTab, setActiveTab] = useState<GenerationType>('image');
   const [inputText, setInputText] = useState('');
   const [selectedAssets, setSelectedAssets] = useState<string[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
-  // Chat State
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [isChatLoading, setIsChatLoading] = useState(false);
-  const [showChat, setShowChat] = useState(false);
 
   // Expand/Collapse State
   const [isExpanded, setIsExpanded] = useState(false);
@@ -74,7 +59,7 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
   const [settings, setSettings] = useState<GenerationSettings>(DEFAULT_SETTINGS);
 
   // --- Edit Mode: Selected Node ---
-  const { selectedNode, selectedNodeData, selectedNodeId, isEditMode } = useSelectedNode();
+  const { selectedNodeData, selectedNodeId, isEditMode } = useSelectedNode();
   const { update: updateNodeData } = useNodeData(selectedNodeId || '__noop__');
   const { executeNode } = useNodeExecution();
 
@@ -101,11 +86,6 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
     setIsExpanded,
     defaultSettings: DEFAULT_SETTINGS,
   });
-
-  // When entering edit mode, close chat
-  useEffect(() => {
-    if (isEditMode && selectedNodeData) setShowChat(false);
-  }, [isEditMode, selectedNodeData]);
 
   const toggleMusicLyricsMode = useCallback(() => {
     const nextLyrics = !(settings.musicGenerateLyrics ?? false);
@@ -162,14 +142,13 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
     logger.debug('[InteractionInput] Computing availableModels for tab:', activeTab);
     if (isEditMode && isLyricsEditNode) return lyricsModels;
     if (isEditMode && isMusicEditNode) return musicModels;
-    if (activeTab === 'text') return llmModels;
     if (activeTab === 'image') return imageModels;
     if (activeTab === 'video') return videoModels;
     if (activeTab === 'audio') return audioModels;
     if (activeTab === 'music') {
       return (settings.musicGenerateMusic ?? true) ? musicModels : lyricsModels;
     }
-    return llmModels;
+    return imageModels;
   }, [
     activeTab,
     isEditMode,
@@ -181,7 +160,6 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
     audioModels,
     lyricsModels,
     musicModels,
-    llmModels
   ]);
   
   // Get current model config for capability-based controls
@@ -202,15 +180,6 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
     return isExpanded ? '输入你的创意' : '有什么可以帮您？';
   }, [activeTab, isExpanded, settings.musicGenerateLyrics, settings.musicGenerateMusic]);
 
-  // React Flow hooks for node and edge operations
-  const { getNodes } = useReactFlow();
-  
-  // Workflow orchestration hook | 工作流编排 hook
-  const workflow = useWorkflow({
-    getDefaultImageModel: () => Object.values(imageModels).find(m => m.is_default)?.id || Object.keys(imageModels)[0] || '',
-    getDefaultVideoModel: () => Object.values(videoModels).find(m => m.is_default)?.id || Object.keys(videoModels)[0] || '',
-  });
-
   // Get input assets for the selected node
   const edges = useEdges();
   const nodes = useNodes();
@@ -224,9 +193,6 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
         audioModels,
       });
   }, [isEditMode, selectedNodeId, edges, nodes, audioModels]);
-  
-  // Track processed message indices to avoid duplicate node creation
-  const processedIndices = useRef(new Set<number>());
   
   // Auto-collapse on outside click (not in edit mode - edit mode is controlled by node selection)
   useEffect(() => {
@@ -242,7 +208,6 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
         if (!isEditMode) {
           setIsExpanded(false);
         }
-        setShowChat(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside, true);
@@ -258,42 +223,6 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
       prev.includes(id) ? prev.filter(r => r !== id) : [...prev, id]
     );
   };
-
-  // Agent 画布操作（节点/边/工作流/actions 解析与应用）
-  const { processDeleteNodes, processUpdateNode, processWorkflow, processAgentCommands } =
-    useAgentCanvasActions();
-
-  // Process AI messages for node creation commands
-  useEffect(() => {
-    if (!isChatLoading && messages.length > 0) {
-        messages.forEach((msg, index) => {
-            if (msg.role === 'model' && !processedIndices.current.has(index)) {
-                processAgentCommands(msg.text);
-                processedIndices.current.add(index);
-            }
-        });
-    }
-  }, [isChatLoading, messages, processAgentCommands]);
-
-  // --- Get Selected Node Context ---
-  
-  const getSelectedContext = useCallback(() => {
-      const nodes = getNodes();
-      const selectedNodes = nodes.filter(node => node.selected);
-      
-      if (selectedNodes.length === 0) return "";
-      
-      const contextParts = selectedNodes.map(node => {
-          const data = node.data as AppNodeData;
-          let info = `- Node: ${data.title || node.type} (ID: ${node.id})`;
-          if (data.prompt) info += `\n  Prompt: ${data.prompt}`;
-          if (data.negativePrompt) info += `\n  Negative Prompt: ${data.negativePrompt}`;
-          // Add more specific fields if needed
-          return info;
-      });
-      
-      return "\n\n[Current Context: Selected Nodes]\n" + contextParts.join('\n') + "\n";
-  }, [getNodes]);
 
   const handleGenerate = async () => {
     if (!inputText.trim()) return;
@@ -318,82 +247,6 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
       return;
     }
     
-    if (activeTab === 'text') {
-        const userText = inputText;
-        setInputText('');
-        setShowChat(true);
-
-        // Inject context if available
-        const context = getSelectedContext();
-        const finalUserText = context ? `${userText}\n${context}` : userText;
-
-        // Display original user text in UI, but send enhanced text to backend
-        const newMessages: Message[] = [...messages, { 
-            role: 'user', 
-            text: userText,
-            fullText: context ? finalUserText : undefined
-        }];
-        setMessages(newMessages);
-        setIsChatLoading(true);
-
-        try {
-            // Build history payload
-            const historyPayload = messages.map(m => ({ 
-                role: m.role, 
-                parts: [{ text: m.fullText || m.text }] 
-            }));
-
-            // Add placeholder for assistant message
-            setMessages(prev => [...prev, { role: 'model', text: '' }]);
-
-            // Use the prepared text (with context if any) as the new message
-            const messagePayload = context ? finalUserText : userText;
-
-            // Wrap sendChatMessage with retry logic
-            await retryWithBackoff(
-                () => sendChatMessage(historyPayload, messagePayload, {
-                    onChunk: (chunk) => {
-                         setMessages(prev => {
-                             const newMsgs = [...prev];
-                             const lastIndex = newMsgs.length - 1;
-                             const lastMsg = newMsgs[lastIndex];
-                             
-                             if (lastMsg && lastMsg.role === 'model') {
-                                 newMsgs[lastIndex] = {
-                                     ...lastMsg,
-                                     text: lastMsg.text + chunk
-                                 };
-                                 return newMsgs;
-                             }
-                             return prev;
-                         });
-                    }
-                }),
-                {
-                    maxRetries: 2,
-                    initialDelay: 1000,
-                    retryableErrors: [ErrorCode.NETWORK_ERROR, ErrorCode.TIMEOUT_ERROR, ErrorCode.SERVICE_UNAVAILABLE]
-                }
-            );
-        } catch (e: unknown) {
-             logger.error("Chat failed", e);
-             const parsedError = parseApiError(e);
-             const errorMessage = parsedError.message || "连接错误，请稍后重试。";
-             
-             setError(errorMessage);
-             setMessages(prev => {
-                 const last = prev[prev.length - 1];
-                 if (last.role === 'model' && !last.text) {
-                     return [...prev.slice(0, -1), { role: 'model', text: `❌ ${errorMessage}` }];
-                 }
-                 return prev;
-            });
-        } finally {
-            setIsChatLoading(false);
-        }
-        return;
-    }
-
     setIsGenerating(true);
     const generatePrompt = inputText;
     setInputText('');
@@ -429,77 +282,10 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
     }
   };
 
-  const handleClearChat = () => {
-    setMessages([]);
-    // Optional: Keep current input text or clear it? 
-    // Usually restart means fresh start, but keeping input allows retrying.
-    // User said "清空上下文", so messages only is safe.
-    // Let's also close the chat bubbles if open, to simulate a full reset?
-    // "重新开始对话" implies the chat history is gone.
-  };
-
-  // Handle workflow generation (Cmd/Ctrl + Enter in text mode)
-  // Analyzes user input and automatically creates workflow nodes
-  const handleWorkflowGenerate = async () => {
-    if (!inputText.trim() || workflow.isAnalyzing || workflow.isExecuting) return;
-    
-    const userText = inputText;
-    setInputText('');
-    setError(null);
-    
-    // Show feedback in chat
-    setShowChat(true);
-    setMessages(prev => [...prev, { 
-      role: 'user', 
-      text: `[工作流] ${userText}` 
-    }]);
-    
-    try {
-      // Add status message
-      setMessages(prev => [...prev, { 
-        role: 'model', 
-        text: '正在分析工作流...' 
-      }]);
-      
-      // Run workflow orchestration
-      await workflow.runWorkflow(userText);
-      
-      // Update status message
-      setMessages(prev => {
-        const newMsgs = [...prev];
-        const lastIndex = newMsgs.length - 1;
-        if (newMsgs[lastIndex]?.role === 'model') {
-          newMsgs[lastIndex] = {
-            ...newMsgs[lastIndex],
-            text: '✅ 工作流已创建！节点已自动布局在画布上。'
-          };
-        }
-        return newMsgs;
-      });
-    } catch (e: unknown) {
-      logger.error("Workflow failed", e);
-      setError((e instanceof Error ? e.message : null) ?? '工作流执行失败');
-      
-      // Update status message with error
-      setMessages(prev => {
-        const newMsgs = [...prev];
-        const lastIndex = newMsgs.length - 1;
-        if (newMsgs[lastIndex]?.role === 'model') {
-          newMsgs[lastIndex] = {
-            ...newMsgs[lastIndex],
-            text: `❌ 工作流失败: ${e instanceof Error ? e.message : '未知错误'}`
-          };
-        }
-        return newMsgs;
-      });
-    }
-  };
-
   return (
       <div 
         ref={containerRef} 
         className="w-full max-w-[760px] z-10 px-4 pointer-events-none"
-        onFocusCapture={() => setShowChat(true)}
       >
         
         {/* Error Display */}
@@ -528,13 +314,6 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
                 inputAssets={inputAssets}
             />
 
-            {/* Chat Overlay Display */}
-            <AnimatePresence>
-                {activeTab === 'text' && showChat && (
-                    <ChatDisplay messages={messages} isLoading={isChatLoading} />
-                )}
-            </AnimatePresence>
-
             <AnimatePresence>
                 {isExpanded && (
                     <motion.div 
@@ -545,17 +324,6 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
                         transition={{ duration: 0.2 }}
                         className={`flex items-center gap-1 ${uiStyles.glassPanel} p-1.5 ${uiStyles.roundedFull} pointer-events-auto mb-3`}
                     >
-                         <TabButton
-                            isActive={activeTab === 'text'}
-                            onClick={() => { 
-                                setActiveTab('text'); 
-                                setShowChat(true); 
-                                setIsExpanded(false); // Switch to collapsed text mode
-                            }}
-                            icon={<MessageSquare className="w-3.5 h-3.5" />}
-                            label="助手"
-                            disabled={isEditMode}
-                         />
                          <TabButton
                             isActive={activeTab === 'image'}
                             onClick={() => setActiveTab('image')}
@@ -605,7 +373,7 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
 
         {/* Settings Bar for Collapsed Media Mode - Only Model Selector */}
         <AnimatePresence>
-            {!isExpanded && (activeTab === 'image' || activeTab === 'video' || activeTab === 'audio' || activeTab === 'music' || activeTab === 'text') && (
+            {!isExpanded && (activeTab === 'image' || activeTab === 'video' || activeTab === 'audio' || activeTab === 'music') && (
                 <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -674,14 +442,6 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
                                 />
                                 {/* Divider for all tabs */}
                                 <div className="h-4 w-[1px] bg-white/10 mx-1" />
-                            </>
-                        )}
-
-                        {/* Text/Assistant: Show LLM-specific controls */}
-                        {activeTab === 'text' && (
-                            <>
-                                {/* Temperature control could be added here */}
-                                {/* For now, just showing model selector is sufficient */}
                             </>
                         )}
 
@@ -810,18 +570,11 @@ const InteractionInputComponent = ({ onGenerate }: InteractionInputProps) => {
                 onTabChange={(tab) => {
                     if (isEditMode) return; // Lock tab in edit mode
                     setActiveTab(tab);
-                    if (tab === 'text') {
-                        setShowChat(true);
-                    }
-                    if (tab === 'image' || tab === 'video' || tab === 'audio' || tab === 'music') {
-                        setIsExpanded(false);
-                    }
+                    setIsExpanded(false);
                 }}
                 onInputChange={handleInputChange}
                 onSubmit={handleGenerate}
-                onWorkflowSubmit={handleWorkflowGenerate}
                 onExpand={() => setIsExpanded(true)}
-                onClearChat={handleClearChat}
                 inputPlaceholder={inputPlaceholder}
                 isVisible={!isExpanded}
              />

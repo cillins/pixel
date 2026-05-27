@@ -66,6 +66,10 @@ interface ApiResponse<T> {
   data?: T;
 }
 
+interface ActivityResponse {
+  items: BackendActivityItem[];
+}
+
 async function fetchDashboardStats(): Promise<DashboardStats> {
   const response = await api.get<ApiResponse<DashboardStats>>('/api/v1/admin/dashboard/stats');
   const data = response.data?.data ?? response.data;
@@ -76,14 +80,14 @@ async function fetchDashboardStats(): Promise<DashboardStats> {
 }
 
 async function fetchDashboardActivity(): Promise<Pick<DashboardData, 'activityData' | 'recentActivities'>> {
-  const response = await api.get<ApiResponse<Pick<DashboardData, 'activityData' | 'recentActivities'>>>('/api/v1/admin/dashboard/activity');
-  const data = response.data?.data ?? response.data;
-  if (!data || typeof data !== 'object') {
+  const response = await api.get<ApiResponse<ActivityResponse>>('/api/v1/admin/dashboard/activity');
+  const activityResponse = response.data?.data;
+  if (!activityResponse) {
     throw new Error('Invalid activity response');
   }
 
   // Transform backend activity items to frontend format
-  const backendItems = ((data as any).items || []) as BackendActivityItem[];
+  const backendItems = activityResponse.items || [];
   const transformedActivities: ActivityItem[] = backendItems.map((item: BackendActivityItem) => {
     // Map backend type+action to frontend type
     let frontendType: ActivityItem['type'] = 'system';

@@ -3,7 +3,7 @@
  * Smart positioning and alignment algorithms for canvas nodes
  */
 
-import { AppNodeType } from '../types/node';
+import { AppNodeType, AppNodeData } from '../types/node';
 import { getNodeBounds, getApproxNodeHeight } from './index';
 
 // ==================== Constants ====================
@@ -277,7 +277,7 @@ function calculateAutoLayout(
             id: `temp-${i}`,
             type: 'appNode',
             position: adjustedPos,
-            data: {} as any
+            data: { title: '', type: 'IMAGE_GENERATOR', status: 'IDLE' } as AppNodeData
         } as AppNodeType);
     }
     

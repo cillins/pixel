@@ -32,7 +32,8 @@ class StoryboardMapper:
 
                 adapter = TypeAdapter(list[GenerationRecord])
                 generations = adapter.validate_python(db.generations)
-            except Exception:
+            except Exception as e:
+                logger.warning(f"Failed to parse generations for storyboard {db.id}: {e}")
                 generations = []
 
         return Storyboard(

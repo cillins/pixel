@@ -10,9 +10,9 @@ import logging
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
-from sqlmodel import Session, func, select
+from sqlmodel import func, select
 
-from src.config.database import engine
+from src.config.database_async import get_async_session_context
 from src.models.audit_log import AuditLogDB
 
 logger = logging.getLogger(__name__)
@@ -28,7 +28,7 @@ class AuditLogService:
             cls._instance = super().__new__(cls)
         return cls._instance
 
-    def log_action(
+    async def log_action(
         self,
         user_id: Optional[str],
         username: Optional[str],
@@ -55,7 +55,7 @@ class AuditLogService:
         Returns:
             创建的审计日志记录
         """
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             audit_log = AuditLogDB(
                 user_id=user_id,
                 username=username,
@@ -67,13 +67,13 @@ class AuditLogService:
                 details=details or {},
             )
             session.add(audit_log)
-            session.commit()
-            session.refresh(audit_log)
+            await session.commit()
+            await session.refresh(audit_log)
 
             logger.info(f"Audit log: {action} by {username or user_id or 'unknown'}")
             return audit_log
 
-    def list_logs(
+    async def list_logs(
         self,
         page: int = 1,
         page_size: int = 20,
@@ -94,7 +94,7 @@ class AuditLogService:
         Returns:
             (日志列表，总数)
         """
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             query = select(AuditLogDB)
 
             # 应用过滤
@@ -121,7 +121,8 @@ class AuditLogService:
                         pass  # 忽略无效的日期格式
 
             # 获取总数
-            total = session.exec(select(func.count()).select_from(query.subquery())).one()
+            count_query = select(func.count()).select_from(query.subquery())
+            total = (await session.execute(count_query)).scalars().one()
 
             # 应用排序
             if sort_by == "created_at":
@@ -142,10 +143,10 @@ class AuditLogService:
             offset = (page - 1) * page_size
             query = query.offset(offset).limit(page_size)
 
-            results = session.exec(query).all()
+            results = list((await session.execute(query)).scalars().all())
             return results, total
 
-    def get_log(self, log_id: str) -> Optional[AuditLogDB]:
+    async def get_log(self, log_id: str) -> Optional[AuditLogDB]:
         """
         获取审计日志详情
 
@@ -155,10 +156,10 @@ class AuditLogService:
         Returns:
             审计日志记录
         """
-        with Session(engine) as session:
-            return session.get(AuditLogDB, log_id)
+        async with get_async_session_context() as session:
+            return await session.get(AuditLogDB, log_id)
 
-    def export_logs(
+    async def export_logs(
         self,
         filters: Optional[Dict[str, Any]] = None,
     ) -> str:
@@ -172,7 +173,7 @@ class AuditLogService:
             CSV 内容
         """
         # 获取所有匹配的日志（不分页）
-        with Session(engine) as session:
+        async with get_async_session_context() as session:
             query = select(AuditLogDB)
 
             # 应用过滤
@@ -197,7 +198,7 @@ class AuditLogService:
                         pass  # 忽略无效的日期格式
 
             query = query.order_by(AuditLogDB.created_at.desc())
-            results = session.exec(query.limit(10000).all())
+            results = list((await session.execute(query.limit(10000))).scalars().all())
 
             # 生成 CSV
             output = io.StringIO()

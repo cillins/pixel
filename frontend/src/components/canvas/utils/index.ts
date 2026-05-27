@@ -28,7 +28,7 @@ export const getApproxNodeHeight = (node: AppNodeType) => {
     
     const width = node.width || node.measured?.width || 420;
 
-    const data = node.data as any;
+    const data = node.data;
     
     if (['VIDEO_ANALYZER', 'IMAGE_EDITOR'].includes(data.type)) return 360;
     if (data.type === NodeType.AUDIO_GENERATOR) return 200;

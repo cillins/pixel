@@ -9,6 +9,38 @@ import {
 import { StyleProcessor } from '@lib/utils/styleProcessor';
 import { logger } from '@/lib/utils/logger';
 
+// Typed response interfaces for API response unwrapping
+// (replaces `as any` casts throughout this file)
+interface ApiResponse<T> {
+    code?: string;
+    message?: string;
+    data?: T;
+}
+
+interface TaskStatusData {
+    status?: string;
+    result?: {
+        urls?: string[];
+        lyrics?: string;
+        songTitle?: string;
+        song_title?: string;
+        styleTags?: string;
+        style_tags?: string;
+    };
+    error?: string;
+}
+
+interface GenerationResponseData {
+    taskId?: string;
+    task_id?: string;
+    audioUrl?: string;
+    audio_url?: string;
+}
+
+interface OptimizedPromptData {
+    optimized_prompt?: string;
+}
+
 // Shared Helper for Polling
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -33,7 +65,7 @@ export class GenerationService {
         while (attempts < maxAttempts) {
             try {
                 const response = await TasksService.getTaskStatus(taskId);
-                const statusRes = (response as any).data;
+                const statusRes = (response as ApiResponse<TaskStatusData>).data;
                 
                 if (!statusRes) {
                      // If response is valid but data is empty, maybe task not found?
@@ -195,16 +227,17 @@ export class ImageGenerationService {
         try {
 
             const response = await GenerationsService.generateImage(payload);
-            const res = (response as any).data;
+            const genResponse = response as ApiResponse<GenerationResponseData>;
+            const res = genResponse.data;
 
             if (res && (res.taskId || res.task_id)) {
-                const taskId = res.taskId || res.task_id;
+                const taskId = (res.taskId || res.task_id)!;
                 const resultPromise = GenerationService.pollTask(taskId, 'image', params.model);
                 return { taskId, result: resultPromise };
             }
             return {
                 taskId: undefined,
-                result: Promise.resolve({ status: 'failed', error: (response as any).message || 'No Task ID returned' })
+                result: Promise.resolve({ status: 'failed', error: genResponse.message || 'No Task ID returned' })
             };
         } catch (e: any) {
             logger.error("Image Gen Error:", e);
@@ -222,8 +255,8 @@ export class ImageGenerationService {
                 target_type: "image",
                 template
             });
-            const res = (response as any).data;
-            return res.optimized_prompt || prompt;
+            const res = (response as ApiResponse<OptimizedPromptData>).data;
+            return res?.optimized_prompt || prompt;
         } catch (error) {
             logger.error("Failed to optimize prompt:", error);
             return prompt;
@@ -330,16 +363,17 @@ export class VideoGenerationService {
             };
 
             const response = await GenerationsService.generateVideo(payload);
-            const res = (response as any).data;
+            const genResponse = response as ApiResponse<GenerationResponseData>;
+            const res = genResponse.data;
 
             if (res && (res.taskId || res.task_id)) {
-                const taskId = res.taskId || res.task_id;
+                const taskId = (res.taskId || res.task_id)!;
                 const resultPromise = GenerationService.pollTask(taskId, 'video', params.model, 120);
                 return { taskId, result: resultPromise };
             }
             return {
                 taskId: undefined,
-                result: Promise.resolve({ status: 'failed', error: (response as any).message || 'No Task ID returned' })
+                result: Promise.resolve({ status: 'failed', error: genResponse.message || 'No Task ID returned' })
             };
         } catch (e: any) {
             logger.error("Video Gen Error:", e);
@@ -357,8 +391,8 @@ export class VideoGenerationService {
                 target_type: "video",
                 template
             });
-            const res = (response as any).data;
-            return res.optimized_prompt || prompt;
+            const res = (response as ApiResponse<OptimizedPromptData>).data;
+            return res?.optimized_prompt || prompt;
         } catch (error) {
             logger.error("Failed to optimize prompt:", error);
             return prompt;
@@ -405,14 +439,15 @@ export class AudioGenerationService {
             };
 
             const response = await GenerationsService.generateAudioUnified(payload);
-            const res = (response as any).data;
+            const res = (response as ApiResponse<GenerationResponseData>).data;
 
             if (res && (res.audioUrl || res.audio_url)) {
-                return { status: 'success', urls: [res.audioUrl || res.audio_url] };
+                return { status: 'success', urls: [(res.audioUrl || res.audio_url)!] };
             }
             if (res && (res.taskId || res.task_id)) {
-                params.onTaskId?.(res.taskId || res.task_id);
-                return await GenerationService.pollTask(res.taskId || res.task_id, 'audio', model);
+                const audioTaskId = (res.taskId || res.task_id)!;
+                params.onTaskId?.(audioTaskId);
+                return await GenerationService.pollTask(audioTaskId, 'audio', model);
             }
 
             return { status: 'failed', error: response.message || 'No audio URL returned' };
@@ -459,14 +494,18 @@ export class MusicGenerationService {
                 audioSetting: params.audioSetting,
             };
 
+            // Note: `as any` on the request payload is needed because the generated
+            // MusicGenerationRequest.mode enum type doesn't accept string literals
             const response = await GenerationsService.generateMusic(payload as any);
-            const res = (response as any).data;
+            const genResponse = response as ApiResponse<GenerationResponseData>;
+            const res = genResponse.data;
 
             if (!(res?.taskId || res?.task_id)) {
-                return { status: 'failed', error: (response as any).message || 'No task_id returned' };
+                return { status: 'failed', error: genResponse.message || 'No task_id returned' };
             }
-            params.onTaskId?.(res.taskId || res.task_id);
-            return await GenerationService.pollTask(res.taskId || res.task_id, 'music', params.model, 120);
+            const musicTaskId = (res.taskId || res.task_id)!;
+            params.onTaskId?.(musicTaskId);
+            return await GenerationService.pollTask(musicTaskId, 'music', params.model, 120);
         } catch (e: unknown) {
             logger.error("Music Gen Error:", e);
             return { status: 'failed', error: e instanceof Error ? e.message : 'Unknown error' };
@@ -488,6 +527,8 @@ export class LyricsGenerationService {
         onTaskId?: (taskId: string) => void;
     }): Promise<{ lyrics: string; songTitle?: string; styleTags?: string }> {
         try {
+            // Note: `as any` on the request is needed because the generated
+            // MusicGenerationRequest.mode enum type doesn't accept string literals
             const response = await GenerationsService.generateMusic({
                 model: params.model,
                 prompt: params.prompt,
@@ -499,7 +540,7 @@ export class LyricsGenerationService {
                 source: params.source,
                 sourceId: params.sourceId,
             } as any);
-            const data = (response as any).data || {};
+            const data = (response as ApiResponse<GenerationResponseData>).data || ({} as GenerationResponseData);
             const lyricsTaskId = data.taskId || data.task_id;
             if (!lyricsTaskId) throw new Error('No task_id returned for lyrics generation');
 
@@ -510,7 +551,7 @@ export class LyricsGenerationService {
 
             while (attempts < maxAttempts) {
                 const taskResponse = await TasksService.getTaskStatus(lyricsTaskId);
-                const taskData = (taskResponse as any).data || {};
+                const taskData = (taskResponse as ApiResponse<TaskStatusData>).data || ({} as TaskStatusData);
                 const rawStatus = String(taskData.status || '').toLowerCase();
                 const status = rawStatus === 'succeeded' ? 'success' : rawStatus;
 

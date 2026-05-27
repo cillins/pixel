@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy import Index
 from sqlmodel import JSON, Column, Field, Relationship, SQLModel
+from pydantic import field_validator
 
 # We use TEXT for JSON fields in SQLite because SQLite doesn't have a native JSON type
 # but SQLAlchemy can handle the serialization if we assume it's JSON.
@@ -65,6 +66,15 @@ class ProjectDB(SQLModel, table=True):
     progress: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
     error: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
 
+    @field_validator('style_params', mode='before')
+    @classmethod
+    def validate_style_params(cls, v: Any) -> Any:
+        if v is None:
+            return v
+        if isinstance(v, dict):
+            return v
+        return {}
+
     # Relationships
     owner: Optional["UserDB"] = Relationship(back_populates="projects")
     assets: List["AssetDB"] = Relationship(
@@ -111,6 +121,33 @@ class AssetDB(SQLModel, table=True):
 
     # Store generations history
     generations: List[Dict[str, Any]] = Field(default=[], sa_column=Column(JSON))
+
+    @field_validator('tags', mode='before')
+    @classmethod
+    def validate_tags(cls, v: Any) -> Any:
+        if v is None:
+            return []
+        if isinstance(v, list):
+            return v
+        return []
+
+    @field_validator('extra_data', mode='before')
+    @classmethod
+    def validate_extra_data(cls, v: Any) -> Any:
+        if v is None:
+            return {}
+        if isinstance(v, dict):
+            return v
+        return {}
+
+    @field_validator('generations', mode='before')
+    @classmethod
+    def validate_generations(cls, v: Any) -> Any:
+        if v is None:
+            return []
+        if isinstance(v, list):
+            return v
+        return []
 
     project: ProjectDB = Relationship(back_populates="assets")
 
@@ -181,6 +218,24 @@ class StoryboardDB(SQLModel, table=True):
     generations: List[Dict[str, Any]] = Field(default=[], sa_column=Column(JSON))
     deleted_at: Optional[float] = None  # Soft delete support
 
+    @field_validator('character_ids', 'prop_ids', mode='before')
+    @classmethod
+    def validate_id_lists(cls, v: Any) -> Any:
+        if v is None:
+            return []
+        if isinstance(v, list):
+            return v
+        return []
+
+    @field_validator('generations', mode='before')
+    @classmethod
+    def validate_generations(cls, v: Any) -> Any:
+        if v is None:
+            return []
+        if isinstance(v, list):
+            return v
+        return []
+
     project: ProjectDB = Relationship(back_populates="storyboards")
     episode: EpisodeDB = Relationship(back_populates="storyboards")
 
@@ -199,6 +254,15 @@ class TaskDB(SQLModel, table=True):
     provider_task_id: Optional[str] = None
     result: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
     error: Optional[str] = None
+
+    @field_validator('params', mode='before')
+    @classmethod
+    def validate_params(cls, v: Any) -> Any:
+        if v is None:
+            return {}
+        if isinstance(v, dict):
+            return v
+        return {}
 
     # Retry configuration
     retry_count: int = Field(default=0)
@@ -231,6 +295,15 @@ class CanvasDB(SQLModel, table=True):
 
     updated_at: float = Field(default_factory=lambda: datetime.now().timestamp())
 
+    @field_validator('nodes', 'connections', 'groups', 'history', mode='before')
+    @classmethod
+    def validate_list_fields(cls, v: Any) -> Any:
+        if v is None:
+            return []
+        if isinstance(v, list):
+            return v
+        return []
+
 
 class CanvasMetadataDB(SQLModel, table=True):
     """画布元数据表 - 统一管理所有类型的画布"""
@@ -254,6 +327,15 @@ class CanvasMetadataDB(SQLModel, table=True):
     order_index: int = Field(default=0, description="显示顺序（仅通用画布使用）")
     is_pinned: bool = Field(default=False, description="是否置顶")
     tags: List[str] = Field(default=[], sa_column=Column(JSON), description="标签")
+
+    @field_validator('tags', mode='before')
+    @classmethod
+    def validate_tags(cls, v: Any) -> Any:
+        if v is None:
+            return []
+        if isinstance(v, list):
+            return v
+        return []
 
     # ===== 统计信息 =====
     node_count: int = Field(default=0, description="节点数量")
@@ -288,6 +370,15 @@ class UserDB(SQLModel, table=True):
     # 权限和角色（JSON 数组）
     permissions: List[str] = Field(default=[], sa_column=Column(JSON), description="权限列表")
     roles: List[str] = Field(default=[], sa_column=Column(JSON), description="角色列表")
+
+    @field_validator('permissions', 'roles', mode='before')
+    @classmethod
+    def validate_json_lists(cls, v: Any) -> Any:
+        if v is None:
+            return []
+        if isinstance(v, list):
+            return v
+        return []
 
     # 用户头像
     avatar_url: Optional[str] = Field(default=None, description="头像URL")
@@ -343,34 +434,14 @@ class UserApiKeyDB(SQLModel, table=True):
     # 额外配置（如 base_url, 组织ID等）
     extra_config: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON), description="额外配置")
 
-    # 关系
-    user: UserDB = Relationship(back_populates="api_keys")
-
-    # 额外配置（如 base_url, 组织ID等）
-    extra_config: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON), description="额外配置")
-
-    # 关系
-    user: UserDB = Relationship(back_populates="api_keys")
-
-    # 使用统计
-    created_at: float = Field(default_factory=lambda: datetime.now().timestamp(), description="创建时间")
-    updated_at: float = Field(default_factory=lambda: datetime.now().timestamp(), description="更新时间")
-    last_used_at: Optional[float] = Field(default=None, description="最后使用时间")
-    usage_count: int = Field(default=0, description="使用次数")
-
-    # 额外配置（如 base_url, 组织ID等）
-    extra_config: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON), description="额外配置")
-
-    # 关系
-    user: UserDB = Relationship(back_populates="api_keys")
-    extra_config: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON), description="额外配置")
-
-    # 关系
-    user: UserDB = Relationship(back_populates="api_keys")
-
-    # 关系
-    user: UserDB = Relationship(back_populates="api_keys")
-    extra_config: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON), description="额外配置")
+    @field_validator('extra_config', mode='before')
+    @classmethod
+    def validate_extra_config(cls, v: Any) -> Any:
+        if v is None:
+            return v
+        if isinstance(v, dict):
+            return v
+        return {}
 
     # 关系
     user: UserDB = Relationship(back_populates="api_keys")

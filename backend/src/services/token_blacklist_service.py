@@ -9,29 +9,33 @@ Token 黑名单服务
 支持 Redis（生产环境）和内存存储（开发环境）。
 """
 
+import asyncio
 import logging
+import threading
 from datetime import datetime, timezone
-from typing import Optional, Set
+from typing import Dict, Optional
 
 from src.auth.jwt import ACCESS_TOKEN_EXPIRE_MINUTES, REFRESH_TOKEN_EXPIRE_DAYS, decode_token_unsafe, get_token_expiry
 from src.config.settings import REDIS_ENABLED, REDIS_URL
 
 logger = logging.getLogger(__name__)
 
-# 内存存储回退（开发环境）
-_token_blacklist: Set[str] = set()
-_user_revoked_tokens: dict = {}  # {user_id: revoked_at_timestamp}
+# Maximum number of entries in the in-memory token blacklist before purging
+_MAX_BLACKLIST_SIZE = 10000
+# Fraction of oldest entries to purge when max size is exceeded
+_PURGE_FRACTION = 0.2
 
 
 class TokenBlacklistService:
     """Token 黑名单服务"""
 
-    _instance = None
-
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
+    def __init__(self):
+        # {jti: expiry_timestamp} - tracks blacklisted tokens with their expiry time
+        self._token_blacklist: Dict[str, float] = {}
+        # {user_id: revoked_at_timestamp}
+        self._user_revoked_tokens: Dict[str, float] = {}
+        # asyncio lock protects in-memory data structures in async methods
+        self._lock = asyncio.Lock()
 
     def _get_redis_client(self):
         """获取 Redis 客户端"""
@@ -98,8 +102,17 @@ class TokenBlacklistService:
             except Exception as e:
                 logger.warning(f"Redis revoke failed, using memory: {e}")
 
-        # 内存存储回退
-        _token_blacklist.add(jti)
+        # 内存存储回退 - store jti with its absolute expiry timestamp
+        now = datetime.now(timezone.utc).timestamp()
+        expiry_timestamp = now + expiry_seconds
+
+        async with self._lock:
+            self._token_blacklist[jti] = expiry_timestamp
+
+            # Enforce max size: purge oldest entries if blacklist is too large
+            if len(self._token_blacklist) > _MAX_BLACKLIST_SIZE:
+                self._purge_oldest_entries()
+
         logger.debug(f"Token revoked in memory: {jti}")
         return True
 
@@ -133,7 +146,8 @@ class TokenBlacklistService:
                 logger.warning(f"Redis user revoke failed, using memory: {e}")
 
         # 内存存储回退
-        _user_revoked_tokens[user_id] = revoked_at
+        async with self._lock:
+            self._user_revoked_tokens[user_id] = revoked_at
         logger.info(f"All tokens revoked for user {user_id} in memory")
         return True
 
@@ -185,16 +199,25 @@ class TokenBlacklistService:
                 logger.warning(f"Redis check failed, using memory: {e}")
 
         # 内存存储回退
-        if jti in _token_blacklist:
-            return True
+        now = datetime.now(timezone.utc).timestamp()
 
-        if user_id in _user_revoked_tokens:
-            revoked_at = _user_revoked_tokens[user_id]
-            payload = decode_token_unsafe(token)
-            if payload:
-                iat = payload.get("iat", 0)
-                if iat < revoked_at:
+        async with self._lock:
+            if jti in self._token_blacklist:
+                expiry_ts = self._token_blacklist[jti]
+                if expiry_ts > now:
+                    # Token is blacklisted and has not yet expired
                     return True
+                else:
+                    # Token has expired naturally - remove from blacklist
+                    del self._token_blacklist[jti]
+
+            if user_id in self._user_revoked_tokens:
+                revoked_at = self._user_revoked_tokens[user_id]
+                payload = decode_token_unsafe(token)
+                if payload:
+                    iat = payload.get("iat", 0)
+                    if iat < revoked_at:
+                        return True
 
         return False
 
@@ -213,24 +236,50 @@ class TokenBlacklistService:
         cleaned = 0
         now = datetime.now(timezone.utc).timestamp()
 
-        # 清理用户撤销记录（超过 refresh token 有效期）
-        expired_users = []
-        max_age = REFRESH_TOKEN_EXPIRE_DAYS * 24 * 3600
-        for user_id, revoked_at in _user_revoked_tokens.items():
-            if now - revoked_at > max_age:
-                expired_users.append(user_id)
+        async with self._lock:
+            # 清理已过期的 token 黑名单条目
+            expired_jtis = [
+                jti for jti, expiry_ts in self._token_blacklist.items() if expiry_ts <= now
+            ]
+            for jti in expired_jtis:
+                del self._token_blacklist[jti]
+                cleaned += 1
 
-        for user_id in expired_users:
-            del _user_revoked_tokens[user_id]
-            cleaned += 1
+            # 清理用户撤销记录（超过 refresh token 有效期）
+            max_age = REFRESH_TOKEN_EXPIRE_DAYS * 24 * 3600
+            expired_users = [
+                user_id
+                for user_id, revoked_at in self._user_revoked_tokens.items()
+                if now - revoked_at > max_age
+            ]
+            for user_id in expired_users:
+                del self._user_revoked_tokens[user_id]
+                cleaned += 1
 
-        # Note: 单个 token 黑名单无法自动清理（因为没有过期时间信息）
-        # 在生产环境应该使用 Redis
+            # Enforce max size: purge oldest entries if blacklist is still too large
+            if len(self._token_blacklist) > _MAX_BLACKLIST_SIZE:
+                self._purge_oldest_entries()
 
         if cleaned > 0:
-            logger.info(f"Cleaned {cleaned} expired user revocation records")
+            logger.info(f"Cleaned {cleaned} expired blacklist/revocation records")
 
         return cleaned
+
+    def _purge_oldest_entries(self) -> None:
+        """
+        Purge the oldest entries from _token_blacklist when it exceeds max size.
+
+        Removes the oldest _PURGE_FRACTION (20%) of entries by expiry timestamp.
+        Must be called while holding self._lock.
+        """
+        purge_count = int(len(self._token_blacklist) * _PURGE_FRACTION)
+        if purge_count == 0:
+            return
+        # Sort by expiry timestamp ascending (oldest/soonest-to-expire first)
+        oldest_jtis = sorted(self._token_blacklist, key=self._token_blacklist.get)[:purge_count]
+        for jti in oldest_jtis:
+            del self._token_blacklist[jti]
+        logger.info(f"Purged {len(oldest_jtis)} oldest entries from token blacklist (size limit)")
 
     async def get_revocation_info(self, token: str) -> Optional[dict]:
         """
@@ -256,15 +305,33 @@ class TokenBlacklistService:
 
                 if reason:
                     return {"revoked": True, "reason": reason, "jti": jti}
-            except Exception:
-                pass
+            except Exception as e:
+                logger.warning(f"Redis check revocation info failed for jti={jti}: {e}")
 
         # 检查内存存储
-        if jti in _token_blacklist:
-            return {"revoked": True, "reason": "unknown", "jti": jti}
+        async with self._lock:
+            if jti in self._token_blacklist:
+                return {"revoked": True, "reason": "unknown", "jti": jti}
 
         return None
 
 
-# 全局服务实例
-token_blacklist_service = TokenBlacklistService()
+# Thread-safe singleton factory
+# 线程安全单例工厂：使用双重检查锁定确保并发安全
+_instance: Optional[TokenBlacklistService] = None
+_instance_lock = threading.Lock()
+
+
+def get_token_blacklist_service() -> TokenBlacklistService:
+    """
+    获取 TokenBlacklistService 单例（线程安全）
+
+    Uses double-checked locking to ensure only one instance is created
+    even under concurrent access from multiple threads.
+    """
+    global _instance
+    if _instance is None:
+        with _instance_lock:
+            if _instance is None:
+                _instance = TokenBlacklistService()
+    return _instance
