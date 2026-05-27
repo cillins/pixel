@@ -4,17 +4,19 @@ Admin API Schemas
 Request/response models for the admin API endpoints.
 """
 
-from typing import List, Optional, Dict, Any, Literal
-from pydantic import BaseModel, Field, ConfigDict
 from datetime import datetime
+from typing import Any, Dict, List, Optional
 
+from pydantic import BaseModel, ConfigDict, Field
 
 # ============================================================================
 # Dashboard Schemas
 # ============================================================================
 
+
 class DashboardStatsResponse(BaseModel):
     """Dashboard statistics response"""
+
     total_users: int = Field(..., description="Total number of users")
     total_projects: int = Field(..., description="Total number of projects")
     total_tasks: int = Field(..., description="Total number of tasks")
@@ -26,6 +28,7 @@ class DashboardStatsResponse(BaseModel):
 
 class SystemResourceInfo(BaseModel):
     """System resource information"""
+
     cpu_usage: float = Field(..., description="CPU usage percentage")
     memory_usage: float = Field(..., description="Memory usage percentage")
     disk_usage: float = Field(..., description="Disk usage percentage")
@@ -34,12 +37,14 @@ class SystemResourceInfo(BaseModel):
 
 class DashboardSystemResponse(BaseModel):
     """Dashboard system resources response"""
+
     resources: SystemResourceInfo
     timestamp: str = Field(default_factory=lambda: datetime.now().isoformat())
 
 
 class ActivityItem(BaseModel):
     """Activity log item"""
+
     id: str
     type: str = Field(..., description="Activity type: user, project, task, etc.")
     action: str = Field(..., description="Action performed")
@@ -53,6 +58,7 @@ class ActivityItem(BaseModel):
 
 class DashboardActivityResponse(BaseModel):
     """Dashboard recent activity response"""
+
     items: List[ActivityItem]
     total: int
 
@@ -61,8 +67,10 @@ class DashboardActivityResponse(BaseModel):
 # User Management Schemas
 # ============================================================================
 
+
 class AdminUserListItem(BaseModel):
     """User list item for admin"""
+
     id: str
     username: str
     email: Optional[str]
@@ -77,6 +85,7 @@ class AdminUserListItem(BaseModel):
 
 class AdminUserListResponse(BaseModel):
     """User list response for admin"""
+
     items: List[AdminUserListItem]
     total: int
     page: int
@@ -86,6 +95,7 @@ class AdminUserListResponse(BaseModel):
 
 class AdminUserFilter(BaseModel):
     """User filter parameters"""
+
     is_active: Optional[bool] = None
     is_superuser: Optional[bool] = None
     role: Optional[str] = None
@@ -94,6 +104,7 @@ class AdminUserFilter(BaseModel):
 
 class AdminUserCreateRequest(BaseModel):
     """Create user request for admin"""
+
     username: str = Field(..., min_length=3, max_length=50, description="用户名")
     email: str = Field(..., description="邮箱")
     password: str = Field(..., min_length=6, description="密码")
@@ -105,6 +116,7 @@ class AdminUserCreateRequest(BaseModel):
 
 class AdminUserUpdateRequest(BaseModel):
     """Update user request for admin"""
+
     email: Optional[str] = None
     is_active: Optional[bool] = None
     is_superuser: Optional[bool] = None
@@ -114,11 +126,13 @@ class AdminUserUpdateRequest(BaseModel):
 
 class AdminUserToggleActiveRequest(BaseModel):
     """Toggle user active status"""
+
     is_active: bool
 
 
 class AdminUserToggleActiveResponse(BaseModel):
     """Toggle user active status response"""
+
     id: str
     is_active: bool
     message: str
@@ -126,6 +140,7 @@ class AdminUserToggleActiveResponse(BaseModel):
 
 class AdminUserDeleteResponse(BaseModel):
     """Delete user response"""
+
     id: str
     deleted: bool
     message: str
@@ -135,8 +150,10 @@ class AdminUserDeleteResponse(BaseModel):
 # Project Management Schemas
 # ============================================================================
 
+
 class AdminProjectListItem(BaseModel):
     """Project list item for admin"""
+
     id: str
     name: str
     description: Optional[str]
@@ -157,6 +174,7 @@ class AdminProjectListItem(BaseModel):
 
 class AdminProjectListResponse(BaseModel):
     """Project list response for admin"""
+
     items: List[AdminProjectListItem]
     total: int
     page: int
@@ -166,6 +184,7 @@ class AdminProjectListResponse(BaseModel):
 
 class AdminProjectFilter(BaseModel):
     """Project filter parameters"""
+
     status: Optional[str] = None
     type: Optional[str] = None
     user_id: Optional[str] = None
@@ -174,6 +193,7 @@ class AdminProjectFilter(BaseModel):
 
 class AdminProjectDetailResponse(BaseModel):
     """Project detail response for admin"""
+
     id: str
     name: str
     description: Optional[str]
@@ -191,6 +211,7 @@ class AdminProjectDetailResponse(BaseModel):
 
 class AdminProjectDeleteResponse(BaseModel):
     """Delete project response"""
+
     id: str
     deleted: bool
     message: str
@@ -200,8 +221,10 @@ class AdminProjectDeleteResponse(BaseModel):
 # Task Monitoring Schemas
 # ============================================================================
 
+
 class AdminTaskListItem(BaseModel):
     """Task list item for admin"""
+
     id: str
     type: str
     status: str
@@ -224,6 +247,7 @@ class AdminTaskListItem(BaseModel):
 
 class TaskResultInfo(BaseModel):
     """Task result generation info"""
+
     # Common fields
     url: Optional[str] = None  # Generic result URL
     image_url: Optional[str] = Field(None, alias="imageUrl")
@@ -256,6 +280,7 @@ class TaskResultInfo(BaseModel):
 
 class AdminTaskDetailResponse(BaseModel):
     """Task detail response with generation info"""
+
     # Basic task info
     id: str
     type: str
@@ -289,6 +314,7 @@ class AdminTaskDetailResponse(BaseModel):
 
 class AdminTaskListResponse(BaseModel):
     """Task list response for admin"""
+
     items: List[AdminTaskListItem]
     total: int
     page: int
@@ -298,6 +324,7 @@ class AdminTaskListResponse(BaseModel):
 
 class AdminTaskFilter(BaseModel):
     """Task filter parameters"""
+
     status: Optional[str] = None
     type: Optional[str] = None
     provider: Optional[str] = None
@@ -307,6 +334,7 @@ class AdminTaskFilter(BaseModel):
 
 class AdminTaskStatsResponse(BaseModel):
     """Task statistics response"""
+
     total: int
     by_status: Dict[str, int]
     by_type: Dict[str, int]
@@ -317,6 +345,7 @@ class AdminTaskStatsResponse(BaseModel):
 
 class AdminTaskQueueStatusResponse(BaseModel):
     """Task queue status response"""
+
     queue_length: int
     processing_count: int
     max_workers: int
@@ -327,6 +356,7 @@ class AdminTaskQueueStatusResponse(BaseModel):
 
 class AdminTaskRetryResponse(BaseModel):
     """Task retry response"""
+
     id: str
     status: str
     message: str
@@ -335,6 +365,7 @@ class AdminTaskRetryResponse(BaseModel):
 
 class AdminTaskDeleteResponse(BaseModel):
     """Delete task response"""
+
     id: str
     deleted: bool
     message: str
@@ -344,8 +375,10 @@ class AdminTaskDeleteResponse(BaseModel):
 # System Settings Schemas
 # ============================================================================
 
+
 class SystemSettingItem(BaseModel):
     """System setting item"""
+
     key: str
     value: Any
     description: Optional[str]
@@ -356,17 +389,20 @@ class SystemSettingItem(BaseModel):
 
 class SystemSettingsResponse(BaseModel):
     """System settings response"""
+
     settings: List[SystemSettingItem]
     categories: List[str]
 
 
 class SystemSettingUpdateRequest(BaseModel):
     """Update system setting request"""
+
     value: Any
 
 
 class SystemSettingUpdateResponse(BaseModel):
     """Update system setting response"""
+
     key: str
     value: Any
     updated_at: str
@@ -375,6 +411,7 @@ class SystemSettingUpdateResponse(BaseModel):
 
 class SystemConfigCategory(BaseModel):
     """System configuration category"""
+
     name: str
     description: str
     settings: List[SystemSettingItem]
@@ -382,12 +419,14 @@ class SystemConfigCategory(BaseModel):
 
 class SystemMaintenanceModeRequest(BaseModel):
     """Toggle maintenance mode request"""
+
     enabled: bool
     message: Optional[str] = "System is under maintenance. Please try again later."
 
 
 class SystemMaintenanceModeResponse(BaseModel):
     """Maintenance mode response"""
+
     enabled: bool
     message: str
     updated_at: str

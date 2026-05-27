@@ -118,9 +118,10 @@ export const KeysTab: React.FC<KeysTabProps> = ({ config, setConfig }) => {
         const fetchProviders = async () => {
             try {
                 const res = await DefaultService.getProviders();
-                if (res.data?.providers) {
+                const resData = res.data as { providers?: any[] } | null | undefined;
+                if (resData?.providers) {
                     // Filter providers that have api_key_name configured
-                    const apiKeyProviders = res.data.providers.filter((p: any) => p.api_key_name);
+                    const apiKeyProviders = resData.providers.filter((p: any) => p.api_key_name);
                     setProviders(apiKeyProviders);
                 }
             } catch (error) {

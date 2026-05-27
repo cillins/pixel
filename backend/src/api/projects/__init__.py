@@ -10,9 +10,9 @@ Projects API Package
 
 from fastapi import APIRouter
 
+from .assets import router as assets_router
 from .core import router as core_router
 from .episodes import router as episodes_router
-from .assets import router as assets_router
 from .storyboards import router as storyboards_router
 
 # 创建主路由器

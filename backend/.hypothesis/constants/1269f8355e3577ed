@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/admin_config.py
+# hypothesis_version: 6.151.5
+
+['Pixel管理后台', 'fa-solid fa-cube', 'fa-solid fa-film', 'fa-solid fa-image']

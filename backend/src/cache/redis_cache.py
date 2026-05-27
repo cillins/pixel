@@ -6,16 +6,15 @@ Redis 缓存实现
 
 import functools
 import hashlib
-import json
 import logging
 import pickle
-from typing import Optional, Callable, Any, Union
 from datetime import timedelta
+from typing import Any, Callable, Optional, Union
 
 import redis.asyncio as redis
 from redis.asyncio.client import Redis
 
-from src.config.settings import REDIS_URL, REDIS_ENABLED
+from src.config.settings import REDIS_ENABLED, REDIS_URL
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +53,7 @@ class RedisCache:
             self._redis = await redis.from_url(
                 self._redis_url,
                 encoding="utf-8",
-                decode_responses=False  # 支持二进制数据
+                decode_responses=False,  # 支持二进制数据
             )
             await self._redis.ping()
             logger.info(f"Connected to Redis cache at {self._redis_url}")
@@ -115,12 +114,7 @@ class RedisCache:
             logger.error(f"Cache get error: {e}")
             return None
 
-    async def set(
-        self,
-        key: str,
-        value: Any,
-        ttl: Optional[Union[int, timedelta]] = None
-    ) -> bool:
+    async def set(self, key: str, value: Any, ttl: Optional[Union[int, timedelta]] = None) -> bool:
         """
         设置缓存值
 
@@ -252,11 +246,7 @@ class RedisCache:
 cache = RedisCache()
 
 
-def cache_result(
-    prefix: str,
-    ttl: Optional[Union[int, timedelta]] = 300,
-    key_func: Optional[Callable] = None
-):
+def cache_result(prefix: str, ttl: Optional[Union[int, timedelta]] = 300, key_func: Optional[Callable] = None):
     """
     缓存装饰器
 
@@ -272,6 +262,7 @@ def cache_result(
         async def get_user(user_id: str):
             return await fetch_user(user_id)
     """
+
     def decorator(func: Callable) -> Callable:
         @functools.wraps(func)
         async def async_wrapper(*args, **kwargs):
@@ -302,6 +293,7 @@ def cache_result(
             return func(*args, **kwargs)
 
         return async_wrapper if asyncio.iscoroutinefunction(func) else sync_wrapper
+
     return decorator
 
 
@@ -319,8 +311,10 @@ def cache_with_ttl(ttl: int = 300):
         async def get_user(user_id: str):
             return await fetch_user(user_id)
     """
+
     def decorator(func: Callable) -> Callable:
         return cache_result(prefix=func.__name__, ttl=ttl)(func)
+
     return decorator
 
 

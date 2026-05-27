@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/user_service.py
+# hypothesis_version: 6.151.5
+
+[300, 'admin', 'auto', 'avatar_url', 'bcrypt', 'created_at', 'email', 'is_active', 'last_login', 'password', 'password_changed', 'permissions', 'permissions_changed', 'roles', 'roles_changed', 'user', 'user_deactivated', 'user_updated', 'utf-8']

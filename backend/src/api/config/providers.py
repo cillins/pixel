@@ -3,16 +3,16 @@
 import json
 import logging
 import os
-from typing import Optional, List, Dict, Any
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from src.config.settings import REDIS_ENABLED
 from src.models.schemas import ResponseModel
 from src.services.cache_service import get_cache_service
 from src.services.provider.registry import ModelRegistry, ModelType
-from src.utils.errors import BusinessException, ErrorCode, ResourceNotFoundException, InvalidParameterException
+from src.utils.errors import BusinessException, ErrorCode, InvalidParameterException, ResourceNotFoundException
 from src.utils.service_loader import register_service
 
 logger = logging.getLogger(__name__)
@@ -21,6 +21,7 @@ router = APIRouter()
 
 class ModelRegistrationRequest(BaseModel):
     """Request to register a new model."""
+
     name: str
     model_id: str
     provider: str
@@ -36,6 +37,7 @@ class ModelRegistrationRequest(BaseModel):
 
 class ProviderKeyField(BaseModel):
     """Provider key field configuration."""
+
     name: str
     label: str
     placeholder: str
@@ -45,6 +47,7 @@ class ProviderKeyField(BaseModel):
 
 class ProviderConfigResponse(BaseModel):
     """Provider configuration response."""
+
     id: str
     name: str
     description: str
@@ -71,9 +74,13 @@ def _build_provider_configs() -> List[ProviderConfigResponse]:
 
         # Get fields from metadata or use defaults
         fields_data = metadata.get("fields", [])
-        fields = [ProviderKeyField(**f) for f in fields_data] if fields_data else [
-            ProviderKeyField(name="apiKey", label="API Key", placeholder="sk-...", required=True, type="password")
-        ]
+        fields = (
+            [ProviderKeyField(**f) for f in fields_data]
+            if fields_data
+            else [
+                ProviderKeyField(name="apiKey", label="API Key", placeholder="sk-...", required=True, type="password")
+            ]
+        )
 
         # Build config response
         config = ProviderConfigResponse(
@@ -81,7 +88,7 @@ def _build_provider_configs() -> List[ProviderConfigResponse]:
             name=metadata.get("name") or provider_id.capitalize(),
             description=metadata.get("description", ""),
             fields=fields,
-            helpUrl=metadata.get("helpUrl") or metadata.get("dashboard_url")
+            helpUrl=metadata.get("helpUrl") or metadata.get("dashboard_url"),
         )
         configs.append(config)
 
@@ -134,14 +141,11 @@ async def register_new_model(request: ModelRegistrationRequest):
             except ValueError:
                 pass
 
-            services = ModelRegistry.find_services(
-                provider=provider,
-                model_type=type_enum
-            )
+            services = ModelRegistry.find_services(provider=provider, model_type=type_enum)
 
             if not services and not type_enum:
                 all_services = ModelRegistry.find_services(provider=provider)
-                services = [s for s in all_services if s.get('type') == model_type]
+                services = [s for s in all_services if s.get("type") == model_type]
 
             if not services:
                 raise ResourceNotFoundException("template", f"{provider}/{model_type}")
@@ -149,20 +153,20 @@ async def register_new_model(request: ModelRegistrationRequest):
             template = services[0]
             if family and family != "default":
                 for svc in services:
-                    svc_id = svc.get('id', '').lower()
-                    svc_class = (svc.get('class') or svc.get('class_name', '')).lower()
+                    svc_id = svc.get("id", "").lower()
+                    svc_class = (svc.get("class") or svc.get("class_name", "")).lower()
                     if family in svc_id or family in svc_class:
                         template = svc
                         break
 
-            module_name = template.get('module')
-            class_name = template.get('class') or template.get('class_name')
+            module_name = template.get("module")
+            class_name = template.get("class") or template.get("class_name")
 
             if not module_name or not class_name:
                 raise BusinessException(
                     ErrorCode.UNKNOWN_ERROR,
                     "Template service configuration is missing module or class",
-                    {"template": template}
+                    {"template": template},
                 )
 
         except (ResourceNotFoundException, BusinessException):
@@ -172,7 +176,7 @@ async def register_new_model(request: ModelRegistrationRequest):
             raise BusinessException(
                 ErrorCode.UNKNOWN_ERROR,
                 "Failed to resolve service template",
-                {"provider": provider, "type": model_type, "reason": str(e)}
+                {"provider": provider, "type": model_type, "reason": str(e)},
             )
 
         service_id = f"{provider}-{request.model_id.replace('.', '-').replace('/', '-')}"
@@ -185,7 +189,7 @@ async def register_new_model(request: ModelRegistrationRequest):
             "args": [request.model_id],
             "type": model_type,
             "provider": provider,
-            "enabled": True
+            "enabled": True,
         }
 
         if request.capabilities:
@@ -207,7 +211,7 @@ async def register_new_model(request: ModelRegistrationRequest):
         existing_configs = []
         if os.path.exists(custom_config_path):
             try:
-                with open(custom_config_path, 'r', encoding='utf-8') as f:
+                with open(custom_config_path, "r", encoding="utf-8") as f:
                     existing_configs = json.load(f)
             except (json.JSONDecodeError, OSError) as e:
                 logger.warning("Failed to load custom config %s: %s", custom_config_path, e)
@@ -215,7 +219,7 @@ async def register_new_model(request: ModelRegistrationRequest):
         existing_configs = [c for c in existing_configs if c.get("id") != service_id]
         existing_configs.append(config)
 
-        with open(custom_config_path, 'w', encoding='utf-8') as f:
+        with open(custom_config_path, "w", encoding="utf-8") as f:
             json.dump(existing_configs, f, indent=4, ensure_ascii=False)
 
         register_service(config)
@@ -231,11 +235,7 @@ async def register_new_model(request: ModelRegistrationRequest):
         raise
     except Exception as e:
         logger.error(f"Failed to register model: {e}", exc_info=True)
-        raise BusinessException(
-            ErrorCode.UNKNOWN_ERROR,
-            "Failed to register model",
-            {"reason": str(e)}
-        )
+        raise BusinessException(ErrorCode.UNKNOWN_ERROR, "Failed to register model", {"reason": str(e)})
 
 
 @router.get("/config/models", response_model=ResponseModel)
@@ -251,14 +251,7 @@ async def get_models_config():
 
     models = ModelRegistry.list_models()
 
-    grouped = {
-        "image": {},
-        "video": {},
-        "audio": {},
-        "lyrics": {},
-        "music": {},
-        "llm": {}
-    }
+    grouped = {"image": {}, "video": {}, "audio": {}, "lyrics": {}, "music": {}, "llm": {}}
 
     for model_id, config_dict in models.items():
         model_config = config_dict.copy() if isinstance(config_dict, dict) else {}
@@ -270,7 +263,7 @@ async def get_models_config():
         try:
             model_type = ModelType(model_type_str.lower())
             default_id = ModelRegistry.get_default_id(model_type)
-            model_config["is_default"] = (model_id == default_id)
+            model_config["is_default"] = model_id == default_id
         except (ValueError, KeyError):
             model_config["is_default"] = False
 
@@ -294,11 +287,7 @@ async def get_models_config():
 
 
 @router.get("/config/models/search", response_model=ResponseModel)
-async def search_models(
-    provider: Optional[str] = None,
-    type: Optional[str] = None,
-    enabled_only: bool = True
-):
+async def search_models(provider: Optional[str] = None, type: Optional[str] = None, enabled_only: bool = True):
     """Search for models by criteria."""
     try:
         model_type = None
@@ -308,24 +297,15 @@ async def search_models(
             except ValueError:
                 raise InvalidParameterException("type", f"Invalid model type: {type}")
 
-        results = ModelRegistry.find_services(
-            provider=provider,
-            model_type=model_type,
-            enabled_only=enabled_only
-        )
+        results = ModelRegistry.find_services(provider=provider, model_type=model_type, enabled_only=enabled_only)
 
-        return ResponseModel(data={
-            "count": len(results),
-            "models": results
-        })
+        return ResponseModel(data={"count": len(results), "models": results})
     except InvalidParameterException:
         raise
     except Exception as e:
         logger.error(f"Failed to search models: {e}", exc_info=True)
         raise BusinessException(
-            ErrorCode.UNKNOWN_ERROR,
-            "Failed to search models",
-            {"provider": provider, "type": type, "reason": str(e)}
+            ErrorCode.UNKNOWN_ERROR, "Failed to search models", {"provider": provider, "type": type, "reason": str(e)}
         )
 
 
@@ -343,9 +323,7 @@ async def get_model_config(model_id: str):
     except Exception as e:
         logger.error(f"Failed to get model config: {e}", exc_info=True)
         raise BusinessException(
-            ErrorCode.UNKNOWN_ERROR,
-            "Failed to get model configuration",
-            {"model_id": model_id, "reason": str(e)}
+            ErrorCode.UNKNOWN_ERROR, "Failed to get model configuration", {"model_id": model_id, "reason": str(e)}
         )
 
 
@@ -365,10 +343,7 @@ async def get_defaults():
         for model_type in ModelType:
             default_id = ModelRegistry.get_default_id(model_type)
             if default_id:
-                defaults[model_type.value] = {
-                    "id": default_id,
-                    "config": ModelRegistry.get_config(default_id)
-                }
+                defaults[model_type.value] = {"id": default_id, "config": ModelRegistry.get_config(default_id)}
 
         if REDIS_ENABLED:
             cache = get_cache_service()
@@ -377,11 +352,7 @@ async def get_defaults():
         return ResponseModel(data=defaults)
     except Exception as e:
         logger.error(f"Failed to get defaults: {e}", exc_info=True)
-        raise BusinessException(
-            ErrorCode.UNKNOWN_ERROR,
-            "Failed to get default models",
-            {"reason": str(e)}
-        )
+        raise BusinessException(ErrorCode.UNKNOWN_ERROR, "Failed to get default models", {"reason": str(e)})
 
 
 @router.get("/config/provider-configs", response_model=ResponseModel)

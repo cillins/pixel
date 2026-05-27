@@ -13,15 +13,15 @@ from src.auth.dependencies import require_admin
 from src.auth.models import UserAuth
 from src.models.schemas import ResponseModel
 from src.services.admin_service import admin_service
+from src.utils.errors import AppException, ErrorCode
 from src.utils.pagination import Paginator
-from src.utils.errors import ErrorCode, AppException
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/projects", tags=["admin-projects"])
 
 
-@router.get("", response_model=ResponseModel)
+@router.get("", response_model=ResponseModel, operation_id="admin_list_projects")
 async def list_projects(
     request: Request,
     page: int = Query(1, ge=1, description="Page number, starting from 1"),
@@ -41,6 +41,7 @@ async def list_projects(
         filters = {}
         if filter:
             import json
+
             try:
                 filters = json.loads(filter)
             except json.JSONDecodeError:
@@ -73,14 +74,10 @@ async def list_projects(
         return paginator.to_response(request)
     except Exception as e:
         logger.error(f"Error listing projects: {e}")
-        raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)
 
 
-@router.get("/{project_id}", response_model=ResponseModel)
+@router.get("/{project_id}", response_model=ResponseModel, operation_id="admin_get_project")
 async def get_project(
     project_id: str,
     current_user: UserAuth = Depends(require_admin),
@@ -93,24 +90,16 @@ async def get_project(
     try:
         project = await admin_service.get_project(project_id)
         if not project:
-            raise AppException(
-                code=ErrorCode.NOT_FOUND,
-                message="Project not found",
-                status_code=404
-            )
+            raise AppException(code=ErrorCode.NOT_FOUND, message="Project not found", status_code=404)
         return ResponseModel(data=project.model_dump())
     except AppException:
         raise
     except Exception as e:
         logger.error(f"Error getting project: {e}")
-        raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)
 
 
-@router.delete("/{project_id}", response_model=ResponseModel)
+@router.delete("/{project_id}", response_model=ResponseModel, operation_id="admin_delete_project")
 async def delete_project(
     project_id: str,
     current_user: UserAuth = Depends(require_admin),
@@ -123,11 +112,7 @@ async def delete_project(
     try:
         success = await admin_service.delete_project(project_id)
         if not success:
-            raise AppException(
-                code=ErrorCode.NOT_FOUND,
-                message="Project not found",
-                status_code=404
-            )
+            raise AppException(code=ErrorCode.NOT_FOUND, message="Project not found", status_code=404)
 
         return ResponseModel(
             data={
@@ -140,8 +125,4 @@ async def delete_project(
         raise
     except Exception as e:
         logger.error(f"Error deleting project: {e}")
-        raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)

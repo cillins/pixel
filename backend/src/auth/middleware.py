@@ -6,14 +6,15 @@
 
 import logging
 import time
-from typing import Optional, List, Set
+from typing import List, Optional, Set
+
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import Response, JSONResponse
+from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp
 
 from src.auth.jwt import verify_token
-from src.auth.models import UserAuth, TokenPayload
+from src.auth.models import UserAuth
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +50,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
         app: ASGIApp,
         require_auth: bool = False,
         public_paths: Optional[Set[str]] = None,
-        public_prefixes: Optional[List[str]] = None
+        public_prefixes: Optional[List[str]] = None,
     ):
         """
         初始化认证中间件
@@ -122,10 +123,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
             payload = await verify_token(token, token_type="access")
             if payload:
                 user = UserAuth(
-                    id=payload.sub,
-                    username=f"user_{payload.sub[:8]}",
-                    is_active=True,
-                    permissions=payload.scopes or []
+                    id=payload.sub, username=f"user_{payload.sub[:8]}", is_active=True, permissions=payload.scopes or []
                 )
 
         # 将用户信息附加到请求状态
@@ -140,12 +138,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
         # 非公开路径
         if self.require_auth and not user:
             return JSONResponse(
-                status_code=401,
-                content={
-                    "code": "4010",
-                    "message": "Authentication required",
-                    "data": None
-                }
+                status_code=401, content={"code": "4010", "message": "Authentication required", "data": None}
             )
 
         # 继续处理
@@ -159,11 +152,7 @@ class PermissionMiddleware(BaseHTTPMiddleware):
     基于路径进行权限检查。
     """
 
-    def __init__(
-        self,
-        app: ASGIApp,
-        path_permissions: Optional[dict] = None
-    ):
+    def __init__(self, app: ASGIApp, path_permissions: Optional[dict] = None):
         """
         初始化权限中间件
 
@@ -184,12 +173,7 @@ class PermissionMiddleware(BaseHTTPMiddleware):
             if path.startswith(path_pattern):
                 if not user:
                     return JSONResponse(
-                        status_code=401,
-                        content={
-                            "code": "4010",
-                            "message": "Authentication required",
-                            "data": None
-                        }
+                        status_code=401, content={"code": "4010", "message": "Authentication required", "data": None}
                     )
 
                 if not user.is_superuser:
@@ -202,8 +186,8 @@ class PermissionMiddleware(BaseHTTPMiddleware):
                             content={
                                 "code": "4030",
                                 "message": "Permission denied",
-                                "data": {"required": list(required)}
-                            }
+                                "data": {"required": list(required)},
+                            },
                         )
 
                 break
@@ -240,12 +224,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if self._redis_client is None:
             try:
                 import redis.asyncio as aioredis
+
                 from src.config.settings import REDIS_URL
-                self._redis_client = await aioredis.from_url(
-                    REDIS_URL,
-                    encoding="utf-8",
-                    decode_responses=True
-                )
+
+                self._redis_client = await aioredis.from_url(REDIS_URL, encoding="utf-8", decode_responses=True)
             except Exception as e:
                 logger.warning(f"Redis not available for rate limiting: {e}")
                 return None
@@ -296,6 +278,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # Check if Redis is enabled
         if not self._enabled:
             from src.config.settings import REDIS_ENABLED
+
             self._enabled = REDIS_ENABLED
 
         # Get user identifier
@@ -328,16 +311,13 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 content={
                     "code": "4290",
                     "message": "Rate limit exceeded",
-                    "details": {
-                        "limit": limit,
-                        "reset_after": reset_after
-                    }
+                    "details": {"limit": limit, "reset_after": reset_after},
                 },
                 headers={
                     "Retry-After": str(reset_after),
                     "X-RateLimit-Limit": str(limit),
-                    "X-RateLimit-Remaining": "0"
-                }
+                    "X-RateLimit-Remaining": "0",
+                },
             )
 
         return response

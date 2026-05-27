@@ -1,16 +1,16 @@
+import logging
 import os
 import threading
-import logging
-from typing import Optional, Dict, List, Any
-from datetime import datetime
 import uuid
 from contextlib import contextmanager
+from datetime import datetime
+from typing import Any, Dict, List, Optional
 
-from src.models.schemas import ProjectData
-from src.config.settings import DB_PATH
-from src.services.storage_service import storage_manager
 from src.config.database import init_db
+from src.config.settings import DB_PATH
+from src.models.schemas import ProjectData
 from src.repositories.project_repository import ProjectRepository
+from src.services.storage_service import storage_manager
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +26,7 @@ class ProjectManager:
 
         # Initialize DB
         init_db()
-        
+
         # Initialize Repository
         self.repo = ProjectRepository()
 
@@ -52,25 +52,26 @@ class ProjectManager:
         episodes = []
         if not chapters:
             return episodes
-            
+
         from src.models.schemas import Episode
+
         for i, chapter in enumerate(chapters):
             try:
                 # Try to get order from chapter, or use index + 1
-                order = chapter.get('chapter_number') or (i + 1)
+                order = chapter.get("chapter_number") or (i + 1)
                 # Try to ensure order is an int
                 if isinstance(order, str) and order.isdigit():
                     order = int(order)
                 elif not isinstance(order, int):
-                        order = i + 1
-                
+                    order = i + 1
+
                 episode = Episode(
-                    id=chapter.get('id') or str(uuid.uuid4()),
-                    title=chapter.get('title', f"Chapter {order}"),
+                    id=chapter.get("id") or str(uuid.uuid4()),
+                    title=chapter.get("title", f"Chapter {order}"),
                     order=order,
-                    desc=chapter.get('summary') or chapter.get('description'),
-                    content=chapter.get('content'),
-                    status='draft'
+                    desc=chapter.get("summary") or chapter.get("description"),
+                    content=chapter.get("content"),
+                    status="draft",
                 )
                 episodes.append(episode)
             except Exception as e:
@@ -85,7 +86,7 @@ class ProjectManager:
         chapters: Optional[List[Dict]] = None,
         assets: Optional[List[Dict]] = None,
         status: str = "active",
-        user_id: Optional[str] = None
+        user_id: Optional[str] = None,
     ) -> ProjectData:
         project_id = str(uuid.uuid4())
         now = datetime.now()
@@ -93,25 +94,26 @@ class ProjectManager:
         # Parse assets if provided
         parsed_assets = []
         if assets:
-            from src.models.schemas import CharacterAsset, SceneAsset, PropAsset, OtherAsset
-            from pydantic import TypeAdapter, ValidationError
-            
+            from pydantic import TypeAdapter
+
+            from src.models.schemas import CharacterAsset, OtherAsset, PropAsset, SceneAsset
+
             for asset_data in assets:
                 try:
                     # Validate and convert to Asset Union
                     # Ensure ID exists
-                    if 'id' not in asset_data:
-                        asset_data['id'] = str(uuid.uuid4())
-                    
+                    if "id" not in asset_data:
+                        asset_data["id"] = str(uuid.uuid4())
+
                     # Basic type check
-                    if 'type' not in asset_data:
-                        asset_data['type'] = 'other'
-                        
-                    if asset_data['type'] == 'character':
+                    if "type" not in asset_data:
+                        asset_data["type"] = "other"
+
+                    if asset_data["type"] == "character":
                         parsed_assets.append(TypeAdapter(CharacterAsset).validate_python(asset_data))
-                    elif asset_data['type'] == 'scene':
+                    elif asset_data["type"] == "scene":
                         parsed_assets.append(TypeAdapter(SceneAsset).validate_python(asset_data))
-                    elif asset_data['type'] == 'prop':
+                    elif asset_data["type"] == "prop":
                         parsed_assets.append(TypeAdapter(PropAsset).validate_python(asset_data))
                     else:
                         parsed_assets.append(TypeAdapter(OtherAsset).validate_python(asset_data))
@@ -133,7 +135,7 @@ class ProjectManager:
             episodes=episodes,
             storyboards=[],
             chapters=chapters or [],
-            user_id=user_id
+            user_id=user_id,
         )
 
         # Create project directory for files
@@ -151,15 +153,40 @@ class ProjectManager:
         """
         self.repo.save(project)
 
-    def get_project(self, project_id: str, include_assets: bool = True, include_referenced_assets: bool = False, user_id: Optional[str] = None) -> Optional[ProjectData]:
+    def get_project(
+        self,
+        project_id: str,
+        include_assets: bool = True,
+        include_referenced_assets: bool = False,
+        user_id: Optional[str] = None,
+    ) -> Optional[ProjectData]:
         """Get project details"""
-        return self.repo.get(project_id, include_assets=include_assets, include_referenced_assets=include_referenced_assets, user_id=user_id)
+        return self.repo.get(
+            project_id,
+            include_assets=include_assets,
+            include_referenced_assets=include_referenced_assets,
+            user_id=user_id,
+        )
 
-    def get_project_by_user(self, project_id: str, user_id: str, include_assets: bool = True, include_referenced_assets: bool = False) -> Optional[ProjectData]:
+    def get_project_by_user(
+        self, project_id: str, user_id: str, include_assets: bool = True, include_referenced_assets: bool = False
+    ) -> Optional[ProjectData]:
         """Get project details filtered by user"""
-        return self.repo.get(project_id, include_assets=include_assets, include_referenced_assets=include_referenced_assets, user_id=user_id)
+        return self.repo.get(
+            project_id,
+            include_assets=include_assets,
+            include_referenced_assets=include_referenced_assets,
+            user_id=user_id,
+        )
 
-    def list_assets(self, project_id: str, asset_type: Optional[str] = None, search_query: Optional[str] = None, limit: int = 50, offset: int = 0) -> Optional[Dict[str, Any]]:
+    def list_assets(
+        self,
+        project_id: str,
+        asset_type: Optional[str] = None,
+        search_query: Optional[str] = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> Optional[Dict[str, Any]]:
         """List assets for a project with pagination"""
         return self.repo.list_assets(project_id, asset_type, search_query, limit, offset)
 
@@ -197,21 +224,21 @@ class ProjectManager:
             project = self.get_project(project_id)
             if not project:
                 return None
-            
+
             # Auto-generate episodes if chapters are updated but episodes are not provided
             # This handles the case where project is created first, then chapters are added (e.g. via Wizard)
-            if 'chapters' in updates and updates['chapters'] and 'episodes' not in updates:
+            if "chapters" in updates and updates["chapters"] and "episodes" not in updates:
                 # Only generate if current project has no episodes to avoid overwriting existing work
                 if not project.episodes:
-                    new_episodes = self._generate_episodes_from_chapters(updates['chapters'])
+                    new_episodes = self._generate_episodes_from_chapters(updates["chapters"])
                     if new_episodes:
-                        updates['episodes'] = new_episodes
+                        updates["episodes"] = new_episodes
 
             # Apply updates
             updated_data = project.model_dump()
             updated_data.update(updates)
-            updated_data['updated_at'] = datetime.now()
-            
+            updated_data["updated_at"] = datetime.now()
+
             new_project = ProjectData(**updated_data)
             self.save_project(new_project)
             return new_project
@@ -222,12 +249,13 @@ class ProjectManager:
             project_path = self._get_project_storage_path(project_id)
             if os.path.exists(project_path):
                 import shutil
+
                 try:
                     shutil.rmtree(project_path)
                     logger.info(f"Deleted project files at {project_path}")
                 except Exception as e:
                     logger.warning(f"Failed to delete project files at {project_path}: {e}")
-            
+
             # Use hard_delete to physically remove from DB
             self.repo.hard_delete(project_id)
 
@@ -238,7 +266,7 @@ class ProjectManager:
             project = self.get_project(project_id)
             if not project:
                 return None
-            
+
             project.episodes.append(episode)
             project.updated_at = datetime.now()
             self.save_project(project)
@@ -249,12 +277,12 @@ class ProjectManager:
             project = self.get_project(project_id)
             if not project:
                 return None
-            
+
             for i, ep in enumerate(project.episodes):
                 if ep.id == episode_id:
                     project.episodes[i] = updated_episode
                     break
-            
+
             project.updated_at = datetime.now()
             self.save_project(project)
             return project
@@ -264,11 +292,11 @@ class ProjectManager:
             project = self.get_project(project_id)
             if not project:
                 return None
-            
+
             project.episodes = [ep for ep in project.episodes if ep.id != episode_id]
             # Also cascade delete storyboards for this episode
             project.storyboards = [sb for sb in project.storyboards if sb.episode_id != episode_id]
-            
+
             project.updated_at = datetime.now()
             self.save_project(project)
             return project
@@ -280,19 +308,16 @@ class ProjectManager:
             project = self.get_project(project_id)
             if not project:
                 return None
-            
+
             # Check for duplicates (by ID or by Name+Type)
-            exists = any(
-                a.id == asset.id or (a.type == asset.type and a.name == asset.name)
-                for a in project.assets
-            )
-            
+            exists = any(a.id == asset.id or (a.type == asset.type and a.name == asset.name) for a in project.assets)
+
             if not exists:
                 # Atomically add asset via repo
                 self.repo.add_asset(project_id, asset)
                 # Re-fetch project to get updated state
                 project = self.get_project(project_id)
-            
+
             return project
 
     def batch_add_assets(self, project_id: str, assets: List) -> Optional[ProjectData]:
@@ -303,20 +328,19 @@ class ProjectManager:
             project = self.get_project(project_id)
             if not project:
                 return None
-            
+
             assets_to_add = []
             for asset in assets:
                 exists = any(
-                    a.id == asset.id or (a.type == asset.type and a.name == asset.name)
-                    for a in project.assets
+                    a.id == asset.id or (a.type == asset.type and a.name == asset.name) for a in project.assets
                 )
                 if not exists:
                     assets_to_add.append(asset)
-            
+
             if assets_to_add:
                 # Use optimized batch add in repo
                 return self.repo.batch_add_assets(project_id, assets_to_add)
-            
+
             return project
 
     def update_asset(self, project_id: str, asset_id: str, updated_asset) -> Optional[ProjectData]:
@@ -324,16 +348,16 @@ class ProjectManager:
             project = self.get_project(project_id)
             if not project:
                 return None
-            
+
             # Verify asset exists
             exists = any(a.id == asset_id for a in project.assets)
             if not exists:
-                 # Should we raise error or return None? Existing logic returned None implicitly via loop fallthrough?
-                 # Actually old logic just did nothing if not found.
-                 pass
+                # Should we raise error or return None? Existing logic returned None implicitly via loop fallthrough?
+                # Actually old logic just did nothing if not found.
+                pass
             else:
-                 self.repo.update_asset(project_id, updated_asset)
-                 project = self.get_project(project_id)
+                self.repo.update_asset(project_id, updated_asset)
+                project = self.get_project(project_id)
 
             return project
 
@@ -349,7 +373,7 @@ class ProjectManager:
             project = self.get_project(project_id)
             if not project:
                 return None
-            
+
             project.storyboards.append(storyboard)
             project.updated_at = datetime.now()
             self.save_project(project)
@@ -360,12 +384,12 @@ class ProjectManager:
             project = self.get_project(project_id)
             if not project:
                 return None
-            
+
             for i, sb in enumerate(project.storyboards):
                 if sb.id == storyboard_id:
                     project.storyboards[i] = updated_storyboard
                     break
-            
+
             project.updated_at = datetime.now()
             self.save_project(project)
             return project
@@ -375,7 +399,7 @@ class ProjectManager:
             project = self.get_project(project_id)
             if not project:
                 return None
-            
+
             project.storyboards = [sb for sb in project.storyboards if sb.id != storyboard_id]
             project.updated_at = datetime.now()
             self.save_project(project)
@@ -386,9 +410,10 @@ class ProjectManager:
             project = self.get_project(project_id)
             if not project:
                 return
-            
+
             project.storyboards = [sb for sb in project.storyboards if sb.episode_id != episode_id]
             project.updated_at = datetime.now()
             self.save_project(project)
+
 
 project_manager = ProjectManager()

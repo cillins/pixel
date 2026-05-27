@@ -12,10 +12,10 @@ Admin API Package
 from fastapi import APIRouter
 
 from .dashboard import router as dashboard_router
-from .users import router as users_router
 from .projects import router as projects_router
-from .tasks import router as tasks_router
 from .settings import router as settings_router
+from .tasks import router as tasks_router
+from .users import router as users_router
 
 # 创建主路由器
 router = APIRouter(prefix="/admin", tags=["admin"])

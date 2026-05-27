@@ -8,7 +8,6 @@ import {
   ReactFlow,
   Background,
   Connection,
-  Edge,
   BackgroundVariant,
   NodeTypes,
   useReactFlow,
@@ -22,11 +21,8 @@ import '@xyflow/react/dist/style.css';
 import { AppNode } from './nodes/AppNode';
 import { GroupNode } from './nodes/GroupNode';
 import { GradientEdge } from './edges/GradientEdge';
-import { AppNodeData, AppNodeType, NodeType, ContextMenuState, ContextMenuTarget } from './types/node';
-import {
-    X,
-    List
-} from 'lucide-react';
+import { NodeType } from './types/node';
+import { X } from 'lucide-react';
 import { CanvasContextMenu } from './controls/CanvasContextMenu';
 import { CanvasViewportControls } from './controls/CanvasViewportControls';
 import { CanvasShortcuts } from './controls/CanvasShortcuts';
@@ -39,6 +35,8 @@ import { useSocketInteraction } from './hooks/useSocketInteraction';
 import { useCanvasHotkeys } from './hooks/useCanvasHotkeys';
 import { useCanvasDragDrop } from './hooks/useCanvasDragDrop';
 import { useNodeSnapping } from './hooks/useNodeSnapping';
+import { useCanvasNavigation } from './hooks/useCanvasNavigation';
+import { useCanvasContextMenu } from './hooks/useCanvasContextMenu';
 import { Sidebar } from './panels/docks/CanvasLeftDock';
 import { useProjectStore } from '@lib/store/project';
 
@@ -329,69 +327,13 @@ function Flow() {
       saveImmediately();
   }, [saveImmediately]);
 
-  const handleSwitchNext = useCallback(() => {
-      if (!switchCanvas || !activeCanvasId) return;
-
-      if (activeCanvasType === 'asset') {
-          const currentAsset = assets.find(a => a.id === activeCanvasId);
-          if (!currentAsset) return;
-
-          // Filter assets by the same type as the current one to maintain context
-          // and sort them by name for consistent navigation
-          const sameTypeAssets = assets
-              .filter(a => a.type === currentAsset.type)
-              .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
-
-          if (sameTypeAssets.length === 0) return;
-
-          const currentIndex = sameTypeAssets.findIndex(item => item.id === activeCanvasId);
-          if (currentIndex === -1) return;
-
-          const nextIndex = (currentIndex + 1) % sameTypeAssets.length;
-          switchCanvas(sameTypeAssets[nextIndex].id, 'asset');
-
-      } else if (activeCanvasType === 'storyboard') {
-          // Use memoized sorted storyboards
-          if (sortedStoryboards.length === 0) return;
-
-          const currentIndex = sortedStoryboards.findIndex(item => item.id === activeCanvasId);
-          if (currentIndex === -1) return;
-
-          const nextIndex = (currentIndex + 1) % sortedStoryboards.length;
-          switchCanvas(sortedStoryboards[nextIndex].id, 'storyboard');
-      }
-  }, [activeCanvasType, activeCanvasId, assets, sortedStoryboards, switchCanvas]);
-
-  const handleSwitchPrev = useCallback(() => {
-       if (!switchCanvas || !activeCanvasId) return;
-
-      if (activeCanvasType === 'asset') {
-          const currentAsset = assets.find(a => a.id === activeCanvasId);
-          if (!currentAsset) return;
-
-          const sameTypeAssets = assets
-              .filter(a => a.type === currentAsset.type)
-              .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
-
-          if (sameTypeAssets.length === 0) return;
-
-          const currentIndex = sameTypeAssets.findIndex(item => item.id === activeCanvasId);
-          if (currentIndex === -1) return;
-
-          const prevIndex = (currentIndex - 1 + sameTypeAssets.length) % sameTypeAssets.length;
-          switchCanvas(sameTypeAssets[prevIndex].id, 'asset');
-
-      } else if (activeCanvasType === 'storyboard') {
-          // Use memoized sorted storyboards
-          if (sortedStoryboards.length === 0) return;
-
-          const currentIndex = sortedStoryboards.findIndex(item => item.id === activeCanvasId);
-          if (currentIndex === -1) return;
-
-          const prevIndex = (currentIndex - 1 + sortedStoryboards.length) % sortedStoryboards.length;
-          switchCanvas(sortedStoryboards[prevIndex].id, 'storyboard');
-      }
-  }, [activeCanvasType, activeCanvasId, assets, sortedStoryboards, switchCanvas]);
+  const { handleSwitchNext, handleSwitchPrev } = useCanvasNavigation({
+      activeCanvasType: (activeCanvasType as 'asset' | 'storyboard' | 'main') || null,
+      activeCanvasId: activeCanvasId || null,
+      assets,
+      storyboards: sortedStoryboards,
+      switchCanvas: switchCanvas || undefined,
+  });
 
   const { setClipboard, clipboard, pasteNodes } = useCanvasHotkeys({
     undo,
@@ -483,14 +425,18 @@ function Flow() {
       return null;
   }, [activeCanvasType, activeCanvasId]);
 
-  // Context Menu
-  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
-  const [contextMenuTarget, setContextMenuTarget] = useState<ContextMenuTarget | null>(null);
-
-  // Replacement Input Refs
-  const replaceVideoInputRef = React.useRef<HTMLInputElement>(null);
-  const replaceImageInputRef = React.useRef<HTMLInputElement>(null);
-  const replacementTargetRef = React.useRef<string | null>(null);
+  // Context Menu (delegated to hook)
+  const {
+      contextMenu, contextMenuTarget, setContextMenu, setContextMenuTarget,
+      replaceVideoInputRef, replaceImageInputRef,
+      onNodeContextMenu, onEdgeContextMenu, onPaneContextMenu, onPaneClick, onPaneDoubleClick,
+      handleCopyNode, handleReplaceMedia, handleDeleteNode, handleDeleteEdge,
+      handleReplaceFile, handleCreateAndConnect,
+  } = useCanvasContextMenu({
+      nodes, edges, setNodes, setEdges,
+      takeSnapshot, setClipboard,
+      handleCreateAndConnectManager,
+  });
 
   // --- Missing State from Canvas.tsx ---
     const {
@@ -522,119 +468,12 @@ function Flow() {
   const [dockConnectionStart, setDockConnectionStart] = useState<{ x: number, y: number } | null>(null);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
-  const handleReplaceFile = useCallback((e: React.ChangeEvent<HTMLInputElement>, type: 'image' | 'video') => {
-      takeSnapshot();
-      const file = e.target.files?.[0];
-      const targetId = replacementTargetRef.current;
-      if (file && targetId) {
-          const reader = new FileReader();
-          reader.onload = (e) => {
-              const result = e.target?.result as string;
-              if (type === 'image') {
-                  setNodes((nds) => nds.map(n => (n.id === targetId && n.type === 'appNode') ? { ...n, data: { ...n.data, image: result } } : n));
-              } else {
-                  setNodes((nds) => nds.map(n => (n.id === targetId && n.type === 'appNode') ? { ...n, data: { ...n.data, videoUri: result } } : n));
-              }
-          };
-          reader.readAsDataURL(file);
-      }
-      e.target.value = '';
-      setContextMenu(null);
-      replacementTargetRef.current = null;
-  }, [setNodes, takeSnapshot]);
-
-  const handleCreateAndConnect = useCallback((type: NodeType, data?: Partial<AppNodeData>) => {
-      handleCreateAndConnectManager(type, contextMenuTarget?.nodeId, nodes, edges, takeSnapshot, data);
-      setContextMenu(null);
-  }, [handleCreateAndConnectManager, contextMenuTarget, nodes, edges, takeSnapshot]);
-
-  const onNodeContextMenu = useCallback(
-    (event: React.MouseEvent, node: AppNodeType) => {
-      event.preventDefault();
-      setContextMenu({
-        visible: true,
-        x: event.clientX,
-        y: event.clientY,
-        id: node.id,
-      });
-      setContextMenuTarget({ type: 'node', id: node.id });
-    },
-    []
-  );
-
-  const onEdgeContextMenu = useCallback(
-    (event: React.MouseEvent, edge: Edge) => {
-      event.preventDefault();
-      setContextMenu({
-        visible: true,
-        x: event.clientX,
-        y: event.clientY,
-        id: edge.id,
-      });
-      setContextMenuTarget({ type: 'connection', id: edge.id });
-    },
-    []
-  );
-
-  const onPaneContextMenu = useCallback(
-    (event: React.MouseEvent | MouseEvent) => {
-      event.preventDefault();
-      setContextMenu({
-        visible: true,
-        x: event.clientX,
-        y: event.clientY,
-      });
-      setContextMenuTarget({ type: 'pane' });
-    },
-    []
-  );
-
-  const onPaneClick = useCallback(() => setContextMenu(null), []);
-
-  const handleCopyNode = useCallback((nodeId: string) => {
-      const targetNode = nodes.find(n => n.id === nodeId);
-      if (targetNode && targetNode.type === 'appNode') {
-          setClipboard(targetNode);
-      }
-  }, [nodes, setClipboard]);
-
-  const handleReplaceMedia = useCallback((nodeId: string, mediaType: 'image' | 'video') => {
-      replacementTargetRef.current = nodeId;
-      if (mediaType === 'video') replaceVideoInputRef.current?.click();
-      else replaceImageInputRef.current?.click();
-  }, []);
-
-  const handleDeleteNode = useCallback((nodeId: string) => {
-      takeSnapshot();
-      setNodes((nds) => nds.filter(n => n.id !== nodeId));
-  }, [setNodes, takeSnapshot]);
-
-  const handleDeleteEdge = useCallback((edgeId: string) => {
-      takeSnapshot();
-      setEdges((eds) => eds.filter(e => e.id !== edgeId));
-  }, [setEdges, takeSnapshot]);
-
   const handleAddToLibrary = useCallback((item: any) => {
       const type = item.type.includes('video') ? 'video' : 'image';
       // Prefer item.context (original generation context) over current context
       const targetContext = item.context || saveContext;
       saveAsset(type, item.src, item.title || 'Saved Asset', { prompt: item.title }, targetContext);
   }, [saveAsset, saveContext]);
-
-  // --- Double Click Handler ---
-  const onPaneDoubleClick = useCallback((event: React.MouseEvent) => {
-      event.preventDefault();
-      // Only trigger if clicking on the pane itself, not on nodes
-      if ((event.target as HTMLElement).classList.contains('react-flow__pane')) {
-           setContextMenu({
-              visible: true,
-              x: event.clientX,
-              y: event.clientY,
-              id: 'create-menu',
-           });
-           setContextMenuTarget({ type: 'create' });
-      }
-  }, []);
 
   // Memoized handlers for sidebar
   const handleHistoryItemClick = useCallback((item: any) => {
@@ -790,7 +629,7 @@ function Flow() {
         {(() => {
           const nodesByGroup = new Map<string, typeof nodes>();
           for (const n of nodes) {
-            const pid = (n as any).parentId as string | undefined;
+            const pid = n.parentId as string | undefined;
             if (pid) {
               const arr = nodesByGroup.get(pid);
               if (arr) arr.push(n);
@@ -826,7 +665,7 @@ function Flow() {
                 // Move all nodes in the group
                 setNodes((prevNodes) =>
                   prevNodes.map(node => {
-                    if ((node as any).parentId === gid) {
+                    if (node.parentId === gid) {
                       return {
                         ...node,
                         position: {

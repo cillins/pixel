@@ -8,6 +8,7 @@
  */
 
 import React, { Component, ErrorInfo, ReactNode } from "react";
+import * as Sentry from "@sentry/nextjs";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, RefreshCw } from "lucide-react";
 
@@ -37,12 +38,10 @@ export class ErrorBoundary extends Component<Props, State> {
     console.error("ErrorBoundary caught an error:", error, errorInfo);
     this.setState({ errorInfo });
 
-    // Report error to monitoring service if available
-    if (typeof window !== "undefined" && (window as any).errorReporter) {
-      (window as any).errorReporter.report(error, {
-        componentStack: errorInfo.componentStack,
-      });
-    }
+    // Report error to Sentry
+    Sentry.captureException(error, {
+      extra: { componentStack: errorInfo.componentStack },
+    });
   }
 
   private handleRetry = () => {

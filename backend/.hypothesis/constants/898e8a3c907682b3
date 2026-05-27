@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/provider/volcengine/image.py
+# hypothesis_version: 6.151.5
+
+[120, 200, 3686400, '*', '2048x2048', 'Authorization', 'Content-Type', 'application/json', 'auto', 'config', 'data', 'height', 'i2i', 'image', 'image_inputs', 'max_images', 'model', 'n', 'negative_prompt', 'prompt', 'seed', 'size', 't2i', 'url', 'user_id', 'variants', 'watermark', 'width', 'x']

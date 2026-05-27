@@ -3,13 +3,18 @@ Qwen Image Generation Service
 
 Handles Qwen image generation via DashScope API.
 """
+
 import logging
 from typing import Dict, List, Optional
 
 import httpx
 
 from src.services.provider.base import (
-    BaseImageService, ServiceResponse, TaskStatus, GenerationResult, map_provider_status
+    BaseImageService,
+    GenerationResult,
+    ServiceResponse,
+    TaskStatus,
+    map_provider_status,
 )
 from src.utils.image_processing import resolve_image_param
 
@@ -37,19 +42,19 @@ class QwenImageService(BaseImageService):
 
         # Validate model name using base class method
         import os
+
         config_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "models.json")
         self.validate_model_from_config(config_path, "image")
 
-    async def _generate_qwen_multimodal(self, prompt: str, model_name: str = None, api_key: str = None, **kwargs) -> ServiceResponse:
+    async def _generate_qwen_multimodal(
+        self, prompt: str, model_name: str = None, api_key: str = None, **kwargs
+    ) -> ServiceResponse:
         """Handle Qwen Multimodal generation (Edit/Fusion) via HTTP API (Synchronous)."""
         target_model = model_name or self.model_name
         url = "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation"
         effective_key = api_key or self.api_key
 
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {effective_key}"
-        }
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {effective_key}"}
 
         # Prepare content (images + text)
         images = kwargs.get("image_inputs") or []
@@ -64,10 +69,7 @@ class QwenImageService(BaseImageService):
 
         messages = [{"role": "user", "content": content}]
 
-        parameters = {
-            "n": kwargs.get("n", 1),
-            "watermark": kwargs.get("watermark", False)
-        }
+        parameters = {"n": kwargs.get("n", 1), "watermark": kwargs.get("watermark", False)}
 
         if "negative_prompt" in kwargs and kwargs["negative_prompt"]:
             parameters["negative_prompt"] = kwargs["negative_prompt"]
@@ -75,11 +77,7 @@ class QwenImageService(BaseImageService):
         if "size" in kwargs:
             parameters["size"] = kwargs["size"]
 
-        payload = {
-            "model": target_model,
-            "input": {"messages": messages},
-            "parameters": parameters
-        }
+        payload = {"model": target_model, "input": {"messages": messages}, "parameters": parameters}
 
         try:
             logger.info(f"Sending Qwen Multimodal request to {url} with model {target_model}")
@@ -104,13 +102,15 @@ class QwenImageService(BaseImageService):
             results = []
             if "results" in output:
                 for item in output["results"]:
-                    results.append(GenerationResult(
-                        url=item.get("url"),
-                        content=None,
-                        orig_prompt=item.get("orig_prompt"),
-                        actual_prompt=item.get("actual_prompt"),
-                        usage=usage
-                    ))
+                    results.append(
+                        GenerationResult(
+                            url=item.get("url"),
+                            content=None,
+                            orig_prompt=item.get("orig_prompt"),
+                            actual_prompt=item.get("actual_prompt"),
+                            usage=usage,
+                        )
+                    )
             elif "choices" in output:
                 for item in output["choices"]:
                     msg = item.get("message", {})
@@ -129,22 +129,18 @@ class QwenImageService(BaseImageService):
                     elif isinstance(content_data, str):
                         text_content = content_data
 
-                    results.append(GenerationResult(
-                        url=url,
-                        content=text_content,
-                        usage=usage
-                    ))
+                    results.append(GenerationResult(url=url, content=text_content, usage=usage))
 
             return ServiceResponse(
-                status=TaskStatus.SUCCEEDED,
-                results=results,
-                meta={"request_id": result_json.get("request_id")}
+                status=TaskStatus.SUCCEEDED, results=results, meta={"request_id": result_json.get("request_id")}
             )
         except Exception as e:
             logger.error(f"Qwen Multimodal Request Failed: {str(e)}")
             raise RuntimeError(f"Qwen Multimodal Service Error: {str(e)}")
 
-    async def _generate_qwen_text2image_single(self, prompt: str, actual_model: str, api_key: str = None, **kwargs) -> str:
+    async def _generate_qwen_text2image_single(
+        self, prompt: str, actual_model: str, api_key: str = None, **kwargs
+    ) -> str:
         """Generate single image async task, return task_id."""
         url = "https://dashscope.aliyuncs.com/api/v1/services/aigc/text2image/image-synthesis"
         effective_key = api_key or self.api_key
@@ -152,14 +148,14 @@ class QwenImageService(BaseImageService):
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {effective_key}",
-            "X-DashScope-Async": "enable"
+            "X-DashScope-Async": "enable",
         }
 
         parameters = {
             "size": kwargs.get("size", "1328*1328").replace("x", "*"),
             "n": 1,
             "prompt_extend": kwargs.get("prompt_extend", True),
-            "watermark": kwargs.get("watermark", False)
+            "watermark": kwargs.get("watermark", False),
         }
 
         if "seed" in kwargs:
@@ -169,11 +165,7 @@ class QwenImageService(BaseImageService):
         if "negative_prompt" in kwargs and kwargs["negative_prompt"]:
             input_data["negative_prompt"] = kwargs["negative_prompt"]
 
-        payload = {
-            "model": actual_model,
-            "input": input_data,
-            "parameters": parameters
-        }
+        payload = {"model": actual_model, "input": input_data, "parameters": parameters}
 
         async with httpx.AsyncClient() as client:
             response = await client.post(url, headers=headers, json=payload)
@@ -187,14 +179,11 @@ class QwenImageService(BaseImageService):
         """Handle Qwen generation via HTTP API.
         Dispatches to appropriate method based on model name.
         """
-        user_id = kwargs.get('user_id')
+        user_id = kwargs.get("user_id")
         api_key = self.get_effective_api_key(user_id)
         if not api_key:
             logger.error(f"No API key available for {self._provider_id}")
-            return ServiceResponse(
-                status=TaskStatus.FAILED,
-                error="API key not configured"
-            )
+            return ServiceResponse(status=TaskStatus.FAILED, error="API key not configured")
 
         kwargs = self.normalize_image_kwargs(**kwargs)
         actual_model = self.model_name
@@ -217,11 +206,13 @@ class QwenImageService(BaseImageService):
         try:
             task_ids = []
             for i in range(n):
-                logger.info(f"Qwen-Image starting task {i+1}/{n}")
+                logger.info(f"Qwen-Image starting task {i + 1}/{n}")
                 call_kwargs = {**kwargs}
                 if "seed" in kwargs:
                     call_kwargs["seed"] = kwargs["seed"] + i
-                task_id = await self._generate_qwen_text2image_single(prompt, actual_model, api_key=api_key, **call_kwargs)
+                task_id = await self._generate_qwen_text2image_single(
+                    prompt, actual_model, api_key=api_key, **call_kwargs
+                )
                 if task_id:
                     task_ids.append(task_id)
 
@@ -232,11 +223,7 @@ class QwenImageService(BaseImageService):
             return ServiceResponse(
                 status=TaskStatus.PENDING,
                 task_id=primary_task_id,
-                meta={
-                    "batch_task_ids": task_ids,
-                    "batch_size": n,
-                    "is_batch": len(task_ids) > 1
-                }
+                meta={"batch_task_ids": task_ids, "batch_size": n, "is_batch": len(task_ids) > 1},
             )
         except Exception as e:
             logger.error(f"Qwen-Image Request Failed: {str(e)}")
@@ -263,12 +250,14 @@ class QwenImageService(BaseImageService):
         results = []
         if "results" in output:
             for item in output["results"]:
-                results.append(GenerationResult(
-                    url=item.get("url"),
-                    orig_prompt=item.get("orig_prompt"),
-                    actual_prompt=item.get("actual_prompt"),
-                    usage=usage
-                ))
+                results.append(
+                    GenerationResult(
+                        url=item.get("url"),
+                        orig_prompt=item.get("orig_prompt"),
+                        actual_prompt=item.get("actual_prompt"),
+                        usage=usage,
+                    )
+                )
 
         return ServiceResponse(
             status=status,
@@ -278,8 +267,8 @@ class QwenImageService(BaseImageService):
             meta={
                 "submit_time": output.get("submit_time"),
                 "end_time": output.get("end_time"),
-                "request_id": result_json.get("request_id")
-            }
+                "request_id": result_json.get("request_id"),
+            },
         )
 
     async def check_status(self, task_id: str, user_id: Optional[str] = None) -> ServiceResponse:
@@ -289,10 +278,7 @@ class QwenImageService(BaseImageService):
         api_key = self.get_effective_api_key(user_id)
         if not api_key:
             logger.error(f"No API key available for {self._provider_id}")
-            return ServiceResponse(
-                status=TaskStatus.FAILED,
-                error="API key not configured"
-            )
+            return ServiceResponse(status=TaskStatus.FAILED, error="API key not configured")
 
         try:
             batch_task_ids = QwenImageService._batch_tasks.get(task_id)
@@ -326,28 +312,28 @@ class QwenImageService(BaseImageService):
                     status=TaskStatus.SUCCEEDED,
                     task_id=task_id,
                     results=all_results,
-                    meta={"batch_size": len(batch_task_ids), "completed": True}
+                    meta={"batch_size": len(batch_task_ids), "completed": True},
                 )
             elif any_failed and not all_results:
                 return ServiceResponse(
                     status=TaskStatus.FAILED,
                     task_id=task_id,
                     error=f"All batch tasks failed: {'; '.join(errors[:3])}",
-                    meta={"batch_size": len(batch_task_ids), "errors": errors}
+                    meta={"batch_size": len(batch_task_ids), "errors": errors},
                 )
             elif any_failed:
                 return ServiceResponse(
                     status=TaskStatus.SUCCEEDED,
                     task_id=task_id,
                     results=all_results,
-                    meta={"batch_size": len(batch_task_ids), "completed": True, "partial": True}
+                    meta={"batch_size": len(batch_task_ids), "completed": True, "partial": True},
                 )
             else:
                 return ServiceResponse(
                     status=TaskStatus.PROCESSING,
                     task_id=task_id,
                     results=all_results if all_results else None,
-                    meta={"batch_size": len(batch_task_ids), "completed": False}
+                    meta={"batch_size": len(batch_task_ids), "completed": False},
                 )
 
         except Exception as e:

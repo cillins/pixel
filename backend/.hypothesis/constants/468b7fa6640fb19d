@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/health.py
+# hypothesis_version: 6.151.5
+
+[500, 503, 1000, '/debug/info', '/health', '/health/detailed', '/health/live', '/health/ready', '/metrics', '/metrics/models', '/metrics/tasks', 'Pixel Backend', 'Redis not connected', 'SELECT 1', 'Service not ready', 'ai_services', 'alive', 'avg_latency_ms', 'components', 'connected_clients', 'database', 'degraded', 'disabled', 'enabled', 'environment', 'error', 'health', 'healthy', 'id', 'latency_ms', 'message', 'model_registry', 'models', 'name', 'not ready', 'platform', 'pool', 'provider', 'python_version', 'ready', 'redis', 'redis_enabled', 'redis_version', 'service', 'start_time', 'stats', 'status', 'storage_type', 'success_rate', 'summary', 'task_manager', 'timestamp', 'total', 'total_checks', 'total_failures', 'total_models', 'type', 'unhealthy', 'unknown', 'uptime_seconds', 'used_memory_human', 'version']

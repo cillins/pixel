@@ -5,24 +5,23 @@ Admin API - Tasks Routes
 """
 
 import logging
-from typing import Optional, List
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Query, Request
 
 from src.auth.dependencies import require_admin
 from src.auth.models import UserAuth
 from src.models.schemas import ResponseModel
-from src.models.admin_schemas import SystemSettingUpdateRequest
 from src.services.admin_service import admin_service
+from src.utils.errors import AppException, ErrorCode
 from src.utils.pagination import Paginator
-from src.utils.errors import ErrorCode, AppException
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/tasks", tags=["admin-tasks"])
 
 
-@router.get("", response_model=ResponseModel)
+@router.get("", response_model=ResponseModel, operation_id="admin_list_tasks")
 async def list_tasks(
     request: Request,
     page: int = Query(1, ge=1, description="Page number, starting from 1"),
@@ -42,6 +41,7 @@ async def list_tasks(
         filters = {}
         if filter:
             import json
+
             try:
                 filters = json.loads(filter)
             except json.JSONDecodeError:
@@ -74,14 +74,10 @@ async def list_tasks(
         return paginator.to_response(request)
     except Exception as e:
         logger.error(f"Error listing tasks: {e}")
-        raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)
 
 
-@router.get("/stats", response_model=ResponseModel)
+@router.get("/stats", response_model=ResponseModel, operation_id="admin_get_task_stats")
 async def get_task_stats(
     current_user: UserAuth = Depends(require_admin),
 ) -> ResponseModel:
@@ -96,11 +92,7 @@ async def get_task_stats(
         return ResponseModel(data=stats.model_dump())
     except Exception as e:
         logger.error(f"Error getting task stats: {e}")
-        raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)
 
 
 @router.get("/queue", response_model=ResponseModel)
@@ -118,11 +110,7 @@ async def get_task_queue_status(
         return ResponseModel(data=status.model_dump())
     except Exception as e:
         logger.error(f"Error getting task queue status: {e}")
-        raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)
 
 
 @router.get("/{task_id}", response_model=ResponseModel)
@@ -139,21 +127,13 @@ async def get_task_detail(
     try:
         task = await admin_service.get_task_detail(task_id)
         if not task:
-            raise AppException(
-                code=ErrorCode.NOT_FOUND,
-                message="Task not found",
-                status_code=404
-            )
+            raise AppException(code=ErrorCode.NOT_FOUND, message="Task not found", status_code=404)
         return ResponseModel(data=task.model_dump())
     except AppException:
         raise
     except Exception as e:
         logger.error(f"Error getting task detail: {e}")
-        raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)
 
 
 @router.post("/{task_id}/retry", response_model=ResponseModel)
@@ -169,11 +149,7 @@ async def retry_task(
     try:
         task = await admin_service.retry_task(task_id)
         if not task:
-            raise AppException(
-                code=ErrorCode.NOT_FOUND,
-                message="Task not found or cannot be retried",
-                status_code=404
-            )
+            raise AppException(code=ErrorCode.NOT_FOUND, message="Task not found or cannot be retried", status_code=404)
 
         return ResponseModel(
             data={
@@ -187,11 +163,7 @@ async def retry_task(
         raise
     except Exception as e:
         logger.error(f"Error retrying task: {e}")
-        raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)
 
 
 @router.delete("/{task_id}", response_model=ResponseModel)
@@ -207,11 +179,7 @@ async def delete_task(
     try:
         success = await admin_service.delete_task(task_id)
         if not success:
-            raise AppException(
-                code=ErrorCode.NOT_FOUND,
-                message="Task not found",
-                status_code=404
-            )
+            raise AppException(code=ErrorCode.NOT_FOUND, message="Task not found", status_code=404)
 
         return ResponseModel(
             data={
@@ -224,11 +192,7 @@ async def delete_task(
         raise
     except Exception as e:
         logger.error(f"Error deleting task: {e}")
-        raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)
 
 
 @router.post("/batch-retry", response_model=ResponseModel)
@@ -242,10 +206,12 @@ async def batch_retry_tasks(
     Requires admin privileges.
     """
     try:
-        from sqlmodel import Session, select
+        from datetime import datetime
+
+        from sqlmodel import Session
+
         from src.config.database import engine
         from src.models.entities import TaskDB
-        from datetime import datetime
 
         retried = []
         failed = []
@@ -281,11 +247,7 @@ async def batch_retry_tasks(
         )
     except Exception as e:
         logger.error(f"Error batch retrying tasks: {e}")
-        raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)
 
 
 @router.post("/batch-cancel", response_model=ResponseModel)
@@ -299,10 +261,12 @@ async def batch_cancel_tasks(
     Requires admin privileges.
     """
     try:
-        from sqlmodel import Session, select
+        from datetime import datetime
+
+        from sqlmodel import Session
+
         from src.config.database import engine
         from src.models.entities import TaskDB
-        from datetime import datetime
 
         cancelled = []
         failed = []
@@ -336,11 +300,7 @@ async def batch_cancel_tasks(
         )
     except Exception as e:
         logger.error(f"Error batch cancelling tasks: {e}")
-        raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)
 
 
 @router.post("/batch-delete", response_model=ResponseModel)
@@ -354,7 +314,8 @@ async def batch_delete_tasks(
     Requires admin privileges.
     """
     try:
-        from sqlmodel import Session, select
+        from sqlmodel import Session
+
         from src.config.database import engine
         from src.models.entities import TaskDB
 
@@ -384,11 +345,7 @@ async def batch_delete_tasks(
         )
     except Exception as e:
         logger.error(f"Error batch deleting tasks: {e}")
-        raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)
 
 
 @router.post("/cleanup-completed", response_model=ResponseModel)
@@ -402,21 +359,20 @@ async def cleanup_completed_tasks(
     Requires admin privileges.
     """
     try:
-        from sqlmodel import Session, select
-        from src.config.database import engine
-        from src.models.entities import TaskDB
         import time
         from datetime import datetime
+
+        from sqlmodel import Session, select
+
+        from src.config.database import engine
+        from src.models.entities import TaskDB
 
         cutoff_timestamp = time.time() - (days * 24 * 60 * 60)
 
         with Session(engine) as session:
             # Find completed tasks older than cutoff
             old_tasks = session.exec(
-                select(TaskDB).where(
-                    TaskDB.status == "success",
-                    TaskDB.completed_at < cutoff_timestamp
-                )
+                select(TaskDB).where(TaskDB.status == "success", TaskDB.completed_at < cutoff_timestamp)
             ).all()
 
             deleted_count = 0
@@ -436,8 +392,4 @@ async def cleanup_completed_tasks(
         )
     except Exception as e:
         logger.error(f"Error cleaning up completed tasks: {e}")
-        raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)

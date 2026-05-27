@@ -9,15 +9,16 @@ import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import IntEnum
-from typing import Optional, Callable, Dict, Any
+from typing import Any, Dict, Optional
 
-from prometheus_client import Gauge, Counter, Histogram
+from prometheus_client import Counter, Gauge, Histogram
 
 logger = logging.getLogger(__name__)
 
 
 class TaskPriority(IntEnum):
     """任务优先级"""
+
     LOW = 0
     NORMAL = 1
     HIGH = 2
@@ -31,6 +32,7 @@ class TaskQueueItem:
 
     支持优先级排序，优先级高的在前，相同优先级按创建时间排序。
     """
+
     priority: int = field(compare=True)
     created_at: float = field(compare=True)
     task_id: str = field(compare=False)
@@ -44,7 +46,7 @@ class TaskQueueItem:
         task_type: str,
         priority: TaskPriority = TaskPriority.NORMAL,
         user_id: Optional[str] = None,
-        project_id: Optional[str] = None
+        project_id: Optional[str] = None,
     ):
         self.priority = priority
         self.created_at = datetime.now().timestamp()
@@ -61,35 +63,20 @@ class TaskQueueItem:
 
 
 # Prometheus 指标
-QUEUE_SIZE_GAUGE = Gauge(
-    'task_queue_size',
-    'Current number of tasks in queue',
-    ['task_type']
-)
+QUEUE_SIZE_GAUGE = Gauge("task_queue_size", "Current number of tasks in queue", ["task_type"])
 
-TASKS_ENQUEUED_COUNTER = Counter(
-    'tasks_enqueued_total',
-    'Total number of tasks enqueued',
-    ['task_type', 'priority']
-)
+TASKS_ENQUEUED_COUNTER = Counter("tasks_enqueued_total", "Total number of tasks enqueued", ["task_type", "priority"])
 
-TASKS_DEQUEUED_COUNTER = Counter(
-    'tasks_dequeued_total',
-    'Total number of tasks dequeued',
-    ['task_type']
-)
+TASKS_DEQUEUED_COUNTER = Counter("tasks_dequeued_total", "Total number of tasks dequeued", ["task_type"])
 
 WAIT_TIME_HISTOGRAM = Histogram(
-    'task_wait_time_seconds',
-    'Time spent waiting in queue',
-    ['task_type'],
-    buckets=[0.1, 0.5, 1, 5, 10, 30, 60, 120, 300]
+    "task_wait_time_seconds",
+    "Time spent waiting in queue",
+    ["task_type"],
+    buckets=[0.1, 0.5, 1, 5, 10, 30, 60, 120, 300],
 )
 
-QUEUE_FULL_COUNTER = Counter(
-    'task_queue_full_total',
-    'Number of times queue was full'
-)
+QUEUE_FULL_COUNTER = Counter("task_queue_full_total", "Number of times queue was full")
 
 
 class TaskQueue:
@@ -115,11 +102,7 @@ class TaskQueue:
         self._registry_lock = asyncio.Lock()
 
         # 队列统计
-        self._stats = {
-            "total_enqueued": 0,
-            "total_dequeued": 0,
-            "rejected": 0
-        }
+        self._stats = {"total_enqueued": 0, "total_dequeued": 0, "rejected": 0}
 
         logger.info(f"TaskQueue initialized with maxsize={maxsize}")
 
@@ -150,7 +133,7 @@ class TaskQueue:
         priority: TaskPriority = TaskPriority.NORMAL,
         user_id: Optional[str] = None,
         project_id: Optional[str] = None,
-        timeout: Optional[float] = None
+        timeout: Optional[float] = None,
     ) -> bool:
         """
         将任务加入队列
@@ -170,11 +153,7 @@ class TaskQueue:
             asyncio.TimeoutError: 如果超时
         """
         item = TaskQueueItem(
-            task_id=task_id,
-            task_type=task_type,
-            priority=priority,
-            user_id=user_id,
-            project_id=project_id
+            task_id=task_id, task_type=task_type, priority=priority, user_id=user_id, project_id=project_id
         )
 
         # 检查队列是否已满
@@ -206,15 +185,11 @@ class TaskQueue:
         self._stats["total_enqueued"] += 1
 
         # 更新指标
-        TASKS_ENQUEUED_COUNTER.labels(
-            task_type=task_type,
-            priority=priority.name
-        ).inc()
+        TASKS_ENQUEUED_COUNTER.labels(task_type=task_type, priority=priority.name).inc()
         QUEUE_SIZE_GAUGE.labels(task_type=task_type).set(self._queue.qsize())
 
         logger.debug(
-            f"Task enqueued: {task_id} (type={task_type}, priority={priority.name}, "
-            f"queue_size={self._queue.qsize()})"
+            f"Task enqueued: {task_id} (type={task_type}, priority={priority.name}, queue_size={self._queue.qsize()})"
         )
 
         return True
@@ -309,7 +284,7 @@ class TaskQueue:
             **self._stats,
             "current_size": self._queue.qsize(),
             "max_size": self._maxsize,
-            "utilization": self._queue.qsize() / self._maxsize if self._maxsize > 0 else 0
+            "utilization": self._queue.qsize() / self._maxsize if self._maxsize > 0 else 0,
         }
 
     async def wait_for_empty(self, check_interval: float = 0.5):
@@ -358,10 +333,7 @@ class TaskQueue:
             任务 ID 列表
         """
         async with self._registry_lock:
-            return [
-                task_id for task_id, item in self._task_registry.items()
-                if item.task_type == task_type
-            ]
+            return [task_id for task_id, item in self._task_registry.items() if item.task_type == task_type]
 
     async def get_tasks_by_user(self, user_id: str) -> list:
         """
@@ -374,10 +346,7 @@ class TaskQueue:
             任务 ID 列表
         """
         async with self._registry_lock:
-            return [
-                task_id for task_id, item in self._task_registry.items()
-                if item.user_id == user_id
-            ]
+            return [task_id for task_id, item in self._task_registry.items() if item.user_id == user_id]
 
     async def get_tasks_by_project(self, project_id: str) -> list:
         """
@@ -390,7 +359,4 @@ class TaskQueue:
             任务 ID 列表
         """
         async with self._registry_lock:
-            return [
-                task_id for task_id, item in self._task_registry.items()
-                if item.project_id == project_id
-            ]
+            return [task_id for task_id, item in self._task_registry.items() if item.project_id == project_id]

@@ -1,12 +1,15 @@
 """
 Model configuration schemas.
 """
-from typing import List, Optional, Dict, Any, Literal
-from pydantic import BaseModel, Field, ConfigDict
+
+from typing import Any, Dict, List, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ModelCapability(BaseModel):
     """Model capabilities definition"""
+
     supports_first_frame: Optional[bool] = Field(None, alias="supportsFirstFrame")
     supports_last_frame: Optional[bool] = Field(None, alias="supportsLastFrame")
     supports_multi_image: Optional[bool] = Field(None, alias="supportsMultiImage")
@@ -19,10 +22,11 @@ class ModelCapability(BaseModel):
 
 class ModelConfig(BaseModel):
     """Model configuration"""
+
     id: str  # Composite ID in format 'provider/model_key'
     model_key: Optional[str] = None  # Original model key without provider prefix
     name: str
-    type: Literal['image', 'video', 'llm', 'audio', 'lyrics', 'music']
+    type: Literal["image", "video", "llm", "audio", "lyrics", "music"]
     provider: str
     provider_name: Optional[str] = Field(None, alias="providerName")  # Display name (e.g. "阿里")
     is_default: bool = Field(False, alias="isDefault")
@@ -41,9 +45,10 @@ class ModelConfig(BaseModel):
 
 class ProviderConfig(BaseModel):
     """Provider configuration"""
+
     id: str
     name: str
-    type: Literal['image', 'video', 'audio', 'lyrics', 'music', 'llm']
+    type: Literal["image", "video", "audio", "lyrics", "music", "llm"]
     enabled: bool
     api_key: Optional[str] = Field(None, alias="apiKey")
     base_url: Optional[str] = Field(None, alias="baseUrl")
@@ -52,6 +57,7 @@ class ProviderConfig(BaseModel):
 
 class ModelDefaults(BaseModel):
     """Model defaults configuration"""
+
     image: Optional[str] = None
     video: Optional[str] = None
     audio: Optional[str] = None
@@ -62,4 +68,5 @@ class ModelDefaults(BaseModel):
 
 class ModelsResponse(BaseModel):
     """Models API response format"""
+
     data: Dict[str, Dict[str, ModelConfig]]

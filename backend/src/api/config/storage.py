@@ -5,8 +5,8 @@ import logging
 from fastapi import APIRouter
 
 from src.models.schemas import ResponseModel
-from src.utils.errors import ErrorCode
 from src.services.storage_service import storage_manager
+from src.utils.errors import ErrorCode
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -14,6 +14,7 @@ router = APIRouter()
 
 class SignUrlRequest:
     """Request to sign a URL."""
+
     url: str
 
 

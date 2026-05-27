@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 class TaskPriority(int, Enum):
     """任务优先级"""
+
     LOW = 0
     NORMAL = 1
     HIGH = 2
@@ -28,7 +29,7 @@ class TaskConfig:
         retry_delay: int = 5,  # seconds
         timeout: int = 300,  # seconds
         exponential_backoff: bool = True,
-        max_concurrent: int = 5  # 最大并发数
+        max_concurrent: int = 5,  # 最大并发数
     ):
         self.max_retries = max_retries
         self.retry_delay = retry_delay

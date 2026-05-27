@@ -4,13 +4,14 @@ Audit Log Service
 操作审计日志服务，用于记录和查询审计日志。
 """
 
-import logging
-from typing import Optional, List, Dict, Any, Tuple
-from datetime import datetime
 import csv
 import io
+import logging
+from datetime import datetime
+from typing import Any, Dict, List, Optional, Tuple
 
-from sqlmodel import Session, select, func
+from sqlmodel import Session, func, select
+
 from src.config.database import engine
 from src.models.audit_log import AuditLogDB
 
@@ -120,9 +121,7 @@ class AuditLogService:
                         pass  # 忽略无效的日期格式
 
             # 获取总数
-            total = session.exec(
-                select(func.count()).select_from(query.subquery())
-            ).one()
+            total = session.exec(select(func.count()).select_from(query.subquery())).one()
 
             # 应用排序
             if sort_by == "created_at":
@@ -205,24 +204,35 @@ class AuditLogService:
             writer = csv.writer(output)
 
             # 写入表头
-            writer.writerow([
-                "ID", "User ID", "Username", "Action", "Resource Type",
-                "Resource ID", "IP Address", "Details", "Created At"
-            ])
+            writer.writerow(
+                [
+                    "ID",
+                    "User ID",
+                    "Username",
+                    "Action",
+                    "Resource Type",
+                    "Resource ID",
+                    "IP Address",
+                    "Details",
+                    "Created At",
+                ]
+            )
 
             # 写入数据
             for log in results:
-                writer.writerow([
-                    log.id,
-                    log.user_id or "",
-                    log.username or "",
-                    log.action,
-                    log.resource_type or "",
-                    log.resource_id or "",
-                    log.ip_address or "",
-                    str(log.details) if log.details else "",
-                    datetime.fromtimestamp(log.created_at).isoformat(),
-                ])
+                writer.writerow(
+                    [
+                        log.id,
+                        log.user_id or "",
+                        log.username or "",
+                        log.action,
+                        log.resource_type or "",
+                        log.resource_id or "",
+                        log.ip_address or "",
+                        str(log.details) if log.details else "",
+                        datetime.fromtimestamp(log.created_at).isoformat(),
+                    ]
+                )
 
             return output.getvalue()
 

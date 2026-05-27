@@ -1,12 +1,14 @@
 """
 Project-related schemas.
 """
-from typing import List, Optional, Dict, Any
-from datetime import datetime
-from pydantic import BaseModel, Field, field_validator, ConfigDict
 
-from .common import StoryboardStatus
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
 from .asset import Asset
+from .common import StoryboardStatus
 from .generation import GenerationRecord
 
 
@@ -16,7 +18,7 @@ class Episode(BaseModel):
     order: int
     desc: Optional[str] = None
     content: Optional[str] = None
-    status: StoryboardStatus = 'draft'
+    status: StoryboardStatus = "draft"
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -81,16 +83,18 @@ class CreateProjectRequest(BaseModel):
     chapters: Optional[List[Dict[str, Any]]] = Field(None, description="Chapters")
     assets: Optional[List[Dict[str, Any]]] = Field(None, description="Assets")
 
-    @field_validator('name')
+    @field_validator("name")
     @classmethod
     def validate_name(cls, v: str) -> str:
         """Validate project name"""
         if not v or not v.strip():
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException("name", "Project name cannot be empty")
 
         if len(v.strip()) > 200:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException("name", "Project name cannot exceed 200 characters")
 
         return v.strip()
@@ -112,6 +116,7 @@ class UpdateProjectRequest(BaseModel):
 
 class InitializationProgress(BaseModel):
     """Progress information for project initialization"""
+
     current_step: str = Field(default="", description="Current step name")
     percentage: int = Field(default=0, ge=0, le=100, description="Overall progress percentage")
     message: str = Field(default="", description="User-friendly progress message")
@@ -153,7 +158,7 @@ class CreateEpisodeRequest(BaseModel):
     title: str
     order: int
     desc: Optional[str] = None
-    status: StoryboardStatus = 'draft'
+    status: StoryboardStatus = "draft"
 
 
 class UpdateEpisodeRequest(BaseModel):

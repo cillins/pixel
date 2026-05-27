@@ -172,7 +172,8 @@ export const useModelStore = create<ModelStore>((set, get) => ({
         try {
             const response = await DefaultService.getProviders();
             // Backend returns BaseResponse with data containing { providers: [...] }
-            const providersList = response?.data?.providers || response?.data || [];
+            const resData = response?.data as { providers?: any[] } | any | null | undefined;
+            const providersList = resData?.providers || resData || [];
             set({ providers: providersList });
         } catch (error) {
             logger.error('Failed to fetch providers:', error);

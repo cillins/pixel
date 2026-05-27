@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/agent_engine/toolkit.py
+# hypothesis_version: 6.151.5
+
+['SKILL.md', 'add', 'register', 'register_agent_skill', 'skills']

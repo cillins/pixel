@@ -43,6 +43,7 @@ test-results/
 
 # Backend data
 backend/data/
+backend/.dev_jwt_secret
 
 # Claude Code
 .omc/

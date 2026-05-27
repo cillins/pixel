@@ -3,13 +3,14 @@ Z-Image Generation Service
 
 Handles Z-Image Turbo generation via DashScope API.
 """
+
 import logging
 import time
 from typing import Optional
 
 import httpx
 
-from src.services.provider.base import BaseImageService, ServiceResponse, TaskStatus, GenerationResult
+from src.services.provider.base import BaseImageService, GenerationResult, ServiceResponse, TaskStatus
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +36,7 @@ class ZImageService(BaseImageService):
 
         # Validate model name using base class method
         import os
+
         config_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "models.json")
         self.validate_model_from_config(config_path, "image")
 
@@ -43,10 +45,7 @@ class ZImageService(BaseImageService):
         url = "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation"
         effective_key = api_key or self.api_key
 
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {effective_key}"
-        }
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {effective_key}"}
 
         # Handle size parameter
         size = kwargs.get("size", "1024*1536")
@@ -62,19 +61,12 @@ class ZImageService(BaseImageService):
 
         payload = {
             "model": actual_model,
-            "input": {
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": [{"text": prompt}]
-                    }
-                ]
-            },
+            "input": {"messages": [{"role": "user", "content": [{"text": prompt}]}]},
             "parameters": {
                 "prompt_extend": prompt_extend,
                 "negative_prompt": kwargs.get("negative_prompt", ""),
-                "size": size
-            }
+                "size": size,
+            },
         }
 
         if "seed" in kwargs:
@@ -114,24 +106,18 @@ class ZImageService(BaseImageService):
             raise RuntimeError("No image URL found in Z-Image response")
 
         return GenerationResult(
-            url=image_url,
-            orig_prompt=prompt,
-            actual_prompt=rewritten_prompt if prompt_extend else prompt,
-            usage=usage
+            url=image_url, orig_prompt=prompt, actual_prompt=rewritten_prompt if prompt_extend else prompt, usage=usage
         )
 
     async def generate(self, prompt: str, **kwargs) -> ServiceResponse:
         """Generate image using Z-Image Turbo (Sync HTTP).
         Since Z-Image API only supports one at a time, call multiple times for multiple images.
         """
-        user_id = kwargs.get('user_id')
+        user_id = kwargs.get("user_id")
         api_key = self.get_effective_api_key(user_id)
         if not api_key:
             logger.error(f"No API key available for {self._provider_id}")
-            return ServiceResponse(
-                status=TaskStatus.FAILED,
-                error="API key not configured"
-            )
+            return ServiceResponse(status=TaskStatus.FAILED, error="API key not configured")
 
         kwargs = self.normalize_image_kwargs(**kwargs)
         actual_model = self.model_name
@@ -150,7 +136,7 @@ class ZImageService(BaseImageService):
         try:
             results = []
             for i in range(n):
-                logger.info(f"Z-Image generating {i+1}/{n}")
+                logger.info(f"Z-Image generating {i + 1}/{n}")
                 call_kwargs = {**kwargs}
                 if "seed" in kwargs:
                     call_kwargs["seed"] = kwargs["seed"] + i
@@ -161,7 +147,7 @@ class ZImageService(BaseImageService):
                 status=TaskStatus.SUCCEEDED,
                 task_id=f"zimage-batch-{time.time()}",
                 results=results,
-                meta={"batch_size": n}
+                meta={"batch_size": n},
             )
 
         except Exception as e:
@@ -175,5 +161,5 @@ class ZImageService(BaseImageService):
         return ServiceResponse(
             status=TaskStatus.UNKNOWN,
             task_id=task_id,
-            error="Z-Image service is synchronous; status check is not applicable."
+            error="Z-Image service is synchronous; status check is not applicable.",
         )

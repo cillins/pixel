@@ -6,13 +6,12 @@
 
 import asyncio
 import logging
-from typing import Dict, Any, Optional, List
+from typing import Any, Dict, List, Optional
 
-from src.services.task.queue import TaskQueue, TaskPriority
-from src.services.task.executor import TaskExecutor, ExecutionStatus, TaskExecutionResult
-from src.repositories.task_repository_async import AsyncTaskRepository
 from src.config.database_async import get_async_session_context
-from src.models.entities import TaskDB
+from src.repositories.task_repository_async import AsyncTaskRepository
+from src.services.task.executor import ExecutionStatus, TaskExecutionResult, TaskExecutor
+from src.services.task.queue import TaskPriority, TaskQueue
 
 logger = logging.getLogger(__name__)
 
@@ -33,11 +32,7 @@ class TaskScheduler:
     - 优雅关闭
     """
 
-    def __init__(
-        self,
-        num_workers: int = 5,
-        queue_maxsize: int = 1000
-    ):
+    def __init__(self, num_workers: int = 5, queue_maxsize: int = 1000):
         """
         初始化任务调度器
 
@@ -65,7 +60,7 @@ class TaskScheduler:
             "tasks_completed": 0,
             "tasks_failed": 0,
             "tasks_retried": 0,
-            "tasks_cancelled": 0
+            "tasks_cancelled": 0,
         }
 
         logger.info(f"TaskScheduler initialized with {num_workers} workers")
@@ -79,7 +74,6 @@ class TaskScheduler:
     def executor(self) -> TaskExecutor:
         """获取任务执行器"""
         return self._executor
-
 
     async def start(self):
         """启动调度器"""
@@ -95,10 +89,7 @@ class TaskScheduler:
 
         # 启动工作线程
         for i in range(self._num_workers):
-            worker = asyncio.create_task(
-                self._worker_loop(f"worker-{i}"),
-                name=f"task-worker-{i}"
-            )
+            worker = asyncio.create_task(self._worker_loop(f"worker-{i}"), name=f"task-worker-{i}")
             self._workers.append(worker)
 
         logger.info(f"TaskScheduler started with {self._num_workers} workers")
@@ -143,7 +134,7 @@ class TaskScheduler:
         params: Dict[str, Any],
         user_id: Optional[str] = None,
         project_id: Optional[str] = None,
-        priority: TaskPriority = TaskPriority.NORMAL
+        priority: TaskPriority = TaskPriority.NORMAL,
     ) -> bool:
         """
         提交任务到调度器
@@ -164,11 +155,7 @@ class TaskScheduler:
         try:
             # 加入队列
             success = await self._queue.enqueue(
-                task_id=task_id,
-                task_type=task_type,
-                priority=priority,
-                user_id=user_id,
-                project_id=project_id
+                task_id=task_id, task_type=task_type, priority=priority, user_id=user_id, project_id=project_id
             )
 
             if success:
@@ -209,10 +196,7 @@ class TaskScheduler:
             # 更新数据库状态
             async with get_async_session_context() as session:
                 repo = AsyncTaskRepository(session)
-                await repo.update_task_status(
-                    task_id=task_id,
-                    status="cancelled"
-                )
+                await repo.update_task_status(task_id=task_id, status="cancelled")
 
             logger.info(f"Task cancelled: {task_id}")
 
@@ -283,10 +267,7 @@ class TaskScheduler:
                 return
 
             # 更新状态为处理中
-            await repo.update_task_status(
-                task_id=task_id,
-                status="processing"
-            )
+            await repo.update_task_status(task_id=task_id, status="processing")
 
         # 提取提供商和模型
         provider = task_db.provider or "default"
@@ -301,18 +282,13 @@ class TaskScheduler:
             model=model,
             params=params,
             retry_count=task_db.retry_count,
-            cancellation_event=cancellation_event
+            cancellation_event=cancellation_event,
         )
 
         # 处理结果
         await self._handle_execution_result(task_id, item, result)
 
-    async def _handle_execution_result(
-        self,
-        task_id: str,
-        item,
-        result: TaskExecutionResult
-    ):
+    async def _handle_execution_result(self, task_id: str, item, result: TaskExecutionResult):
         """
         处理执行结果
 
@@ -328,11 +304,7 @@ class TaskScheduler:
 
             if result.status == ExecutionStatus.SUCCESS:
                 # 成功
-                await repo.update_task_status(
-                    task_id=task_id,
-                    status="success",
-                    result=result.result
-                )
+                await repo.update_task_status(task_id=task_id, status="success", result=result.result)
 
                 self._stats["tasks_completed"] += 1
 
@@ -340,10 +312,7 @@ class TaskScheduler:
 
             elif result.status == ExecutionStatus.CANCELLED:
                 # 取消
-                await repo.update_task_status(
-                    task_id=task_id,
-                    status="cancelled"
-                )
+                await repo.update_task_status(task_id=task_id, status="cancelled")
 
                 self._stats["tasks_cancelled"] += 1
 
@@ -352,24 +321,18 @@ class TaskScheduler:
             elif result.status == ExecutionStatus.RETRYABLE:
                 # 可重试
                 should_retry = await self._executor.should_retry(
-                    task_type=task_type,
-                    retry_count=item.retry_count or 0,
-                    result=result
+                    task_type=task_type, retry_count=item.retry_count or 0, result=result
                 )
 
                 if should_retry:
                     # 计算重试延迟
-                    delay = self._executor.calculate_retry_delay(
-                        task_type=task_type,
-                        retry_count=item.retry_count or 0
-                    )
+                    delay = self._executor.calculate_retry_delay(task_type=task_type, retry_count=item.retry_count or 0)
 
                     # 更新重试状态
-                    await repo.update_by_id(task_id, {
-                        "status": "retrying",
-                        "retry_count": (item.retry_count or 0) + 1,
-                        "error": result.error
-                    })
+                    await repo.update_by_id(
+                        task_id,
+                        {"status": "retrying", "retry_count": (item.retry_count or 0) + 1, "error": result.error},
+                    )
 
                     self._stats["tasks_retried"] += 1
 
@@ -380,7 +343,7 @@ class TaskScheduler:
                         task_type=task_type,
                         priority=TaskPriority.NORMAL,
                         user_id=item.user_id,
-                        project_id=item.project_id
+                        project_id=item.project_id,
                     )
 
                     logger.info(f"Task retrying: {task_id} (delay={delay:.1f}s)")
@@ -388,9 +351,7 @@ class TaskScheduler:
                 else:
                     # 重试次数耗尽，标记为失败
                     await repo.update_task_status(
-                        task_id=task_id,
-                        status="failed",
-                        error=result.error or "Max retries exceeded"
+                        task_id=task_id, status="failed", error=result.error or "Max retries exceeded"
                     )
 
                     self._stats["tasks_failed"] += 1
@@ -399,11 +360,7 @@ class TaskScheduler:
 
             else:
                 # 失败（不可重试）
-                await repo.update_task_status(
-                    task_id=task_id,
-                    status="failed",
-                    error=result.error
-                )
+                await repo.update_task_status(task_id=task_id, status="failed", error=result.error)
 
                 self._stats["tasks_failed"] += 1
 
@@ -425,10 +382,7 @@ class TaskScheduler:
                 recovered_count = 0
                 for task_db in pending_tasks:
                     # 重置状态为 pending
-                    await repo.update_task_status(
-                        task_id=task_db.id,
-                        status="pending"
-                    )
+                    await repo.update_task_status(task_id=task_db.id, status="pending")
 
                     # 加入队列
                     await self._queue.enqueue(
@@ -436,7 +390,7 @@ class TaskScheduler:
                         task_type=task_db.type,
                         priority=TaskPriority.NORMAL,
                         user_id=task_db.user_id,
-                        project_id=task_db.project_id
+                        project_id=task_db.project_id,
                     )
 
                     recovered_count += 1
@@ -454,5 +408,5 @@ class TaskScheduler:
             "queue_stats": self._queue.get_stats(),
             "executor_stats": self._executor.get_stats(),
             "running": self._running,
-            "num_workers": self._num_workers
+            "num_workers": self._num_workers,
         }

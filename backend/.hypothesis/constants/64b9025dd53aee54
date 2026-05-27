@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/admin_service/dashboard.py
+# hypothesis_version: 6.151.5
+
+[0.0, '/', 'active_tasks', 'completed_tasks', 'created', 'email', 'failed', 'failed_tasks', 'model', 'name', 'pending', 'pending_tasks', 'processing', 'project', 'status', 'status_changed', 'success', 'task', 'total_projects', 'total_tasks', 'total_users', 'type', 'user']

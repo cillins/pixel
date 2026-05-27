@@ -1,20 +1,24 @@
-import httpx
-import logging
 import asyncio
-import json
-import time
-import jwt
 import base64
-from typing import Optional, Dict, Any, List, Union
+import json
+import logging
+import time
+from typing import Any, Dict, List, Optional, Union
 from urllib.parse import urlparse
 
-from src.services.provider.base import BaseVideoService, ServiceResponse, TaskStatus, GenerationResult
-from src.config.settings import KLING_ACCESS_KEY, KLING_SECRET_KEY, KLING_API_BASE
+import httpx
+import jwt
+
+from src.config.settings import KLING_ACCESS_KEY, KLING_API_BASE, KLING_SECRET_KEY
+from src.services.provider.base import BaseVideoService, GenerationResult, ServiceResponse, TaskStatus
 
 logger = logging.getLogger(__name__)
 
+
 class KlingVideoService(BaseVideoService):
-    def __init__(self, model_name: str = "kling-v1", access_key: Optional[str] = None, secret_key: Optional[str] = None, **kwargs):
+    def __init__(
+        self, model_name: str = "kling-v1", access_key: Optional[str] = None, secret_key: Optional[str] = None, **kwargs
+    ):
         super().__init__(model_name, api_key=access_key, **kwargs)
         self.access_key = self.api_key
         self.secret_key = secret_key
@@ -62,7 +66,7 @@ class KlingVideoService(BaseVideoService):
                     response = await client.get(image_input)
                     response.raise_for_status()
                     image_bytes = response.content
-                base64_data = base64.b64encode(image_bytes).decode('utf-8')
+                base64_data = base64.b64encode(image_bytes).decode("utf-8")
                 logger.info(f"Converted URL image to base64 (length: {len(base64_data)})")
                 return base64_data
             except Exception as e:
@@ -74,19 +78,15 @@ class KlingVideoService(BaseVideoService):
         return image_input
 
     def _generate_jwt_token(self, access_key: str, secret_key: str) -> str:
-        """ 生成 JWT token for Kling API authentication.
-        """
+        """生成 JWT token for Kling API authentication."""
         if not access_key or not secret_key:
             raise ValueError("KLING_ACCESS_KEY and KLING_SECRET_KEY are required")
 
-        headers = {
-            "alg": "HS256",
-            "typ": "JWT"
-        }
+        headers = {"alg": "HS256", "typ": "JWT"}
         payload = {
             "iss": access_key,
             "exp": int(time.time()) + 1800,  # Valid for 30 minutes
-            "nbf": int(time.time()) - 5      # Valid from 5 seconds ago
+            "nbf": int(time.time()) - 5,  # Valid from 5 seconds ago
         }
 
         # PyJWT encode returns a string in v2+
@@ -95,37 +95,31 @@ class KlingVideoService(BaseVideoService):
 
     def _get_headers(self, access_key: str, secret_key: str) -> Dict[str, str]:
         token = self._generate_jwt_token(access_key, secret_key)
-        return {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {token}"
-        }
+        return {"Content-Type": "application/json", "Authorization": f"Bearer {token}"}
 
     async def generate(self, prompt: str, **kwargs) -> ServiceResponse:
-        """ 生成 video using Kling AI.
+        """生成 video using Kling AI.
         Supports:
         - OmniVideo (kling-video-o1)
         - TextToVideo
         - ImageToVideo
         - MultiImageToVideo
         """
-        user_id = kwargs.get('user_id')
+        user_id = kwargs.get("user_id")
         key_config = self.get_effective_api_key_with_config(user_id)
-        if not key_config or not key_config.get('api_key'):
+        if not key_config or not key_config.get("api_key"):
             logger.error(f"No API key available for {self._provider_id}")
-            return ServiceResponse(
-                status=TaskStatus.FAILED,
-                error="API key not configured"
-            )
+            return ServiceResponse(status=TaskStatus.FAILED, error="API key not configured")
 
-        api_key = key_config['api_key']
-        extra_config = key_config.get('extra_config', {})
+        api_key = key_config["api_key"]
+        extra_config = key_config.get("extra_config", {})
 
         # Get secret_key from extra_config or fallback to system env
-        secret_key = extra_config.get('secret_key') or self.secret_key
+        secret_key = extra_config.get("secret_key") or self.secret_key
 
         # Pass keys through kwargs for internal methods
-        kwargs['_access_key'] = api_key
-        kwargs['_secret_key'] = secret_key
+        kwargs["_access_key"] = api_key
+        kwargs["_secret_key"] = secret_key
 
         # 1. OmniVideo Dispatch
         # Explicit model name or mode_type
@@ -167,10 +161,10 @@ class KlingVideoService(BaseVideoService):
         """
         mode = kwargs.get("mode")
         aspect_ratio = kwargs.get("aspect_ratio")
-        
+
         quality = kwargs.get("quality")
         resolution = kwargs.get("resolution")
-        
+
         # 1. Resolve Mode
         if not mode:
             if quality == "Professional":
@@ -185,10 +179,10 @@ class KlingVideoService(BaseVideoService):
                 # 标准: 1280*720, 720*1280
                 elif "1280" in resolution or "720" in resolution:
                     mode = "std"
-            
+
             if not mode:
-                mode = "std" # 默认
-        
+                mode = "std"  # 默认
+
         # 2. Resolve Aspect Ratio
         if not aspect_ratio:
             if resolution:
@@ -203,19 +197,19 @@ class KlingVideoService(BaseVideoService):
                         aspect_ratio = "1:1"
                 except (ValueError, TypeError, ZeroDivisionError):
                     pass
-            
+
             if not aspect_ratio:
-                aspect_ratio = "16:9" # 默认
-                
+                aspect_ratio = "16:9"  # 默认
+
         return {"mode": mode, "aspect_ratio": aspect_ratio}
 
     async def _generate_omni(self, prompt: str, **kwargs) -> ServiceResponse:
         url = f"{self.base_url}/videos/omni-video"
         params = self._get_kling_params(kwargs)
-        
+
         # 进程 image_list for Kling format
         image_list = kwargs.get("image_list", [])
-        
+
         # If no image_list was passed, build from normalized image_inputs
         if not image_list:
             image_inputs = kwargs.get("image_inputs") or []
@@ -223,7 +217,7 @@ class KlingVideoService(BaseVideoService):
                 image_inputs = [image_inputs]
             if image_inputs:
                 image_list = [{"image_url": image} for image in image_inputs]
-        
+
         if image_list:
             processed_image_list = []
             for item in image_list:
@@ -239,7 +233,7 @@ class KlingVideoService(BaseVideoService):
                 else:
                     processed_image_list.append(item)
             image_list = processed_image_list
-        
+
         payload = {
             "model_name": self.model_name if self.model_name else "kling-video-o1",
             "prompt": prompt,
@@ -250,10 +244,10 @@ class KlingVideoService(BaseVideoService):
             "aspect_ratio": params["aspect_ratio"],
             "duration": str(kwargs.get("duration", "5")),
             "callback_url": kwargs.get("callback_url"),
-            "external_task_id": kwargs.get("external_task_id")
+            "external_task_id": kwargs.get("external_task_id"),
         }
-        access_key = kwargs.get('_access_key')
-        secret_key = kwargs.get('_secret_key')
+        access_key = kwargs.get("_access_key")
+        secret_key = kwargs.get("_secret_key")
         return await self._send_request(url, payload, "omni", access_key, secret_key)
 
     async def _generate_text2video(self, prompt: str, **kwargs) -> ServiceResponse:
@@ -269,10 +263,10 @@ class KlingVideoService(BaseVideoService):
             "duration": str(kwargs.get("duration", "5")),
             "camera_control": kwargs.get("camera_control"),
             "callback_url": kwargs.get("callback_url"),
-            "external_task_id": kwargs.get("external_task_id")
+            "external_task_id": kwargs.get("external_task_id"),
         }
-        access_key = kwargs.get('_access_key')
-        secret_key = kwargs.get('_secret_key')
+        access_key = kwargs.get("_access_key")
+        secret_key = kwargs.get("_secret_key")
         return await self._send_request(url, payload, "text2video", access_key, secret_key)
 
     async def _generate_image2video(self, prompt: str, **kwargs) -> ServiceResponse:
@@ -282,38 +276,38 @@ class KlingVideoService(BaseVideoService):
             image_inputs = [image_inputs]
         image = image_inputs[0] if len(image_inputs) > 0 else None
         image_tail = image_inputs[1] if len(image_inputs) > 1 else None
-        
+
         # 进程 images for Kling format (pure base64 without data URI scheme)
         if image:
             image = await self._process_image_for_kling(image)
             logger.info(f"Processed first frame image for Kling (base64 length: {len(image) if image else 0})")
-        
+
         if image_tail:
             image_tail = await self._process_image_for_kling(image_tail)
             logger.info(f"Processed tail frame image for Kling (base64 length: {len(image_tail) if image_tail else 0})")
-        
+
         params = self._get_kling_params(kwargs)
         payload = {
             "model_name": self.model_name,
             "image": image,
             "image_tail": image_tail,
-            "prompt": prompt, # 可选 in I2V but good to have
+            "prompt": prompt,  # 可选 in I2V but good to have
             "negative_prompt": kwargs.get("negative_prompt", ""),
             "cfg_scale": float(kwargs.get("cfg_scale", 0.5)),
             "mode": params["mode"],
             "duration": str(kwargs.get("duration", "5")),
             "camera_control": kwargs.get("camera_control"),
             "callback_url": kwargs.get("callback_url"),
-            "external_task_id": kwargs.get("external_task_id")
+            "external_task_id": kwargs.get("external_task_id"),
         }
-        access_key = kwargs.get('_access_key')
-        secret_key = kwargs.get('_secret_key')
+        access_key = kwargs.get("_access_key")
+        secret_key = kwargs.get("_secret_key")
         return await self._send_request(url, payload, "image2video", access_key, secret_key)
 
     async def _generate_multi_image(self, prompt: str, **kwargs) -> ServiceResponse:
         url = f"{self.base_url}/videos/multi-image2video"
         params = self._get_kling_params(kwargs)
-        
+
         # 进程 image_list for Kling format
         image_list = kwargs.get("image_list", [])
         if image_list:
@@ -328,7 +322,7 @@ class KlingVideoService(BaseVideoService):
                 else:
                     processed_image_list.append(item)
             image_list = processed_image_list
-        
+
         payload = {
             "model_name": self.model_name if self.model_name else "kling-v1-6",
             "image_list": image_list,
@@ -338,13 +332,20 @@ class KlingVideoService(BaseVideoService):
             "duration": str(kwargs.get("duration", "5")),
             "aspect_ratio": params["aspect_ratio"],
             "callback_url": kwargs.get("callback_url"),
-            "external_task_id": kwargs.get("external_task_id")
+            "external_task_id": kwargs.get("external_task_id"),
         }
-        access_key = kwargs.get('_access_key')
-        secret_key = kwargs.get('_secret_key')
+        access_key = kwargs.get("_access_key")
+        secret_key = kwargs.get("_secret_key")
         return await self._send_request(url, payload, "multi-image2video", access_key, secret_key)
 
-    async def _send_request(self, url: str, payload: Dict, task_type: str, access_key: Optional[str] = None, secret_key: Optional[str] = None) -> ServiceResponse:
+    async def _send_request(
+        self,
+        url: str,
+        payload: Dict,
+        task_type: str,
+        access_key: Optional[str] = None,
+        secret_key: Optional[str] = None,
+    ) -> ServiceResponse:
         payload = {k: v for k, v in payload.items() if v is not None}
 
         try:
@@ -368,38 +369,30 @@ class KlingVideoService(BaseVideoService):
             task_id = task_data.get("task_id")
 
             if not task_id:
-                 raise ValueError(f"No task_id in response: {data}")
+                raise ValueError(f"No task_id in response: {data}")
 
             return ServiceResponse(
                 task_id=str(task_id),
                 status=TaskStatus.QUEUED,
-                meta={
-                    "provider": "kling",
-                    "task_type": task_type,
-                    "raw_response": data
-                }
+                meta={"provider": "kling", "task_type": task_type, "raw_response": data},
             )
         except Exception as e:
             logger.error(f"Kling Request Failed: {e}")
-            return ServiceResponse(
-                task_id="failed",
-                status=TaskStatus.FAILED,
-                error=str(e)
-            )
+            return ServiceResponse(task_id="failed", status=TaskStatus.FAILED, error=str(e))
 
     async def check_status(self, task_id: str, **kwargs) -> ServiceResponse:
         """
         Check status. Since we don't persist the task type,
         we try endpoints in order of likelihood or user preference.
         """
-        access_key = kwargs.get('access_key') or self.access_key
-        secret_key = kwargs.get('secret_key') or self.secret_key
+        access_key = kwargs.get("access_key") or self.access_key
+        secret_key = kwargs.get("secret_key") or self.secret_key
 
         endpoints = [
             ("text2video", f"{self.base_url}/videos/text2video/{task_id}"),
             ("image2video", f"{self.base_url}/videos/image2video/{task_id}"),
             ("omni", f"{self.base_url}/videos/omni-video/{task_id}"),
-            ("multi-image", f"{self.base_url}/videos/multi-image2video/{task_id}")
+            ("multi-image", f"{self.base_url}/videos/multi-image2video/{task_id}"),
         ]
 
         last_error = None
@@ -427,7 +420,7 @@ class KlingVideoService(BaseVideoService):
             return ServiceResponse(
                 task_id=task_id,
                 status=TaskStatus.UNKNOWN,
-                error=f"Task not found in any endpoint. Last error: {last_error}"
+                error=f"Task not found in any endpoint. Last error: {last_error}",
             )
 
         return self._parse_status_response(found_data, task_id)
@@ -435,37 +428,33 @@ class KlingVideoService(BaseVideoService):
     def _parse_status_response(self, data: Dict, task_id: str) -> ServiceResponse:
         task_data = data.get("data", {})
         status_str = task_data.get("task_status", "").lower()
-        
+
         status_map = {
             "submitted": TaskStatus.QUEUED,
             "processing": TaskStatus.PROCESSING,
             "succeed": TaskStatus.SUCCEEDED,
-            "failed": TaskStatus.FAILED
+            "failed": TaskStatus.FAILED,
         }
-        
+
         status = status_map.get(status_str, TaskStatus.UNKNOWN)
-        
+
         results = []
         if status == TaskStatus.SUCCEEDED:
-             task_result = task_data.get("task_result", {})
-             videos = task_result.get("videos", [])
-             if videos:
-                 for v in videos:
-                     results.append(GenerationResult(
-                         url=v.get("url"),
-                         content_type="video/mp4",
-                         meta=v
-                     ))
-        
+            task_result = task_data.get("task_result", {})
+            videos = task_result.get("videos", [])
+            if videos:
+                for v in videos:
+                    results.append(GenerationResult(url=v.get("url"), content_type="video/mp4", meta=v))
+
         error_msg = None
         if status == TaskStatus.FAILED:
             error_msg = task_data.get("task_status_msg")
-            
+
         return ServiceResponse(
             task_id=task_id,
             status=status,
             results=results,
             output={"video_url": results[0].url} if results else {},
             error=error_msg,
-            meta=data
+            meta=data,
         )

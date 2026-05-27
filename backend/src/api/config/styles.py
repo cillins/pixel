@@ -10,7 +10,7 @@ from fastapi import APIRouter
 from src.config.settings import REDIS_ENABLED
 from src.models.schemas import ResponseModel
 from src.services.cache_service import get_cache_service
-from src.utils.errors import AppException, ErrorCode, ResourceNotFoundException, BusinessException
+from src.utils.errors import AppException, BusinessException, ErrorCode, ResourceNotFoundException
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -33,7 +33,7 @@ async def get_styles():
 
         result = {"styles": []}
         if os.path.exists(styles_path):
-            with open(styles_path, 'r', encoding='utf-8') as f:
+            with open(styles_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 result = {"styles": data.get("styles", [])}
 
@@ -57,15 +57,15 @@ async def create_style(style: dict):
         if not os.path.exists(styles_path):
             data = {"styles": []}
         else:
-            with open(styles_path, 'r', encoding='utf-8') as f:
+            with open(styles_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
 
-        if 'id' not in style or not style['id']:
-            style['id'] = str(uuid.uuid4())
+        if "id" not in style or not style["id"]:
+            style["id"] = str(uuid.uuid4())
 
         data["styles"].append(style)
 
-        with open(styles_path, 'w', encoding='utf-8') as f:
+        with open(styles_path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
 
         if REDIS_ENABLED:
@@ -75,11 +75,7 @@ async def create_style(style: dict):
         return ResponseModel(data=style)
     except Exception as e:
         logger.error(f"Failed to create style: {e}")
-        raise AppException(
-            message=str(e),
-            code=ErrorCode.INTERNAL_ERROR,
-            status_code=500
-        )
+        raise AppException(message=str(e), code=ErrorCode.INTERNAL_ERROR, status_code=500)
 
 
 @router.put("/config/styles/{style_id}", response_model=ResponseModel)
@@ -90,32 +86,24 @@ async def update_style(style_id: str, style: dict):
         styles_path = os.path.join(src_dir, "config", "styles.json")
 
         if not os.path.exists(styles_path):
-            raise AppException(
-                message="Styles configuration not found",
-                code=ErrorCode.NOT_FOUND,
-                status_code=404
-            )
+            raise AppException(message="Styles configuration not found", code=ErrorCode.NOT_FOUND, status_code=404)
 
-        with open(styles_path, 'r', encoding='utf-8') as f:
+        with open(styles_path, "r", encoding="utf-8") as f:
             data = json.load(f)
 
         styles = data.get("styles", [])
         updated = False
         for i, s in enumerate(styles):
-            if s.get('id') == style_id:
+            if s.get("id") == style_id:
                 styles[i] = {**s, **style, "id": style_id}
                 updated = True
                 break
 
         if not updated:
-            raise AppException(
-                message="Style not found",
-                code=ErrorCode.NOT_FOUND,
-                status_code=404
-            )
+            raise AppException(message="Style not found", code=ErrorCode.NOT_FOUND, status_code=404)
 
         data["styles"] = styles
-        with open(styles_path, 'w', encoding='utf-8') as f:
+        with open(styles_path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
 
         if REDIS_ENABLED:
@@ -127,11 +115,7 @@ async def update_style(style_id: str, style: dict):
         raise
     except Exception as e:
         logger.error(f"Failed to update style: {e}")
-        raise AppException(
-            message=str(e),
-            code=ErrorCode.INTERNAL_ERROR,
-            status_code=500
-        )
+        raise AppException(message=str(e), code=ErrorCode.INTERNAL_ERROR, status_code=500)
 
 
 @router.delete("/config/styles/{style_id}", response_model=ResponseModel)
@@ -144,18 +128,18 @@ async def delete_style(style_id: str):
         if not os.path.exists(styles_path):
             raise ResourceNotFoundException("styles configuration", "styles.json")
 
-        with open(styles_path, 'r', encoding='utf-8') as f:
+        with open(styles_path, "r", encoding="utf-8") as f:
             data = json.load(f)
 
         styles = data.get("styles", [])
         initial_len = len(styles)
-        styles = [s for s in styles if s.get('id') != style_id]
+        styles = [s for s in styles if s.get("id") != style_id]
 
         if len(styles) == initial_len:
             raise ResourceNotFoundException("style", style_id)
 
         data["styles"] = styles
-        with open(styles_path, 'w', encoding='utf-8') as f:
+        with open(styles_path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
 
         if REDIS_ENABLED:
@@ -168,9 +152,7 @@ async def delete_style(style_id: str):
     except Exception as e:
         logger.error(f"Failed to delete style: {e}", exc_info=True)
         raise BusinessException(
-            ErrorCode.UNKNOWN_ERROR,
-            "Failed to delete style",
-            {"style_id": style_id, "reason": str(e)}
+            ErrorCode.UNKNOWN_ERROR, "Failed to delete style", {"style_id": style_id, "reason": str(e)}
         )
 
 
@@ -191,7 +173,7 @@ async def get_generation_options():
 
         result = {}
         if os.path.exists(options_path):
-            with open(options_path, 'r', encoding='utf-8') as f:
+            with open(options_path, "r", encoding="utf-8") as f:
                 result = json.load(f)
 
         if REDIS_ENABLED:
@@ -201,8 +183,4 @@ async def get_generation_options():
         return ResponseModel(data=result)
     except Exception as e:
         logger.error(f"Failed to load generation options: {e}")
-        raise AppException(
-            message=str(e),
-            code=ErrorCode.INTERNAL_ERROR,
-            status_code=500
-        )
+        raise AppException(message=str(e), code=ErrorCode.INTERNAL_ERROR, status_code=500)

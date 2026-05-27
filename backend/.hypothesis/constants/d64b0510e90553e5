@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/models/schemas/canvas.py
+# hypothesis_version: 6.151.5
+
+['Canvas description', 'Canvas name', 'accessCount', 'canvasType', 'createdAt', 'default', 'deletedAt', 'historyIndex', 'isPinned', 'lastAccessedAt', 'nodeCount', 'orderIndex', 'projectId', 'relatedEntityId', 'relatedEntityType', 'updatedAt']

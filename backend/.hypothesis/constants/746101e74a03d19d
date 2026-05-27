@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/cache_service.py
+# hypothesis_version: 6.151.5
+
+[0.0, 0.1, 3600, 10000, 86400, '1', ':lfu', ':lru', 'BloomFilter', '__null__', 'bloom_filter', 'data_dir', 'inf', 'lfu', 'lru', 'provider', 'redis_enabled', 'storage_type', 'system_config', 'ttl', 'utf-8']

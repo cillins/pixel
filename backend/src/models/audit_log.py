@@ -4,14 +4,16 @@ Audit Log Model
 操作审计日志模型，用于记录系统中的所有关键操作。
 """
 
-from typing import Optional, Dict, Any
-from datetime import datetime
 import uuid
-from sqlmodel import SQLModel, Field, Column, JSON, Index
+from datetime import datetime
+from typing import Any, Dict, Optional
+
+from sqlmodel import JSON, Column, Field, SQLModel
 
 
 class AuditLogDB(SQLModel, table=True):
     """审计日志表"""
+
     __tablename__ = "audit_logs"
 
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
@@ -30,7 +32,9 @@ class AuditLogDB(SQLModel, table=True):
     user_agent: Optional[str] = Field(None, description="用户代理")
 
     # 详细信息
-    details: Optional[Dict[str, Any]] = Field(default_factory=dict, sa_column=Column(JSON), description="详细数据（JSON）")
+    details: Optional[Dict[str, Any]] = Field(
+        default_factory=dict, sa_column=Column(JSON), description="详细数据（JSON）"
+    )
 
     # 时间戳
     created_at: float = Field(default_factory=lambda: datetime.now().timestamp(), description="创建时间")

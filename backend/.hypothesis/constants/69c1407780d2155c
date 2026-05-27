@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/models/prompt_template.py
+# hypothesis_version: 6.151.5
+
+['favorites', 'general', 'image', 'prompt_templates', 'prompt_templates.id', 'template', '使用次数', '创建者用户ID，None表示系统模板', '是否公开', '标签，逗号分隔', '模板ID', '模板分类', '模板名称', '模板描述', '用户ID']

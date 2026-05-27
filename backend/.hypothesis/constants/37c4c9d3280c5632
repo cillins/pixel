@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/storage_service.py
+# hypothesis_version: 6.151.5
+
+[60.0, 200, 1000, '/', '/files/', 'http://localhost', 'oss', 'read', 'utf-8', 'w', 'wb']

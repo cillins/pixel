@@ -6,12 +6,13 @@ FastAPI 认证依赖
 
 import logging
 import os
-from typing import Optional, List, Annotated
+from typing import Annotated, List, Optional
+
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer, HTTPBearer
+from fastapi.security import HTTPBearer, OAuth2PasswordBearer
 
 from src.auth.jwt import verify_token
-from src.auth.models import UserAuth, TokenPayload
+from src.auth.models import UserAuth
 
 logger = logging.getLogger(__name__)
 
@@ -40,29 +41,28 @@ def _build_test_user() -> UserAuth:
         last_login=None,
     )
 
+
 # Lazy import to avoid circular import
 _user_service = None
+
 
 def _get_user_service():
     global _user_service
     if _user_service is None:
         from src.services.user_service import user_service
+
         _user_service = user_service
     return _user_service
 
+
 # OAuth2 scheme for Swagger UI
-oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl="/api/v1/auth/login",
-    auto_error=False
-)
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
 # HTTP Bearer for direct token usage
 http_bearer = HTTPBearer(auto_error=False)
 
 
-async def get_current_user(
-    token: Annotated[Optional[str], Depends(oauth2_scheme)]
-) -> UserAuth:
+async def get_current_user(token: Annotated[Optional[str], Depends(oauth2_scheme)]) -> UserAuth:
     """
     获取当前认证用户（从 HTTP 请求）
 
@@ -103,17 +103,12 @@ async def get_current_user(
         raise credentials_exception
 
     if not user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="User is inactive"
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User is inactive")
 
     return user
 
 
-async def get_current_active_user(
-    current_user: Annotated[UserAuth, Depends(get_current_user)]
-) -> UserAuth:
+async def get_current_active_user(current_user: Annotated[UserAuth, Depends(get_current_user)]) -> UserAuth:
     """
     获取当前活跃用户
 
@@ -127,10 +122,7 @@ async def get_current_active_user(
         HTTPException: 403 if user is inactive
     """
     if not current_user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Inactive user"
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Inactive user")
     return current_user
 
 
@@ -151,9 +143,8 @@ def require_permissions(required_permissions: List[str]):
         ):
             ...
     """
-    async def permission_checker(
-        current_user: Annotated[UserAuth, Depends(get_current_user)]
-    ) -> UserAuth:
+
+    async def permission_checker(current_user: Annotated[UserAuth, Depends(get_current_user)]) -> UserAuth:
         # 超级用户跳过权限检查
         if current_user.is_superuser:
             return current_user
@@ -165,8 +156,7 @@ def require_permissions(required_permissions: List[str]):
         if not required_perms.issubset(user_perms):
             missing = required_perms - user_perms
             raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Missing permissions: {', '.join(missing)}"
+                status_code=status.HTTP_403_FORBIDDEN, detail=f"Missing permissions: {', '.join(missing)}"
             )
 
         return current_user
@@ -174,9 +164,7 @@ def require_permissions(required_permissions: List[str]):
     return permission_checker
 
 
-async def optional_user(
-    token: Annotated[Optional[str], Depends(oauth2_scheme)]
-) -> Optional[UserAuth]:
+async def optional_user(token: Annotated[Optional[str], Depends(oauth2_scheme)]) -> Optional[UserAuth]:
     """
     可选的用户认证
 
@@ -197,9 +185,7 @@ async def optional_user(
         return None
 
 
-async def require_admin(
-    current_user: Annotated[UserAuth, Depends(get_current_user)]
-) -> UserAuth:
+async def require_admin(current_user: Annotated[UserAuth, Depends(get_current_user)]) -> UserAuth:
     """
     要求管理员权限
 
@@ -213,10 +199,7 @@ async def require_admin(
         HTTPException: 403 if user is not an admin
     """
     if not current_user.is_superuser:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin access required"
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required")
     return current_user
 
 

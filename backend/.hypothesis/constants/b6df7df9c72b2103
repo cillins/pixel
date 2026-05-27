@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/generations/tasks.py
+# hypothesis_version: 6.151.5
+
+[100, 400, 404, 500, '/tasks', '/tasks/{task_id}', 'Filter by task type', 'Task not found', 'audio', 'cancelled', 'check_status', 'error', 'image', 'mp3', 'mp4', 'music', 'pending', 'png', 'processing', 'queued', 'result', 'running', 'status', 'submitted', 'succeeded', 'success', 'task_id', 'urls', 'video', '每页数量，最大 100', '页码，从 1 开始']

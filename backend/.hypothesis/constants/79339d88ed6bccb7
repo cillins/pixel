@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/models/schemas/asset.py
+# hypothesis_version: 6.151.5
+
+['audio', 'audioUrl', 'character', 'environmentType', 'imagePrompt', 'imageUrl', 'imageUrls', 'other', 'prop', 'scene', 'timeOfDay', 'videoUrls']

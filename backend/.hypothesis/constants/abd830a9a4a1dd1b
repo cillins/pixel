@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/admin_service/__init__.py
+# hypothesis_version: 6.151.5
+
+['AdminService', 'DashboardService', 'SettingsService', 'admin_service', 'created_at', 'desc']

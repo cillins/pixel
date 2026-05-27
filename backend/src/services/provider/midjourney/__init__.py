@@ -1,3 +1,3 @@
 from .image import MidjourneyImageService
 
-__all__ = ['MidjourneyImageService']
+__all__ = ["MidjourneyImageService"]

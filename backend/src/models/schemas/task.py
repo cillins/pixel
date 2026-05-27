@@ -1,15 +1,17 @@
 """
 Task-related schemas.
 """
-from typing import Optional, Dict, Any, Literal
-from datetime import datetime
-from pydantic import BaseModel, Field, ConfigDict
+
 import uuid
+from datetime import datetime
+from typing import Any, Dict, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Task(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    type: Literal['image', 'video', 'audio', 'music', 'script']
+    type: Literal["image", "video", "audio", "music", "script"]
     status: str
     created_at: float = Field(default_factory=lambda: datetime.now().timestamp())
     updated_at: float = Field(default_factory=lambda: datetime.now().timestamp())

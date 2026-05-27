@@ -3,17 +3,20 @@
 
 提供标准化响应创建和元数据注入功能
 """
+
 from datetime import datetime
 from typing import Any, Optional
+
 from fastapi import Request
-from src.models.response import ResponseModel, ErrorCode
+
+from src.models.response import ErrorCode, ResponseModel
 
 
 def create_response(
     data: Any = None,
     message: str = "success",
     code: str | ErrorCode = ErrorCode.SUCCESS,
-    request: Optional[Request] = None
+    request: Optional[Request] = None,
 ) -> ResponseModel:
     """创建标准化响应
 
@@ -28,27 +31,16 @@ def create_response(
     Returns:
         ResponseModel: 标准化响应对象
     """
-    metadata = {
-        "timestamp": datetime.now().isoformat()
-    }
+    metadata = {"timestamp": datetime.now().isoformat()}
 
     # 如果有 request 对象,添加 request_id
     if request and hasattr(request.state, "request_id"):
         metadata["request_id"] = request.state.request_id
 
-    return ResponseModel(
-        code=code,
-        message=message,
-        data=data,
-        meta=metadata
-    )
+    return ResponseModel(code=code, message=message, data=data, meta=metadata)
 
 
-def success_response(
-    data: Any = None,
-    message: str = "success",
-    request: Optional[Request] = None
-) -> ResponseModel:
+def success_response(data: Any = None, message: str = "success", request: Optional[Request] = None) -> ResponseModel:
     """创建成功响应
 
     Args:
@@ -62,12 +54,7 @@ def success_response(
     return create_response(data=data, message=message, code=ErrorCode.SUCCESS, request=request)
 
 
-def error_response(
-    code: ErrorCode,
-    message: str,
-    data: Any = None,
-    request: Optional[Request] = None
-) -> ResponseModel:
+def error_response(code: ErrorCode, message: str, data: Any = None, request: Optional[Request] = None) -> ResponseModel:
     """创建错误响应
 
     Args:
@@ -94,6 +81,7 @@ def add_metadata(response: ResponseModel, request: Optional[Request] = None) -> 
     """
     if response.meta is None:
         from src.models.response import ResponseMeta
+
         response.meta = ResponseMeta()
 
     # 添加 timestamp

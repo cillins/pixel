@@ -5,10 +5,11 @@
 所有 API 响应都应使用 ResponseModel。
 """
 
-from typing import Generic, TypeVar, Optional, Dict, Any, List
-from datetime import datetime
-from pydantic import BaseModel, Field, ConfigDict, field_validator
 import uuid
+from datetime import datetime
+from typing import Any, Dict, Generic, List, Optional, TypeVar
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.utils.errors import ErrorCode
 
@@ -17,6 +18,7 @@ T = TypeVar("T")
 
 class ResponseMeta(BaseModel):
     """响应元数据"""
+
     request_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     timestamp: str = Field(default_factory=lambda: datetime.now().isoformat())
     api_version: str = "v1"
@@ -39,6 +41,7 @@ class ResponseModel(BaseModel, Generic[T]):
         data: 响应数据
         meta: 响应元数据
     """
+
     code: str = ErrorCode.SUCCESS.value
     message: str = "success"
     data: Optional[T] = None
@@ -51,13 +54,9 @@ class ResponseModel(BaseModel, Generic[T]):
                 "code": "0000",
                 "message": "success",
                 "data": {},
-                "meta": {
-                    "request_id": "uuid",
-                    "timestamp": "2024-01-01T00:00:00",
-                    "api_version": "v1"
-                }
+                "meta": {"request_id": "uuid", "timestamp": "2024-01-01T00:00:00", "api_version": "v1"},
             }
-        }
+        },
     )
 
     @field_validator("code", mode="before")
@@ -74,6 +73,7 @@ class ResponseModel(BaseModel, Generic[T]):
 
 class ErrorResponse(BaseModel):
     """错误响应模型"""
+
     code: ErrorCode
     message: str
     details: Optional[Dict[str, Any]] = None
@@ -83,6 +83,7 @@ class ErrorResponse(BaseModel):
 
 class PaginationParams(BaseModel):
     """分页参数"""
+
     page: int = Field(default=1, ge=1, description="页码（从 1 开始）")
     page_size: int = Field(default=20, ge=1, le=100, description="每页数量")
     sort: Optional[str] = Field(None, description="排序字段，格式：field:asc 或 field:desc")
@@ -125,18 +126,14 @@ class PaginationParams(BaseModel):
 
 class PaginationMetadata(BaseModel):
     """分页元数据"""
+
     page: int = Field(default=1, description="页码（从 1 开始）")
     page_size: int = Field(default=20, description="每页数量")
     total: int = Field(default=0, description="总记录数")
     total_pages: int = Field(default=0, description="总页数")
 
     @classmethod
-    def create(
-        cls,
-        page: int,
-        page_size: int,
-        total: int
-    ) -> "PaginationMetadata":
+    def create(cls, page: int, page_size: int, total: int) -> "PaginationMetadata":
         """创建分页元数据
 
         Args:
@@ -148,12 +145,7 @@ class PaginationMetadata(BaseModel):
             PaginationMetadata 实例
         """
         total_pages = (total + page_size - 1) // page_size if page_size > 0 else 0
-        return cls(
-            page=page,
-            page_size=page_size,
-            total=total,
-            total_pages=total_pages
-        )
+        return cls(page=page, page_size=page_size, total=total, total_pages=total_pages)
 
 
 class PaginatedResponse(ResponseModel[T], Generic[T]):
@@ -190,7 +182,7 @@ class PaginatedResponse(ResponseModel[T], Generic[T]):
         page_size: int,
         total: int,
         message: str = "success",
-        code: ErrorCode = ErrorCode.SUCCESS
+        code: ErrorCode = ErrorCode.SUCCESS,
     ) -> "PaginatedResponse[T]":
         """创建分页响应
 
@@ -208,39 +200,18 @@ class PaginatedResponse(ResponseModel[T], Generic[T]):
         total_pages = (total + page_size - 1) // page_size if page_size > 0 else 0
 
         # 创建分页元数据
-        pagination = {
-            "page": page,
-            "page_size": page_size,
-            "total": total,
-            "total_pages": total_pages
-        }
+        pagination = {"page": page, "page_size": page_size, "total": total, "total_pages": total_pages}
 
         # data 包含 items 和 pagination
-        data = {
-            "items": items,
-            "pagination": pagination
-        }
+        data = {"items": items, "pagination": pagination}
 
-        meta = ResponseMeta(
-            page=page,
-            page_size=page_size,
-            total=total,
-            total_pages=total_pages
-        )
+        meta = ResponseMeta(page=page, page_size=page_size, total=total, total_pages=total_pages)
 
-        return cls(
-            code=code,
-            message=message,
-            data=data,
-            meta=meta
-        )
+        return cls(code=code, message=message, data=data, meta=meta)
 
 
 def create_response(
-    data: Optional[T] = None,
-    message: str = "success",
-    code: ErrorCode = ErrorCode.SUCCESS,
-    **kwargs
+    data: Optional[T] = None, message: str = "success", code: ErrorCode = ErrorCode.SUCCESS, **kwargs
 ) -> Dict[str, Any]:
     """
     创建标准响应字典
@@ -254,26 +225,14 @@ def create_response(
     Returns:
         响应字典
     """
-    meta = {
-        "request_id": str(uuid.uuid4()),
-        "timestamp": datetime.now().isoformat(),
-        "api_version": "v1"
-    }
+    meta = {"request_id": str(uuid.uuid4()), "timestamp": datetime.now().isoformat(), "api_version": "v1"}
     meta.update(kwargs)
 
-    return {
-        "code": code,
-        "message": message,
-        "data": data,
-        "meta": meta
-    }
+    return {"code": code, "message": message, "data": data, "meta": meta}
 
 
 def create_error_response(
-    message: str,
-    code: ErrorCode = ErrorCode.UNKNOWN_ERROR,
-    details: Optional[Dict[str, Any]] = None,
-    **kwargs
+    message: str, code: ErrorCode = ErrorCode.UNKNOWN_ERROR, details: Optional[Dict[str, Any]] = None, **kwargs
 ) -> Dict[str, Any]:
     """
     创建错误响应字典
@@ -290,15 +249,9 @@ def create_error_response(
     Note:
         建议使用 src.utils.errors 中的 ErrorCode 枚举和 AppException 类
     """
-    response = create_response(
-        data=None,
-        message=message,
-        code=code,
-        **kwargs
-    )
+    response = create_response(data=None, message=message, code=code, **kwargs)
 
     if details:
         response["details"] = details
 
     return response
-

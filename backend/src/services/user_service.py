@@ -5,16 +5,17 @@
 支持从数据库和缓存获取用户信息。
 """
 
-import logging
 import json
-from typing import Optional, Dict, Any
+import logging
 from datetime import datetime
-from passlib.context import CryptContext
+from typing import Optional
 
+from passlib.context import CryptContext
 from sqlmodel import Session, select
+
 from src.auth.models import UserAuth
-from src.config.settings import REDIS_ENABLED
 from src.config.database import engine
+from src.config.settings import REDIS_ENABLED
 from src.models.entities import UserDB
 from src.services.session_service import session_service
 
@@ -42,12 +43,10 @@ class UserService:
         if self._redis_client is None:
             try:
                 import redis.asyncio as aioredis
+
                 from src.config.settings import REDIS_URL
-                self._redis_client = await aioredis.from_url(
-                    REDIS_URL,
-                    encoding="utf-8",
-                    decode_responses=True
-                )
+
+                self._redis_client = await aioredis.from_url(REDIS_URL, encoding="utf-8", decode_responses=True)
             except Exception as e:
                 logger.warning(f"Redis not available for user service: {e}")
                 return None
@@ -73,7 +72,7 @@ class UserService:
             permissions=user_db.permissions or [],
             roles=user_db.roles or [],
             created_at=user_db.created_at,
-            last_login=user_db.last_login
+            last_login=user_db.last_login,
         )
 
     async def get_user_by_id(self, user_id: str) -> Optional[UserAuth]:
@@ -101,9 +100,7 @@ class UserService:
     async def get_user_by_username(self, username: str) -> Optional[UserAuth]:
         """根据用户名获取用户"""
         with Session(engine) as session:
-            user_db = session.exec(
-                select(UserDB).where(UserDB.username == username)
-            ).first()
+            user_db = session.exec(select(UserDB).where(UserDB.username == username)).first()
             if user_db:
                 return self._user_db_to_auth(user_db)
         return None
@@ -111,9 +108,7 @@ class UserService:
     async def get_user_by_email(self, email: str) -> Optional[UserAuth]:
         """根据邮箱获取用户"""
         with Session(engine) as session:
-            user_db = session.exec(
-                select(UserDB).where(UserDB.email == email)
-            ).first()
+            user_db = session.exec(select(UserDB).where(UserDB.email == email)).first()
             if user_db:
                 return self._user_db_to_auth(user_db)
         return None
@@ -121,9 +116,7 @@ class UserService:
     async def update_last_login(self, user_id: str) -> None:
         """更新用户最后登录时间"""
         with Session(engine) as session:
-            user_db = session.exec(
-                select(UserDB).where(UserDB.id == user_id)
-            ).first()
+            user_db = session.exec(select(UserDB).where(UserDB.id == user_id)).first()
             if user_db:
                 user_db.last_login = datetime.now().timestamp()
                 user_db.updated_at = user_db.last_login
@@ -144,9 +137,7 @@ class UserService:
         """
         with Session(engine) as session:
             user_db = session.exec(
-                select(UserDB).where(
-                    (UserDB.username == username) | (UserDB.email == username)
-                )
+                select(UserDB).where((UserDB.username == username) | (UserDB.email == username))
             ).first()
 
             if not user_db:
@@ -164,13 +155,7 @@ class UserService:
             await self._cache_user(user)
             return user
 
-    async def create_user(
-        self,
-        username: str,
-        email: str,
-        password: str,
-        is_superuser: bool = False
-    ) -> UserAuth:
+    async def create_user(self, username: str, email: str, password: str, is_superuser: bool = False) -> UserAuth:
         """
         创建新用户
 
@@ -188,17 +173,13 @@ class UserService:
         """
         with Session(engine) as session:
             # 检查用户名是否已存在
-            existing = session.exec(
-                select(UserDB).where(UserDB.username == username)
-            ).first()
+            existing = session.exec(select(UserDB).where(UserDB.username == username)).first()
             if existing:
                 raise ValueError(f"Username '{username}' already exists")
 
             # 检查邮箱是否已存在
             if email:
-                existing = session.exec(
-                    select(UserDB).where(UserDB.email == email)
-                ).first()
+                existing = session.exec(select(UserDB).where(UserDB.email == email)).first()
                 if existing:
                     raise ValueError(f"Email '{email}' already exists")
 
@@ -214,7 +195,7 @@ class UserService:
                 roles=["admin"] if is_superuser else ["user"],
                 created_at=now,
                 updated_at=now,
-                last_login=None
+                last_login=None,
             )
 
             session.add(user_db)
@@ -227,11 +208,7 @@ class UserService:
             logger.info(f"User created: {username} (id={user_db.id})")
             return user
 
-    async def update_user(
-        self,
-        user_id: str,
-        **kwargs
-    ) -> Optional[UserAuth]:
+    async def update_user(self, user_id: str, **kwargs) -> Optional[UserAuth]:
         """
         更新用户信息
 
@@ -243,9 +220,7 @@ class UserService:
             更新后的用户，或 None（如果用户不存在）
         """
         with Session(engine) as session:
-            user_db = session.exec(
-                select(UserDB).where(UserDB.id == user_id)
-            ).first()
+            user_db = session.exec(select(UserDB).where(UserDB.id == user_id)).first()
 
             if not user_db:
                 return None
@@ -255,14 +230,14 @@ class UserService:
             original_roles = list(user_db.roles or [])
 
             # 更新允许的字段
-            allowed_fields = ['email', 'is_active', 'permissions', 'roles', 'avatar_url']
+            allowed_fields = ["email", "is_active", "permissions", "roles", "avatar_url"]
             for field in allowed_fields:
                 if field in kwargs:
                     setattr(user_db, field, kwargs[field])
 
             # 如果更新密码
-            if 'password' in kwargs:
-                user_db.password_hash = self._hash_password(kwargs['password'])
+            if "password" in kwargs:
+                user_db.password_hash = self._hash_password(kwargs["password"])
 
             user_db.updated_at = datetime.now().timestamp()
             session.add(user_db)
@@ -276,16 +251,16 @@ class UserService:
             should_revoke_sessions = False
             revoke_reason = "user_updated"
 
-            if 'password' in kwargs:
+            if "password" in kwargs:
                 should_revoke_sessions = True
                 revoke_reason = "password_changed"
-            elif 'is_active' in kwargs and kwargs['is_active'] is False and original_is_active:
+            elif "is_active" in kwargs and kwargs["is_active"] is False and original_is_active:
                 should_revoke_sessions = True
                 revoke_reason = "user_deactivated"
-            elif 'permissions' in kwargs and list(kwargs['permissions'] or []) != original_permissions:
+            elif "permissions" in kwargs and list(kwargs["permissions"] or []) != original_permissions:
                 should_revoke_sessions = True
                 revoke_reason = "permissions_changed"
-            elif 'roles' in kwargs and list(kwargs['roles'] or []) != original_roles:
+            elif "roles" in kwargs and list(kwargs["roles"] or []) != original_roles:
                 should_revoke_sessions = True
                 revoke_reason = "roles_changed"
 
@@ -321,16 +296,12 @@ class UserService:
             cache_key = f"user:{user.id}"
             user_dict = user.model_dump()
             # Convert datetime to timestamp for JSON serialization
-            if user_dict.get('created_at'):
-                user_dict['created_at'] = float(user_dict['created_at'])
-            if user_dict.get('last_login'):
-                user_dict['last_login'] = float(user_dict['last_login'])
+            if user_dict.get("created_at"):
+                user_dict["created_at"] = float(user_dict["created_at"])
+            if user_dict.get("last_login"):
+                user_dict["last_login"] = float(user_dict["last_login"])
 
-            await redis.setex(
-                cache_key,
-                ttl,
-                json.dumps(user_dict)
-            )
+            await redis.setex(cache_key, ttl, json.dumps(user_dict))
         except Exception as e:
             logger.error(f"Failed to cache user: {e}")
 

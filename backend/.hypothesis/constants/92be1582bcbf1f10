@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/agent_engine/utils/canvas_utils.py
+# hypothesis_version: 6.151.5
+
+[100, 200, 250, 300, 500, '.', '16:9', '1:1', '21:9', '32:9', '9:16', 'AUDIO_GENERATOR', 'Edges must be a list', 'IDLE', 'IMAGE_EDITOR', 'IMAGE_GENERATOR', 'INFO_DISPLAY', 'LYRICS_GENERATOR', 'Nodes must be a list', 'PROMPT_GENERATOR', 'PROMPT_INPUT', 'UNKNOWN', 'VIDEO_ANALYZER', 'VIDEO_GENERATOR', 'WorkflowBuilder', 'aspect_ratios', 'asset_360', 'both', 'character_three_view', 'character_white_bg', 'default', 'edges', 'fast', 'flux-1.1-pro', 'flux-schnell', 'high_quality', 'id', 'image', 'incoming', 'is_linear', 'kling-v1.5', 'kling-v1.6-pro', 'landscape', 'models', 'node', 'node_type_counts', 'nodes', 'outgoing', 'portrait', 'position', 'sink_nodes', 'source', 'source_nodes', 'square', 'status', 'storyboard', 'target', 'targetType', 'template', 'templates', 'title', 'total_edges', 'total_nodes', 'type', 'ultrawide', 'video', 'wide', 'x', 'y']

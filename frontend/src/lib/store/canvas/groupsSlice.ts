@@ -72,7 +72,7 @@ export const createGroupsActions = (set: any, get: any) => ({
             });
 
             const allGroupNodes = state.nodes.filter((n: AppNodeType) =>
-                (n as any).parentId === groupId || nodeIds.includes(n.id)
+                n.parentId === groupId || nodeIds.includes(n.id)
             );
 
             if (allGroupNodes.length > 0) {
@@ -106,7 +106,7 @@ export const createGroupsActions = (set: any, get: any) => ({
                 }
             });
 
-            const remainingNodes = state.nodes.filter((n: AppNodeType) => (n as any).parentId === groupId);
+            const remainingNodes = state.nodes.filter((n: AppNodeType) => n.parentId === groupId);
             if (remainingNodes.length === 0) {
                 state.groups = state.groups.filter(g => g.id !== groupId);
                 if (state.selectedGroupId === groupId) {
@@ -160,7 +160,7 @@ export const createGroupsActions = (set: any, get: any) => ({
 
     getNodesInGroup: (groupId: string) => {
         const { nodes } = get();
-        return nodes.filter((n: AppNodeType) => (n as any).parentId === groupId);
+        return nodes.filter((n: AppNodeType) => n.parentId === groupId);
     },
 
     updateGroup: (groupId: string, updates: Partial<Group>) => {

@@ -1,14 +1,17 @@
 """
 Generation-related schemas.
 """
-from typing import List, Optional, Dict, Any, Literal
-from datetime import datetime
-from pydantic import BaseModel, Field, field_validator, model_validator, ConfigDict
-import uuid
+
 import re
+import uuid
+from datetime import datetime
+from typing import Any, Dict, List, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from src.utils.validators import VALID_IMAGE_MODELS
 
 from .common import GenerationStatus
-from src.utils.validators import VALID_IMAGE_MODELS
 
 
 class BaseGenerationRecord(BaseModel):
@@ -38,7 +41,7 @@ class ImageGenerationParams(BaseModel):
 
 
 class ImageGenerationRecord(BaseGenerationRecord):
-    type: Literal['image'] = 'image'
+    type: Literal["image"] = "image"
     params: ImageGenerationParams
 
 
@@ -64,7 +67,7 @@ class VideoGenerationParams(BaseModel):
 
 
 class VideoGenerationRecord(BaseGenerationRecord):
-    type: Literal['video'] = 'video'
+    type: Literal["video"] = "video"
     params: VideoGenerationParams
 
 
@@ -73,6 +76,7 @@ GenerationRecord = ImageGenerationRecord | VideoGenerationRecord
 
 class StandardVideoParams(BaseModel):
     """Standard video generation parameters for adapter system."""
+
     prompt: Optional[str] = None
     negative_prompt: Optional[str] = Field(None, alias="negativePrompt")
 
@@ -83,7 +87,9 @@ class StandardVideoParams(BaseModel):
 
     first_frame_url: Optional[str] = Field(None, alias="firstFrameUrl", description="First frame image")
     last_frame_url: Optional[str] = Field(None, alias="lastFrameUrl", description="Last frame image")
-    reference_video_urls: Optional[List[str]] = Field(None, alias="referenceVideoUrls", description="Reference videos for R2V")
+    reference_video_urls: Optional[List[str]] = Field(
+        None, alias="referenceVideoUrls", description="Reference videos for R2V"
+    )
 
     # Output controls
     duration: Optional[int] = Field(None, description="Video duration in seconds")
@@ -111,11 +117,14 @@ class StandardVideoParams(BaseModel):
 
 class StandardImageParams(BaseModel):
     """Standard image generation parameters for adapter system."""
+
     prompt: str
     negative_prompt: Optional[str] = Field(None, alias="negativePrompt")
 
     # Input media
-    reference_image_urls: Optional[List[str]] = Field(None, alias="referenceImageUrls", description="Reference images for I2I")
+    reference_image_urls: Optional[List[str]] = Field(
+        None, alias="referenceImageUrls", description="Reference images for I2I"
+    )
 
     # Output controls
     size: Optional[str] = Field(None, description="Size string e.g. 1024*1024")
@@ -137,6 +146,7 @@ class StandardImageParams(BaseModel):
 
 class ImageGenerationRequest(BaseModel):
     """Generic Image Generation Request"""
+
     model_config = ConfigDict(populate_by_name=True)
 
     prompt: str
@@ -161,91 +171,93 @@ class ImageGenerationRequest(BaseModel):
     # Other experimental parameters
     extra_params: Optional[Dict[str, Any]] = Field(None, alias="extraParams")
 
-    @field_validator('model')
+    @field_validator("model")
     @classmethod
     def validate_model_format(cls, v: str) -> str:
         """Validate model format must be provider/model_key"""
-        if '/' not in v and v in VALID_IMAGE_MODELS:
+        if "/" not in v and v in VALID_IMAGE_MODELS:
             return v
 
-        if '/' not in v:
+        if "/" not in v:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "model",
-                f"Model must be in format 'provider/model_key', got: '{v}'. "
-                f"Example: 'dashscope/qwen-image'"
+                "model", f"Model must be in format 'provider/model_key', got: '{v}'. Example: 'dashscope/qwen-image'"
             )
 
-        parts = v.split('/')
+        parts = v.split("/")
         if len(parts) != 2:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "model",
-                f"Model format invalid: '{v}'. Must have exactly one '/' separator."
+                "model", f"Model format invalid: '{v}'. Must have exactly one '/' separator."
             )
 
         provider, model_key = parts
         if not provider or not model_key:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "model",
-                f"Model format invalid: '{v}'. Both provider and model_key must be non-empty."
+                "model", f"Model format invalid: '{v}'. Both provider and model_key must be non-empty."
             )
 
         return v
 
-    @field_validator('prompt')
+    @field_validator("prompt")
     @classmethod
     def validate_prompt(cls, v: str) -> str:
         """Validate prompt is not empty"""
         if not v or not v.strip():
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException("prompt", "Prompt cannot be empty")
         return v.strip()
 
-    @field_validator('n')
+    @field_validator("n")
     @classmethod
     def validate_n(cls, v: int) -> int:
         """Validate generation count"""
         if v < 1 or v > 10:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException("n", "Number of images must be between 1 and 10")
         return v
 
-    @field_validator('aspect_ratio')
+    @field_validator("aspect_ratio")
     @classmethod
     def validate_aspect_ratio(cls, v: Optional[str]) -> Optional[str]:
         """Validate aspect ratio format"""
         if v is None:
             return v
-        if not re.match(r'^\d+:\d+$', v):
+        if not re.match(r"^\d+:\d+$", v):
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "aspect_ratio",
-                f"Invalid aspect ratio format: {v}. Expected format: 'width:height' (e.g., '16:9')"
+                "aspect_ratio", f"Invalid aspect ratio format: {v}. Expected format: 'width:height' (e.g., '16:9')"
             )
         return v
 
-    @field_validator('resolution')
+    @field_validator("resolution")
     @classmethod
     def validate_resolution(cls, v: Optional[str]) -> Optional[str]:
         """Validate resolution format"""
         if v is None:
             return v
 
-        quality_pattern = r'^(1K|2K|4K|720P|1080P|480P|360P)$'
+        quality_pattern = r"^(1K|2K|4K|720P|1080P|480P|360P)$"
 
         if not re.match(quality_pattern, v, re.IGNORECASE):
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "resolution",
-                f"Invalid resolution format: {v}. Expected quality level (e.g., '1K', '2K', '720P')"
+                "resolution", f"Invalid resolution format: {v}. Expected quality level (e.g., '1K', '2K', '720P')"
             )
         return v
 
 
 class VideoGenerationRequest(BaseModel):
     """Generic Video Generation Request"""
+
     model_config = ConfigDict(populate_by_name=True)
 
     prompt: str
@@ -280,82 +292,84 @@ class VideoGenerationRequest(BaseModel):
     # Other experimental parameters
     extra_params: Optional[Dict[str, Any]] = Field(None, alias="extraParams")
 
-    @field_validator('model')
+    @field_validator("model")
     @classmethod
     def validate_model_format(cls, v: str) -> str:
         """Validate model format must be provider/model_key"""
-        if '/' not in v:
+        if "/" not in v:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "model",
-                f"Model must be in format 'provider/model_key', got: '{v}'. "
-                f"Example: 'dashscope/wan2.6-video'"
+                "model", f"Model must be in format 'provider/model_key', got: '{v}'. Example: 'dashscope/wan2.6-video'"
             )
 
-        parts = v.split('/')
+        parts = v.split("/")
         if len(parts) != 2:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "model",
-                f"Model format invalid: '{v}'. Must have exactly one '/' separator."
+                "model", f"Model format invalid: '{v}'. Must have exactly one '/' separator."
             )
 
         provider, model_key = parts
         if not provider or not model_key:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "model",
-                f"Model format invalid: '{v}'. Both provider and model_key must be non-empty."
+                "model", f"Model format invalid: '{v}'. Both provider and model_key must be non-empty."
             )
 
         return v
 
-    @field_validator('duration')
+    @field_validator("duration")
     @classmethod
     def validate_duration(cls, v: int) -> int:
         """Validate video duration"""
         if v < 1 or v > 60:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException("duration", "Duration must be between 1 and 60 seconds")
         return v
 
-    @field_validator('aspect_ratio')
+    @field_validator("aspect_ratio")
     @classmethod
     def validate_aspect_ratio(cls, v: Optional[str]) -> Optional[str]:
         """Validate aspect ratio format"""
         if v is None:
             return v
-        if not re.match(r'^\d+:\d+$', v):
+        if not re.match(r"^\d+:\d+$", v):
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "aspect_ratio",
-                f"Invalid aspect ratio format: {v}. Expected format: 'width:height' (e.g., '16:9')"
+                "aspect_ratio", f"Invalid aspect ratio format: {v}. Expected format: 'width:height' (e.g., '16:9')"
             )
         return v
 
-    @field_validator('n')
+    @field_validator("n")
     @classmethod
     def validate_n(cls, v: int) -> int:
         """Validate generation count"""
         if v < 1 or v > 10:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException("n", "Number of videos must be between 1 and 10")
         return v
 
-    @model_validator(mode='after')
-    def validate_input_required(self) -> 'VideoGenerationRequest':
+    @model_validator(mode="after")
+    def validate_input_required(self) -> "VideoGenerationRequest":
         """Validate at least one input is provided"""
         if not self.prompt and not self.image_inputs and not self.video_inputs:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "prompt/imageInputs/videoInputs",
-                "Either prompt, image_inputs, or video_inputs must be provided"
+                "prompt/imageInputs/videoInputs", "Either prompt, image_inputs, or video_inputs must be provided"
             )
         return self
 
 
 class AudioGenerationRequest(BaseModel):
     """Generic Audio Generation Request"""
+
     model_config = ConfigDict(populate_by_name=True)
 
     text: str
@@ -373,48 +387,49 @@ class AudioGenerationRequest(BaseModel):
     # Other experimental parameters
     extra_params: Optional[Dict[str, Any]] = Field(None, alias="extraParams")
 
-    @field_validator('model')
+    @field_validator("model")
     @classmethod
     def validate_model_format(cls, v: str) -> str:
         """Validate model format must be provider/model_key"""
-        if '/' not in v:
+        if "/" not in v:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "model",
-                f"Model must be in format 'provider/model_key', got: '{v}'. "
-                f"Example: 'volcengine/doubao-tts'"
+                "model", f"Model must be in format 'provider/model_key', got: '{v}'. Example: 'volcengine/doubao-tts'"
             )
 
-        parts = v.split('/')
+        parts = v.split("/")
         if len(parts) != 2:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "model",
-                f"Model format invalid: '{v}'. Must have exactly one '/' separator."
+                "model", f"Model format invalid: '{v}'. Must have exactly one '/' separator."
             )
 
         provider, model_key = parts
         if not provider or not model_key:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "model",
-                f"Model format invalid: '{v}'. Both provider and model_key must be non-empty."
+                "model", f"Model format invalid: '{v}'. Both provider and model_key must be non-empty."
             )
 
         return v
 
-    @field_validator('text')
+    @field_validator("text")
     @classmethod
     def validate_text(cls, v: str) -> str:
         """Validate text is not empty"""
         if not v or not v.strip():
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException("text", "Text cannot be empty")
         return v.strip()
 
 
 class MusicGenerationRequest(BaseModel):
     """Generic Music Generation Request"""
+
     model_config = ConfigDict(populate_by_name=True)
 
     model: str  # Composite ID format: provider/model_key
@@ -440,37 +455,36 @@ class MusicGenerationRequest(BaseModel):
     # Other experimental parameters
     extra_params: Optional[Dict[str, Any]] = Field(None, alias="extraParams")
 
-    @field_validator('model')
+    @field_validator("model")
     @classmethod
     def validate_model_format(cls, v: str) -> str:
         """Validate model format must be provider/model_key"""
-        if '/' not in v:
+        if "/" not in v:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "model",
-                f"Model must be in format 'provider/model_key', got: '{v}'. "
-                f"Example: 'minimax/music-2.5'"
+                "model", f"Model must be in format 'provider/model_key', got: '{v}'. Example: 'minimax/music-2.5'"
             )
 
-        parts = v.split('/')
+        parts = v.split("/")
         if len(parts) != 2:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "model",
-                f"Model format invalid: '{v}'. Must have exactly one '/' separator."
+                "model", f"Model format invalid: '{v}'. Must have exactly one '/' separator."
             )
 
         provider, model_key = parts
         if not provider or not model_key:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
-                "model",
-                f"Model format invalid: '{v}'. Both provider and model_key must be non-empty."
+                "model", f"Model format invalid: '{v}'. Both provider and model_key must be non-empty."
             )
 
         return v
 
-    @field_validator('output_format')
+    @field_validator("output_format")
     @classmethod
     def validate_output_format(cls, v: Optional[str]) -> Optional[str]:
         if v is None:
@@ -478,11 +492,12 @@ class MusicGenerationRequest(BaseModel):
         val = v.lower()
         if val not in {"url", "hex"}:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException("output_format", "output_format must be 'url' or 'hex'")
         return val
 
-    @model_validator(mode='after')
-    def validate_lyrics_or_prompt(self) -> 'MusicGenerationRequest':
+    @model_validator(mode="after")
+    def validate_lyrics_or_prompt(self) -> "MusicGenerationRequest":
         """Validate unified interface parameters based on mode"""
         has_lyrics = bool(self.lyrics and self.lyrics.strip())
         has_lyrics_prompt = bool(self.lyrics_prompt and self.lyrics_prompt.strip())
@@ -491,18 +506,21 @@ class MusicGenerationRequest(BaseModel):
         if self.generation_mode == "lyrics":
             if not has_prompt:
                 from src.utils.errors import InvalidParameterException
+
                 raise InvalidParameterException("prompt", "prompt is required when mode='lyrics'")
             if self.lyrics_mode == "edit" and not (self.seed_lyrics and self.seed_lyrics.strip()):
                 from src.utils.errors import InvalidParameterException
+
                 raise InvalidParameterException("seedLyrics", "seedLyrics is required when lyricsMode='edit'")
             return self
 
         # mode=music
         if not has_lyrics and not has_lyrics_prompt and not has_prompt:
             from src.utils.errors import InvalidParameterException
+
             raise InvalidParameterException(
                 "lyrics/lyricsPrompt/prompt",
-                "Either lyrics or lyricsPrompt (or prompt for auto lyrics) must be provided for mode='music'"
+                "Either lyrics or lyricsPrompt (or prompt for auto lyrics) must be provided for mode='music'",
             )
         return self
 

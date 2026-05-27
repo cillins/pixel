@@ -1,16 +1,19 @@
 """Pydantic models for config API."""
 
-from typing import Optional, List, Dict, Any
+from typing import Any, Dict, List, Optional
+
 from pydantic import BaseModel, Field
 
 
 class SignUrlRequest(BaseModel):
     """Request to sign a URL."""
+
     url: str
 
 
 class SystemConfig(BaseModel):
     """System configuration model."""
+
     default_image_model: Optional[str] = None
     default_video_model: Optional[str] = None
     default_audio_model: Optional[str] = None
@@ -22,6 +25,7 @@ class SystemConfig(BaseModel):
 
 class ModelRegistrationRequest(BaseModel):
     """Request to register a new model."""
+
     model_id: str
     provider: str
     name: str
@@ -32,6 +36,7 @@ class ModelRegistrationRequest(BaseModel):
 
 class ProviderKeyField(BaseModel):
     """Provider key field configuration."""
+
     name: str
     label: str
     placeholder: str
@@ -41,6 +46,7 @@ class ProviderKeyField(BaseModel):
 
 class ProviderConfigResponse(BaseModel):
     """Provider configuration response."""
+
     id: str
     name: str
     icon: str

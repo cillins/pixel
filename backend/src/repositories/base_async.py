@@ -5,14 +5,14 @@
 所有异步仓库应继承自 AsyncBaseRepository 以确保一致的数据访问模式。
 """
 
-from typing import Generic, TypeVar, Type, Optional, List, Dict, Any, Tuple
+import logging
+import time
+from typing import Any, Dict, Generic, List, Optional, Tuple, Type, TypeVar
+
 from sqlalchemy import asc, desc, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
-import logging
-import time
-
 from sqlmodel import SQLModel
 
 logger = logging.getLogger(__name__)
@@ -63,7 +63,7 @@ class AsyncBaseRepository(Generic[T]):
         return {
             "query_count": self._query_count,
             "total_query_time": self._total_query_time,
-            "avg_query_time": self._total_query_time / self._query_count if self._query_count > 0 else 0
+            "avg_query_time": self._total_query_time / self._query_count if self._query_count > 0 else 0,
         }
 
     async def get(self, id: str) -> Optional[T]:
@@ -100,9 +100,7 @@ class AsyncBaseRepository(Generic[T]):
         start_time = time.time()
 
         pk_column = self.model.__table__.primary_key.columns.keys()[0]
-        statement = select(self.model).where(
-            getattr(self.model, pk_column) == id
-        )
+        statement = select(self.model).where(getattr(self.model, pk_column) == id)
 
         # 应用预加载
         for relationship in eager_load:
@@ -120,7 +118,7 @@ class AsyncBaseRepository(Generic[T]):
         if elapsed > 1.0:
             logger.warning(
                 f"Slow query in {self.model.__name__}.get_with_relations(): {elapsed:.2f}s",
-                extra={"query_time": elapsed, "model": self.model.__name__, "id": id}
+                extra={"query_time": elapsed, "model": self.model.__name__, "id": id},
             )
 
         return result
@@ -147,7 +145,7 @@ class AsyncBaseRepository(Generic[T]):
         filters: Optional[Dict[str, Any]] = None,
         sort_by: Optional[str] = None,
         sort_order: str = "asc",
-        eager_load: Optional[List[str]] = None
+        eager_load: Optional[List[str]] = None,
     ) -> List[T]:
         """
         列出记录，支持可选的过滤、排序和分页。
@@ -201,12 +199,7 @@ class AsyncBaseRepository(Generic[T]):
         if elapsed > 1.0:
             logger.warning(
                 f"Slow query in {self.model.__name__}.list(): {elapsed:.2f}s",
-                extra={
-                    "query_time": elapsed,
-                    "model": self.model.__name__,
-                    "filters": filters,
-                    "limit": limit
-                }
+                extra={"query_time": elapsed, "model": self.model.__name__, "filters": filters, "limit": limit},
             )
 
         return records
@@ -218,7 +211,7 @@ class AsyncBaseRepository(Generic[T]):
         filters: Optional[Dict[str, Any]] = None,
         sort_by: Optional[str] = None,
         sort_order: str = "asc",
-        eager_load: Optional[List[str]] = None
+        eager_load: Optional[List[str]] = None,
     ) -> Tuple[List[T], int]:
         """
         列出记录并返回分页元数据。
@@ -239,12 +232,7 @@ class AsyncBaseRepository(Generic[T]):
 
         # 获取记录
         records = await self.list(
-            skip=skip,
-            limit=page_size,
-            filters=filters,
-            sort_by=sort_by,
-            sort_order=sort_order,
-            eager_load=eager_load
+            skip=skip, limit=page_size, filters=filters, sort_by=sort_by, sort_order=sort_order, eager_load=eager_load
         )
 
         # 获取总数
@@ -387,6 +375,7 @@ class AsyncBaseRepository(Generic[T]):
             return False
 
         from datetime import datetime
+
         obj.deleted_at = datetime.now().timestamp()
         await self.update(obj)
         return True
@@ -414,9 +403,7 @@ class AsyncBaseRepository(Generic[T]):
         Returns:
             如果存在返回 True，否则返回 False
         """
-        statement = select(func.count()).select_from(self.model).where(
-            getattr(self.model, field_name) == value
-        )
+        statement = select(func.count()).select_from(self.model).where(getattr(self.model, field_name) == value)
         result = await self.session.execute(statement)
         count = result.scalar_one()
         return count > 0

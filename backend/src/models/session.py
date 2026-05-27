@@ -1,8 +1,8 @@
-from datetime import datetime
 import uuid
+from datetime import datetime
 from typing import Optional
 
-from sqlmodel import SQLModel, Field
+from sqlmodel import Field, SQLModel
 
 
 class UserSessionDB(SQLModel, table=True):

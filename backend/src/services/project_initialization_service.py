@@ -1,17 +1,18 @@
 """从小说文本初始化项目的业务逻辑（后台管道）。"""
+
 import logging
 import uuid
 from typing import Callable, Optional
 
 from src.models.schemas import (
     CharacterAsset,
-    SceneAsset,
     PropAsset,
+    SceneAsset,
     Storyboard,
 )
+from src.services.project_helpers import get_cinematic_defaults
 from src.services.project_service import project_manager
 from src.services.script import script_service
-from src.services.project_helpers import get_cinematic_defaults
 
 logger = logging.getLogger(__name__)
 
@@ -94,14 +95,16 @@ async def run_initialization_pipeline(
         for ch in result.get("chapters", []):
             ch_id = ch.get("id") or str(uuid.uuid4())
             ch["id"] = ch_id
-            chapter_list.append({
-                "id": ch_id,
-                "title": ch.get("title"),
-                "order": ch.get("order"),
-                "content": ch.get("content"),
-                "summary": ch.get("summary"),
-                "status": "draft",
-            })
+            chapter_list.append(
+                {
+                    "id": ch_id,
+                    "title": ch.get("title"),
+                    "order": ch.get("order"),
+                    "content": ch.get("content"),
+                    "summary": ch.get("summary"),
+                    "status": "draft",
+                }
+            )
 
         char_map = {a.name: a.id for a in all_assets if a.type == "character"}
         prop_map = {a.name: a.id for a in all_assets if a.type == "prop"}
@@ -147,7 +150,7 @@ async def run_initialization_pipeline(
                         id=sb_data.get("id") or str(uuid.uuid4()),
                         episodeId=ch_id,
                         order=sb_data.get("order") or (i + 1),
-                        shot=sb_data.get("shot_title") or sb_data.get("shot", f"Shot {i+1}"),
+                        shot=sb_data.get("shot_title") or sb_data.get("shot", f"Shot {i + 1}"),
                         desc=sb_data.get("visual_description") or sb_data.get("desc", ""),
                         duration=sb_data.get("duration", "3s"),
                         type=sb_data.get("shot_type") or sb_data.get("type", "medium"),

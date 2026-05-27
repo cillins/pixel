@@ -5,18 +5,18 @@ Audit Log API
 """
 
 import logging
-from typing import Optional, Dict, Any, List
 from datetime import datetime
+from typing import Any, Dict, Optional
+
 from fastapi import APIRouter, Depends, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from src.auth.dependencies import require_admin
 from src.auth.models import UserAuth
 from src.models.schemas import ResponseModel
-from src.utils.pagination import Paginator
 from src.services.audit_log_service import audit_log_service
-from src.models.audit_log import AuditLogDB
-from src.utils.errors import ErrorCode, AppException
+from src.utils.errors import AppException, ErrorCode
+from src.utils.pagination import Paginator
 
 router = APIRouter(prefix="/admin/audit-logs", tags=["admin-audit-logs"])
 logger = logging.getLogger(__name__)
@@ -24,8 +24,10 @@ logger = logging.getLogger(__name__)
 
 # ===== 响应模型 =====
 
+
 class AuditLogListItem(BaseModel):
     """审计日志列表项"""
+
     id: str
     user_id: Optional[str]
     username: Optional[str]
@@ -38,6 +40,7 @@ class AuditLogListItem(BaseModel):
 
 class AuditLogDetailResponse(BaseModel):
     """审计日志详情"""
+
     id: str
     user_id: Optional[str]
     username: Optional[str]
@@ -51,6 +54,7 @@ class AuditLogDetailResponse(BaseModel):
 
 
 # ===== API 端点 =====
+
 
 @router.get("", response_model=ResponseModel)
 async def list_audit_logs(
@@ -138,11 +142,7 @@ async def get_audit_log(
     try:
         log = audit_log_service.get_log(log_id)
         if not log:
-            raise AppException(
-                message="Audit log not found",
-                code=ErrorCode.NOT_FOUND,
-                status_code=404
-            )
+            raise AppException(message="Audit log not found", code=ErrorCode.NOT_FOUND, status_code=404)
 
         return ResponseModel(
             data=AuditLogDetailResponse(

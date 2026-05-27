@@ -416,9 +416,9 @@ export class AudioGenerationService {
             }
 
             return { status: 'failed', error: response.message || 'No audio URL returned' };
-        } catch (e: any) {
+        } catch (e: unknown) {
             logger.error("Audio Gen Error:", e);
-            return { status: 'failed', error: e.message || 'Unknown error' };
+            return { status: 'failed', error: e instanceof Error ? e.message : 'Unknown error' };
         }
     }
 
@@ -467,9 +467,9 @@ export class MusicGenerationService {
             }
             params.onTaskId?.(res.taskId || res.task_id);
             return await GenerationService.pollTask(res.taskId || res.task_id, 'music', params.model, 120);
-        } catch (e: any) {
+        } catch (e: unknown) {
             logger.error("Music Gen Error:", e);
-            return { status: 'failed', error: e.message || 'Unknown error' };
+            return { status: 'failed', error: e instanceof Error ? e.message : 'Unknown error' };
         }
     }
 }
@@ -536,9 +536,9 @@ export class LyricsGenerationService {
             }
 
             throw new Error('Lyrics generation timed out');
-        } catch (e: any) {
+        } catch (e: unknown) {
             logger.error("Lyrics Gen Error:", e);
-            throw new Error(e?.message || 'Lyrics generation failed');
+            throw new Error(e instanceof Error ? e.message : 'Lyrics generation failed');
         }
     }
 }

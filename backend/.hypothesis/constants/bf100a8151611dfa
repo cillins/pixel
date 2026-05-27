@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/admin_service/settings.py
+# hypothesis_version: 6.151.5
+
+[100, 3600, 'api', 'api_rate_limit', 'auth', 'maintenance_mode', 'max_concurrent_tasks', 'max_retries', 'registration_enabled', 'system', 'task_timeout_seconds', 'tasks']

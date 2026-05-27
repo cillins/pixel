@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/provider/openai_service.py
+# hypothesis_version: 6.151.5
+
+[0.7, 0.8, 'OPENAI_API_KEY', 'finish_reason']

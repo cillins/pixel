@@ -6,10 +6,11 @@ API Key 使用加密存储，查询时脱敏显示。
 """
 
 import logging
-from typing import Optional, List, Dict, Any
 from datetime import datetime
+from typing import Any, Dict, List, Optional
 
-from sqlmodel import Session, select, update
+from sqlmodel import Session, select
+
 from src.config.database import engine
 from src.models.entities import UserApiKeyDB
 from src.utils.crypto import crypto
@@ -33,7 +34,7 @@ class UserApiKeyService:
         provider: str,
         api_key: str,
         name: Optional[str] = None,
-        extra_config: Optional[Dict[str, Any]] = None
+        extra_config: Optional[Dict[str, Any]] = None,
     ) -> UserApiKeyDB:
         """
         创建新的 API Key
@@ -63,7 +64,7 @@ class UserApiKeyService:
                 updated_at=now,
                 last_used_at=None,
                 usage_count=0,
-                extra_config=extra_config or {}
+                extra_config=extra_config or {},
             )
 
             session.add(api_key_db)
@@ -73,11 +74,7 @@ class UserApiKeyService:
             logger.info(f"API Key created for user {user_id}, provider {provider}")
             return api_key_db
 
-    def get_user_api_keys(
-        self,
-        user_id: str,
-        include_inactive: bool = False
-    ) -> List[Dict[str, Any]]:
+    def get_user_api_keys(self, user_id: str, include_inactive: bool = False) -> List[Dict[str, Any]]:
         """
         获取用户的所有 API Key（脱敏显示）
 
@@ -111,10 +108,7 @@ class UserApiKeyService:
         """
         with Session(engine) as session:
             key_db = session.exec(
-                select(UserApiKeyDB).where(
-                    UserApiKeyDB.id == key_id,
-                    UserApiKeyDB.user_id == user_id
-                )
+                select(UserApiKeyDB).where(UserApiKeyDB.id == key_id, UserApiKeyDB.user_id == user_id)
             ).first()
 
             if not key_db:
@@ -136,9 +130,7 @@ class UserApiKeyService:
         with Session(engine) as session:
             key_db = session.exec(
                 select(UserApiKeyDB).where(
-                    UserApiKeyDB.id == key_id,
-                    UserApiKeyDB.user_id == user_id,
-                    UserApiKeyDB.is_active == True
+                    UserApiKeyDB.id == key_id, UserApiKeyDB.user_id == user_id, UserApiKeyDB.is_active == True
                 )
             ).first()
 
@@ -172,14 +164,14 @@ class UserApiKeyService:
         with Session(engine) as session:
             key_db = session.exec(
                 select(UserApiKeyDB).where(
-                    UserApiKeyDB.user_id == user_id,
-                    UserApiKeyDB.provider == provider,
-                    UserApiKeyDB.is_active == True
+                    UserApiKeyDB.user_id == user_id, UserApiKeyDB.provider == provider, UserApiKeyDB.is_active == True
                 )
             ).first()
 
             if not key_db:
-                logger.warning(f"[get_user_provider_key] No active API key found for user={user_id}, provider={provider}")
+                logger.warning(
+                    f"[get_user_provider_key] No active API key found for user={user_id}, provider={provider}"
+                )
                 return None
 
             logger.info(f"[get_user_provider_key] Found API key id={key_db.id} for provider={provider}")
@@ -212,9 +204,7 @@ class UserApiKeyService:
         with Session(engine) as session:
             key_db = session.exec(
                 select(UserApiKeyDB).where(
-                    UserApiKeyDB.user_id == user_id,
-                    UserApiKeyDB.provider == provider,
-                    UserApiKeyDB.is_active == True
+                    UserApiKeyDB.user_id == user_id, UserApiKeyDB.provider == provider, UserApiKeyDB.is_active == True
                 )
             ).first()
 
@@ -228,10 +218,7 @@ class UserApiKeyService:
                 key_db.usage_count += 1
                 session.add(key_db)
                 session.commit()
-                return {
-                    "api_key": decrypted,
-                    "extra_config": key_db.extra_config or {}
-                }
+                return {"api_key": decrypted, "extra_config": key_db.extra_config or {}}
             except Exception as e:
                 logger.error(f"Failed to decrypt API key for provider {provider}: {e}")
                 return None
@@ -243,7 +230,7 @@ class UserApiKeyService:
         name: Optional[str] = None,
         api_key: Optional[str] = None,
         is_active: Optional[bool] = None,
-        extra_config: Optional[Dict[str, Any]] = None
+        extra_config: Optional[Dict[str, Any]] = None,
     ) -> Optional[Dict[str, Any]]:
         """
         更新 API Key
@@ -261,10 +248,7 @@ class UserApiKeyService:
         """
         with Session(engine) as session:
             key_db = session.exec(
-                select(UserApiKeyDB).where(
-                    UserApiKeyDB.id == key_id,
-                    UserApiKeyDB.user_id == user_id
-                )
+                select(UserApiKeyDB).where(UserApiKeyDB.id == key_id, UserApiKeyDB.user_id == user_id)
             ).first()
 
             if not key_db:
@@ -301,10 +285,7 @@ class UserApiKeyService:
         """
         with Session(engine) as session:
             key_db = session.exec(
-                select(UserApiKeyDB).where(
-                    UserApiKeyDB.id == key_id,
-                    UserApiKeyDB.user_id == user_id
-                )
+                select(UserApiKeyDB).where(UserApiKeyDB.id == key_id, UserApiKeyDB.user_id == user_id)
             ).first()
 
             if not key_db:
@@ -329,10 +310,7 @@ class UserApiKeyService:
         """
         with Session(engine) as session:
             key_db = session.exec(
-                select(UserApiKeyDB).where(
-                    UserApiKeyDB.id == key_id,
-                    UserApiKeyDB.user_id == user_id
-                )
+                select(UserApiKeyDB).where(UserApiKeyDB.id == key_id, UserApiKeyDB.user_id == user_id)
             ).first()
 
             if not key_db:
@@ -368,15 +346,11 @@ class UserApiKeyService:
                     return {
                         "valid": True,
                         "provider": provider,
-                        "message": f"API Key format is valid (provider: {provider})"
+                        "message": f"API Key format is valid (provider: {provider})",
                     }
             except Exception as e:
                 logger.error(f"Failed to verify API key for provider {provider}: {e}")
-                return {
-                    "valid": False,
-                    "provider": provider,
-                    "error": f"Verification failed: {str(e)}"
-                }
+                return {"valid": False, "provider": provider, "error": f"Verification failed: {str(e)}"}
 
     async def _verify_openai(self, api_key: str) -> Dict[str, Any]:
         """验证 OpenAI API Key"""
@@ -386,7 +360,7 @@ class UserApiKeyService:
             async with session.get(
                 "https://api.openai.com/v1/models",
                 headers={"Authorization": f"Bearer {api_key}"},
-                timeout=aiohttp.ClientTimeout(total=10)
+                timeout=aiohttp.ClientTimeout(total=10),
             ) as response:
                 if response.status == 200:
                     data = await response.json()
@@ -395,22 +369,16 @@ class UserApiKeyService:
                         "valid": True,
                         "provider": "openai",
                         "message": "API Key is valid",
-                        "details": {
-                            "available_models": len(models)
-                        }
+                        "details": {"available_models": len(models)},
                     }
                 elif response.status == 401:
-                    return {
-                        "valid": False,
-                        "provider": "openai",
-                        "error": "Invalid API Key"
-                    }
+                    return {"valid": False, "provider": "openai", "error": "Invalid API Key"}
                 else:
                     text = await response.text()
                     return {
                         "valid": False,
                         "provider": "openai",
-                        "error": f"Verification failed (HTTP {response.status}): {text}"
+                        "error": f"Verification failed (HTTP {response.status}): {text}",
                     }
 
     async def _verify_dashscope(self, api_key: str) -> Dict[str, Any]:
@@ -421,26 +389,18 @@ class UserApiKeyService:
             async with session.get(
                 "https://dashscope.aliyuncs.com/api/v1/models",
                 headers={"Authorization": f"Bearer {api_key}"},
-                timeout=aiohttp.ClientTimeout(total=10)
+                timeout=aiohttp.ClientTimeout(total=10),
             ) as response:
                 if response.status == 200:
-                    return {
-                        "valid": True,
-                        "provider": "dashscope",
-                        "message": "API Key is valid"
-                    }
+                    return {"valid": True, "provider": "dashscope", "message": "API Key is valid"}
                 elif response.status == 401:
-                    return {
-                        "valid": False,
-                        "provider": "dashscope",
-                        "error": "Invalid API Key"
-                    }
+                    return {"valid": False, "provider": "dashscope", "error": "Invalid API Key"}
                 else:
                     text = await response.text()
                     return {
                         "valid": False,
                         "provider": "dashscope",
-                        "error": f"Verification failed (HTTP {response.status})"
+                        "error": f"Verification failed (HTTP {response.status})",
                     }
 
     async def _verify_minimax(self, api_key: str) -> Dict[str, Any]:
@@ -452,50 +412,35 @@ class UserApiKeyService:
             async with session.get(
                 "https://api.minimax.chat/v1/models",
                 headers={"Authorization": f"Bearer {api_key}"},
-                timeout=aiohttp.ClientTimeout(total=10)
+                timeout=aiohttp.ClientTimeout(total=10),
             ) as response:
                 if response.status == 200:
-                    return {
-                        "valid": True,
-                        "provider": "minimax",
-                        "message": "API Key is valid"
-                    }
+                    return {"valid": True, "provider": "minimax", "message": "API Key is valid"}
                 elif response.status in [401, 403]:
-                    return {
-                        "valid": False,
-                        "provider": "minimax",
-                        "error": "Invalid API Key"
-                    }
+                    return {"valid": False, "provider": "minimax", "error": "Invalid API Key"}
                 else:
                     # MiniMax 可能返回其他状态码，尝试解析响应
                     try:
                         data = await response.json()
                         if data.get("status_code") == 0 or response.status == 200:
-                            return {
-                                "valid": True,
-                                "provider": "minimax",
-                                "message": "API Key is valid"
-                            }
+                            return {"valid": True, "provider": "minimax", "message": "API Key is valid"}
                     except:
                         pass
                     return {
                         "valid": False,
                         "provider": "minimax",
-                        "error": f"Verification failed (HTTP {response.status})"
+                        "error": f"Verification failed (HTTP {response.status})",
                     }
 
     async def _verify_kling(self, access_key: str, secret_key: str) -> Dict[str, Any]:
         """验证 Kling API Key"""
-        import aiohttp
         import hashlib
         import time
 
+        import aiohttp
+
         if not secret_key:
-            return {
-                "valid": False,
-                "provider": "kling",
-                "error": "Secret Key is required for Kling"
-            }
+            return {"valid": False, "provider": "kling", "error": "Secret Key is required for Kling"}
 
         # Kling 使用 HMAC-SHA256 签名验证
         api_base = "https://api-beijing.klingai.com"
@@ -503,19 +448,13 @@ class UserApiKeyService:
 
         # 生成签名
         signature_string = f"{timestamp}{access_key}"
-        signature = hashlib.sha256(
-            f"{signature_string}{secret_key}".encode()
-        ).hexdigest()
+        signature = hashlib.sha256(f"{signature_string}{secret_key}".encode()).hexdigest()
 
         async with aiohttp.ClientSession() as session:
             async with session.get(
                 f"{api_base}/v1/account",
-                headers={
-                    "Authorization": f"Bearer {access_key}",
-                    "X-Timestamp": timestamp,
-                    "X-Signature": signature
-                },
-                timeout=aiohttp.ClientTimeout(total=10)
+                headers={"Authorization": f"Bearer {access_key}", "X-Timestamp": timestamp, "X-Signature": signature},
+                timeout=aiohttp.ClientTimeout(total=10),
             ) as response:
                 if response.status == 200:
                     data = await response.json()
@@ -524,25 +463,17 @@ class UserApiKeyService:
                             "valid": True,
                             "provider": "kling",
                             "message": "API Key is valid",
-                            "details": data.get("data", {})
+                            "details": data.get("data", {}),
                         }
                     else:
-                        return {
-                            "valid": False,
-                            "provider": "kling",
-                            "error": data.get("message", "Unknown error")
-                        }
+                        return {"valid": False, "provider": "kling", "error": data.get("message", "Unknown error")}
                 elif response.status in [401, 403]:
-                    return {
-                        "valid": False,
-                        "provider": "kling",
-                        "error": "Invalid API Key or Secret"
-                    }
+                    return {"valid": False, "provider": "kling", "error": "Invalid API Key or Secret"}
                 else:
                     return {
                         "valid": False,
                         "provider": "kling",
-                        "error": f"Verification failed (HTTP {response.status})"
+                        "error": f"Verification failed (HTTP {response.status})",
                     }
 
     async def _verify_midproxy(self, api_key: str, extra_config: Dict[str, Any]) -> Dict[str, Any]:
@@ -551,35 +482,23 @@ class UserApiKeyService:
 
         proxy_url = extra_config.get("proxy_url", "")
         if not proxy_url:
-            return {
-                "valid": False,
-                "provider": "midjourney",
-                "error": "Proxy URL is required in extra_config"
-            }
+            return {"valid": False, "provider": "midjourney", "error": "Proxy URL is required in extra_config"}
 
         async with aiohttp.ClientSession() as session:
             async with session.get(
                 f"{proxy_url}/account",
                 headers={"Authorization": f"Bearer {api_key}"},
-                timeout=aiohttp.ClientTimeout(total=10)
+                timeout=aiohttp.ClientTimeout(total=10),
             ) as response:
                 if response.status == 200:
-                    return {
-                        "valid": True,
-                        "provider": "midjourney",
-                        "message": "API Key is valid"
-                    }
+                    return {"valid": True, "provider": "midjourney", "message": "API Key is valid"}
                 elif response.status == 401:
-                    return {
-                        "valid": False,
-                        "provider": "midjourney",
-                        "error": "Invalid API Key"
-                    }
+                    return {"valid": False, "provider": "midjourney", "error": "Invalid API Key"}
                 else:
                     return {
                         "valid": False,
                         "provider": "midjourney",
-                        "error": f"Verification failed (HTTP {response.status})"
+                        "error": f"Verification failed (HTTP {response.status})",
                     }
 
     async def _verify_volcengine(self, api_key: str) -> Dict[str, Any]:
@@ -591,7 +510,7 @@ class UserApiKeyService:
             async with session.get(
                 "https://ark.cn-beijing.volces.com/api/v3/models",
                 headers={"Authorization": f"Bearer {api_key}"},
-                timeout=aiohttp.ClientTimeout(total=10)
+                timeout=aiohttp.ClientTimeout(total=10),
             ) as response:
                 if response.status == 200:
                     data = await response.json()
@@ -600,21 +519,15 @@ class UserApiKeyService:
                         "valid": True,
                         "provider": "volcengine",
                         "message": "API Key is valid",
-                        "details": {
-                            "available_models": len(models)
-                        }
+                        "details": {"available_models": len(models)},
                     }
                 elif response.status == 401:
-                    return {
-                        "valid": False,
-                        "provider": "volcengine",
-                        "error": "Invalid API Key"
-                    }
+                    return {"valid": False, "provider": "volcengine", "error": "Invalid API Key"}
                 else:
                     return {
                         "valid": False,
                         "provider": "volcengine",
-                        "error": f"Verification failed (HTTP {response.status})"
+                        "error": f"Verification failed (HTTP {response.status})",
                     }
 
     async def _verify_modelscope(self, api_token: str) -> Dict[str, Any]:
@@ -625,7 +538,7 @@ class UserApiKeyService:
             async with session.get(
                 "https://modelscope.cn/api/v1/user",
                 headers={"Authorization": f"Bearer {api_token}"},
-                timeout=aiohttp.ClientTimeout(total=10)
+                timeout=aiohttp.ClientTimeout(total=10),
             ) as response:
                 if response.status == 200:
                     data = await response.json()
@@ -634,27 +547,17 @@ class UserApiKeyService:
                             "valid": True,
                             "provider": "modelscope",
                             "message": "API Token is valid",
-                            "details": {
-                                "username": data.get("Data", {}).get("UserName", "")
-                            }
+                            "details": {"username": data.get("Data", {}).get("UserName", "")},
                         }
                     else:
-                        return {
-                            "valid": False,
-                            "provider": "modelscope",
-                            "error": "Invalid API Token"
-                        }
+                        return {"valid": False, "provider": "modelscope", "error": "Invalid API Token"}
                 elif response.status == 401:
-                    return {
-                        "valid": False,
-                        "provider": "modelscope",
-                        "error": "Invalid API Token"
-                    }
+                    return {"valid": False, "provider": "modelscope", "error": "Invalid API Token"}
                 else:
                     return {
                         "valid": False,
                         "provider": "modelscope",
-                        "error": f"Verification failed (HTTP {response.status})"
+                        "error": f"Verification failed (HTTP {response.status})",
                     }
 
     def _mask_api_key(self, key_db: UserApiKeyDB) -> Dict[str, Any]:
@@ -695,7 +598,7 @@ class UserApiKeyService:
             "updated_at": key_db.updated_at,
             "last_used_at": key_db.last_used_at,
             "usage_count": key_db.usage_count,
-            "extra_config": masked_extra_config
+            "extra_config": masked_extra_config,
         }
 
     def _is_sensitive_field(self, field_name: str) -> bool:
@@ -708,7 +611,7 @@ class UserApiKeyService:
         Returns:
             是否为敏感字段
         """
-        sensitive_keywords = ['secret', 'key', 'token', 'password', 'api_key', 'apikey', 'access_key', 'secret_key']
+        sensitive_keywords = ["secret", "key", "token", "password", "api_key", "apikey", "access_key", "secret_key"]
         field_lower = field_name.lower()
         return any(keyword in field_lower for keyword in sensitive_keywords)
 
@@ -733,10 +636,7 @@ class UserApiKeyService:
         """
         with Session(engine) as session:
             key_db = session.exec(
-                select(UserApiKeyDB).where(
-                    UserApiKeyDB.id == key_id,
-                    UserApiKeyDB.user_id == user_id
-                )
+                select(UserApiKeyDB).where(UserApiKeyDB.id == key_id, UserApiKeyDB.user_id == user_id)
             ).first()
 
             if not key_db:
@@ -766,7 +666,7 @@ class UserApiKeyService:
                     "name": key_db.name,
                     "api_key": decrypted_key,
                     "extra_config": decrypted_extra_config,
-                    "is_active": key_db.is_active
+                    "is_active": key_db.is_active,
                 }
             except Exception as e:
                 logger.error(f"Failed to decrypt API key {key_id}: {e}")
@@ -783,10 +683,9 @@ class UserApiKeyService:
             是否为超级用户
         """
         from src.models.entities import UserDB
+
         with Session(engine) as session:
-            user = session.exec(
-                select(UserDB).where(UserDB.id == user_id)
-            ).first()
+            user = session.exec(select(UserDB).where(UserDB.id == user_id)).first()
             if user:
                 return user.is_superuser
             return False

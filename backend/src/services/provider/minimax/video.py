@@ -1,10 +1,10 @@
 import logging
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 
 import httpx
 
-from src.services.provider.base import BaseVideoService, ServiceResponse, TaskStatus, GenerationResult
 from src.config.settings import MINIMAX_GROUP_ID
+from src.services.provider.base import BaseVideoService, GenerationResult, ServiceResponse, TaskStatus
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +18,9 @@ class MiniMaxVideoService(BaseVideoService):
             logger.warning("API Key is not set. MiniMax video generation will fail.")
         self.base_url = self.BASE_URL
 
-    def _build_headers(self, api_key: Optional[str] = None, group_id: Optional[str] = None, include_content_type: bool = True) -> Dict[str, str]:
+    def _build_headers(
+        self, api_key: Optional[str] = None, group_id: Optional[str] = None, include_content_type: bool = True
+    ) -> Dict[str, str]:
         headers = {
             "Authorization": f"Bearer {api_key or self.api_key}",
         }
@@ -66,20 +68,17 @@ class MiniMaxVideoService(BaseVideoService):
         Initiate MiniMax video generation task.
         Supports T2V and I2V based on parameters.
         """
-        user_id = kwargs.get('user_id')
+        user_id = kwargs.get("user_id")
         key_config = self.get_effective_api_key_with_config(user_id)
-        if not key_config or not key_config.get('api_key'):
+        if not key_config or not key_config.get("api_key"):
             logger.error(f"No API key available for {self._provider_id}")
-            return ServiceResponse(
-                status=TaskStatus.FAILED,
-                error="API key not configured"
-            )
+            return ServiceResponse(status=TaskStatus.FAILED, error="API key not configured")
 
-        api_key = key_config['api_key']
-        extra_config = key_config.get('extra_config', {})
+        api_key = key_config["api_key"]
+        extra_config = key_config.get("extra_config", {})
 
         # Get group_id from extra_config or kwargs
-        group_id = extra_config.get('group_id') or kwargs.get("group_id")
+        group_id = extra_config.get("group_id") or kwargs.get("group_id")
 
         url = f"{self.base_url}/video_generation"
 
@@ -146,9 +145,7 @@ class MiniMaxVideoService(BaseVideoService):
                 raise RuntimeError(f"No task_id returned from MiniMax: {data}")
 
             return ServiceResponse(
-                task_id=str(task_id),
-                status=TaskStatus.QUEUED,
-                meta={"provider": "minimax", "model": api_model}
+                task_id=str(task_id), status=TaskStatus.QUEUED, meta={"provider": "minimax", "model": api_model}
             )
 
         except Exception as e:
@@ -160,8 +157,8 @@ class MiniMaxVideoService(BaseVideoService):
         Check status of video generation task.
         """
         # Get keys from kwargs or use system defaults
-        api_key = kwargs.get('api_key') or self.api_key
-        group_id = kwargs.get('group_id')
+        api_key = kwargs.get("api_key") or self.api_key
+        group_id = kwargs.get("group_id")
 
         url = f"{self.base_url}/query/video_generation"
         params = {"task_id": task_id}
@@ -208,10 +205,12 @@ class MiniMaxVideoService(BaseVideoService):
                     )
 
                 if video_url:
-                    result = [GenerationResult(
-                        url=video_url,
-                        content=str(file_id) if file_id else None,
-                    )]
+                    result = [
+                        GenerationResult(
+                            url=video_url,
+                            content=str(file_id) if file_id else None,
+                        )
+                    ]
 
             elif status == TaskStatus.FAILED:
                 # Try multiple fields for error message
@@ -223,22 +222,15 @@ class MiniMaxVideoService(BaseVideoService):
                 )
                 return ServiceResponse(task_id=task_id, status=status, error=str(error_msg))
 
-            return ServiceResponse(
-                task_id=task_id,
-                status=status,
-                results=result,
-                meta=data
-            )
+            return ServiceResponse(task_id=task_id, status=status, results=result, meta=data)
 
         except Exception as e:
             logger.error(f"MiniMax Video Status Check Failed: {str(e)}")
-            return ServiceResponse(
-                task_id=task_id,
-                status=TaskStatus.UNKNOWN,
-                error=str(e)
-            )
+            return ServiceResponse(task_id=task_id, status=TaskStatus.UNKNOWN, error=str(e))
 
-    async def _get_file_url(self, file_id: str, api_key: Optional[str] = None, group_id: Optional[str] = None) -> Optional[str]:
+    async def _get_file_url(
+        self, file_id: str, api_key: Optional[str] = None, group_id: Optional[str] = None
+    ) -> Optional[str]:
         try:
             url = f"{self.base_url}/files/retrieve"
             params = {"file_id": file_id}

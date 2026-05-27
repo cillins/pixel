@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/config/validation.py
+# hypothesis_version: 6.151.5
+
+[404, 500, '/config/validate', 'config', 'errors', 'filename', 'services', 'valid']

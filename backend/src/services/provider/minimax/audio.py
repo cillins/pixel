@@ -1,13 +1,13 @@
 import asyncio
 import logging
 import uuid
-from typing import Dict, Any, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import httpx
 
-from src.services.provider.base import BaseAudioService, ServiceResponse, TaskStatus, GenerationResult
-from src.services.storage_service import storage_manager
 from src.config.settings import MINIMAX_GROUP_ID
+from src.services.provider.base import BaseAudioService, GenerationResult, ServiceResponse, TaskStatus
+from src.services.storage_service import storage_manager
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +66,9 @@ class MiniMaxAudioService(BaseAudioService):
         return None
 
     @staticmethod
-    def _extract_query_fields(data: Dict[str, Any]) -> Tuple[str, Optional[str], Optional[str], Optional[Dict[str, Any]]]:
+    def _extract_query_fields(
+        data: Dict[str, Any],
+    ) -> Tuple[str, Optional[str], Optional[str], Optional[Dict[str, Any]]]:
         payload = data.get("data", {}) if isinstance(data.get("data"), dict) else {}
         status = (
             payload.get("status")
@@ -84,8 +86,15 @@ class MiniMaxAudioService(BaseAudioService):
             or data.get("audio_url")
             or data.get("url")
         )
-        extra_info = payload.get("extra_info") if isinstance(payload.get("extra_info"), dict) else data.get("extra_info")
-        return str(status).lower(), (str(file_id) if file_id else None), (str(download_url) if download_url else None), extra_info
+        extra_info = (
+            payload.get("extra_info") if isinstance(payload.get("extra_info"), dict) else data.get("extra_info")
+        )
+        return (
+            str(status).lower(),
+            (str(file_id) if file_id else None),
+            (str(download_url) if download_url else None),
+            extra_info,
+        )
 
     async def generate(self, text: str, voice: str = "male-qn-qingse", **kwargs) -> ServiceResponse:
         """Generate audio using MiniMax async TTS API."""
@@ -288,7 +297,7 @@ class MiniMaxAudioService(BaseAudioService):
                     "provider_task_id": task_id,
                 },
             )
-            
+
         except Exception as e:
             logger.error(f"MiniMax TTS Failed: {str(e)}")
             raise RuntimeError(f"MiniMax TTS Service Error: {str(e)}")

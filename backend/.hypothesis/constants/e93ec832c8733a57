@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/script/models.py
+# hypothesis_version: 6.151.5
+
+['Appearance features', 'Chapter content', 'Chapter title', 'Character Name', 'Gender', 'Mood/Atmosphere', 'Prop Name', 'Role classification', 'Scene Name', 'Visual description', 'allow']

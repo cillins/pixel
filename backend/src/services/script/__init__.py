@@ -1,28 +1,28 @@
-from .service import ScriptService, script_service
 from .models import (
-    NovelSummary,
-    CharacterList,
     CharacterExtraction,
-    SceneList,
-    SceneExtraction,
-    PropList,
+    CharacterList,
+    DeduplicationResult,
+    NovelSummary,
     PropExtraction,
+    PropList,
+    SceneExtraction,
+    SceneList,
     StoryboardList,
     StoryboardShot,
-    DeduplicationResult
 )
+from .service import ScriptService, script_service
 
 __all__ = [
-    'ScriptService',
-    'script_service',
-    'NovelSummary',
-    'CharacterList',
-    'CharacterExtraction',
-    'SceneList',
-    'SceneExtraction',
-    'PropList',
-    'PropExtraction',
-    'StoryboardList',
-    'StoryboardShot',
-    'DeduplicationResult'
+    "ScriptService",
+    "script_service",
+    "NovelSummary",
+    "CharacterList",
+    "CharacterExtraction",
+    "SceneList",
+    "SceneExtraction",
+    "PropList",
+    "PropExtraction",
+    "StoryboardList",
+    "StoryboardShot",
+    "DeduplicationResult",
 ]

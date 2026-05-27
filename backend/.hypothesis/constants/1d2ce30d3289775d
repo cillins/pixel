@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/utils/image_processing.py
+# hypothesis_version: 6.151.5
+
+['.jpeg', '.jpg', '.webp', '/files/', '/uploads/', '127.0.0.1', 'data:', 'files/', 'http', 'image/jpeg', 'image/png', 'image/webp', 'local', 'localhost', 'rb', 'uploads/', 'utf-8']

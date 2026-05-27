@@ -3,38 +3,37 @@
 Provides the main service interface for agent-based operations.
 Uses single-agent + skills architecture with MCP tools.
 Uses OpenAI-compatible model interface for better compatibility.
-""" 
+"""
+
+import json
+import logging
+import time
+from typing import Any, AsyncGenerator, Dict, List, Optional
+
 import agentscope
+from agentscope.agent import ReActAgent
 from agentscope.formatter import OpenAIChatFormatter
 from agentscope.message import Msg
-from agentscope.agent import ReActAgent
-from agentscope.tool import Toolkit
 from agentscope.plan import PlanNotebook
-
-import logging
-from typing import List, Dict, Any, AsyncGenerator, Optional
-import json
-import time
-
-from src.services.provider.agentscope_adapter import PixelAgentScopeModel
 
 # Import unified ToolkitFactory
 from src.services.agent_engine.toolkit import ToolkitFactory
+from src.services.provider.agentscope_adapter import PixelAgentScopeModel
 
 # 导入 utilities and models
-from .models import AgentResponse
-from .utils.common import create_error_chunk, extract_structured_data
-
 # 导入 prompts
 from .prompts import SYSTEM_PROMPT
+from .utils.common import create_error_chunk
 
 logger = logging.getLogger(__name__)
 
+
 class AgentScopeService:
-    """ AgentScope Service - Entry point for agent operations.
-    
+    """AgentScope Service - Entry point for agent operations.
+
     Uses single-agent + skills architecture with MCP-based toolkits.
     """
+
     _instance = None
     _initialized = False
 
@@ -65,47 +64,36 @@ class AgentScopeService:
         # 清理 toolkit 缓存
         ToolkitFactory.clear_cache()
         logger.info("AgentScopeService shutdown complete")
-    
-    def _create_model(
-        self, 
-        provider: str = "dashscope", 
-        model_name: str = "qwen-plus"
-    ) -> PixelAgentScopeModel:
-        """ 创建 OpenAI-compatible model instance.
-        
+
+    def _create_model(self, provider: str = "dashscope", model_name: str = "qwen-plus") -> PixelAgentScopeModel:
+        """创建 OpenAI-compatible model instance.
+
         Args:
             provider: Provider name (e.g., "dashscope", "moonshot", "google")
             model_name: Model name (e.g., "qwen-plus", "kimi-k2.5")
-        
+
         Returns:
             PixelAgentScopeModel instance configured from registry
-        
+
         Note:
             base_url will be automatically loaded from ModelRegistry configuration
         """
         logger.info(f"Creating model: provider={provider}, model_name={model_name}")
-        
-        return PixelAgentScopeModel(
-            provider=provider,
-            model_name=model_name
-        )
-    
+
+        return PixelAgentScopeModel(provider=provider, model_name=model_name)
+
     def init_agentscope(self):
-        """ 初始化 AgentScope environment with robust configuration."""
+        """初始化 AgentScope environment with robust configuration."""
         try:
             # AgentScope philosophy: Explicit initialization with project info and logging
-            agentscope.init(
-                project="pixel-backend",
-                name="service-node",
-                logging_level="INFO"
-            )
+            agentscope.init(project="pixel-backend", name="service-node", logging_level="INFO")
             logger.info("AgentScope initialized successfully with OpenAI-compatible mode.")
         except Exception as e:
             logger.error(f"CRITICAL: Failed to initialize AgentScope: {e}", exc_info=True)
 
     async def stream_chat(self, messages: List[Dict[str, Any]]) -> AsyncGenerator[str, None]:
-        """ 流式对话处理
-        
+        """流式对话处理
+
         使用单智能体 + skills 架构
         """
         # Ensure initialization
@@ -127,15 +115,15 @@ class AgentScopeService:
         # Single ReActAgent + Skills
         async for chunk in self._stream_chat_single_agent(history_msgs):
             yield chunk
-    
+
     async def _stream_chat_single_agent(self, history_msgs: List[Msg]) -> AsyncGenerator[str, None]:
         """处理单智能体 + skills 模式的对话
-        
+
         使用 AgentScope 官方推荐的单智能体 + Skills 架构：
         1. 获取统一的 Toolkit（包含所有工具和 Skills）
         2. 获取 Skills 提示词并附加到系统提示词
         3. 创建 ReActAgent 并执行
-        
+
         参考：https://doc.agentscope.io/tutorial/task_agent_skill.html
         """
 
@@ -146,14 +134,14 @@ class AgentScopeService:
             logger.error(f"Failed to configure model: {e}")
             yield create_error_chunk("Failed to configure AI model.")
             return
-        
+
         # 获取统一的 Toolkit（单例，包含所有工具和 Skills）
         # 符合 AgentScope 官方最佳实践
         toolkit = ToolkitFactory.get_toolkit(skill_domains=["general"], user_id=self.user_id)
-        
+
         # 构建系统提示词
         system_prompt = SYSTEM_PROMPT
-        
+
         # 使用 AgentScope 标准方式获取 skills 提示词
         # Skills 会自动附加到系统提示词中，告诉智能体如何使用这些技能
         if self.enable_skills:
@@ -166,7 +154,7 @@ class AgentScopeService:
                     logger.warning("Skills enabled but no skills prompt generated")
             except Exception as e:
                 logger.error(f"Failed to get skills prompt: {e}")
-        
+
         # 创建单个 ReActAgent，配备所有工具和技能
         # 这是 AgentScope 推荐的架构，相比多智能体更简单高效
         agent = ReActAgent(
@@ -180,28 +168,30 @@ class AgentScopeService:
             enable_meta_tool=True,  # 允许智能体管理自己的计划
             max_iters=15,  # 允许足够的迭代次数用于规划和执行
         )
-        
-        logger.info(f"✓ Created single ReActAgent with {len(toolkit.tools) if hasattr(toolkit, 'tools') else 'unknown'} tools")
-        
+
+        logger.info(
+            f"✓ Created single ReActAgent with {len(toolkit.tools) if hasattr(toolkit, 'tools') else 'unknown'} tools"
+        )
+
         # Load History
         if len(history_msgs) > 1:
             try:
                 await agent.memory.add(history_msgs[:-1])
-                logger.info(f"Added {len(history_msgs)-1} messages to agent memory")
+                logger.info(f"Added {len(history_msgs) - 1} messages to agent memory")
             except Exception as e:
                 logger.error(f"Failed to load history into agent memory: {e}")
                 yield create_error_chunk("Failed to load chat history.")
                 return
-        
+
         # Agent Execution
         try:
             # 不使用 structured_model，避免循环问题
             response_msg = await agent(history_msgs[-1])
-            logger.info(f"Agent execution completed.")
-            
+            logger.info("Agent execution completed.")
+
             # 提取内容 - 处理 AgentScope 的列表格式
             raw_content = response_msg.content if response_msg.content else ""
-            
+
             # 如果是列表格式，提取文本
             if isinstance(raw_content, list):
                 text_parts = []
@@ -214,7 +204,7 @@ class AgentScopeService:
                 content = "\n".join(text_parts)
             else:
                 content = str(raw_content)
-            
+
             # 尝试从响应中提取节点信息（如果有 JSON 代码块）
             nodes_json_block = ""
             if "```json:nodes" in content:
@@ -236,18 +226,14 @@ class AgentScopeService:
 
             # Construct Final Output
             final_output = content + nodes_json_block
-            
+
             # Send Stream Response
             chunk_data = {
                 "id": "chatcmpl-react",
                 "object": "chat.completion.chunk",
                 "created": int(time.time()),
                 "model": "qwen-plus",
-                "choices": [{
-                    "index": 0,
-                    "delta": {"content": final_output},
-                    "finish_reason": "stop"
-                }]
+                "choices": [{"index": 0, "delta": {"content": final_output}, "finish_reason": "stop"}],
             }
             yield f"data: {json.dumps(chunk_data)}\n\n"
             yield "data: [DONE]\n\n"

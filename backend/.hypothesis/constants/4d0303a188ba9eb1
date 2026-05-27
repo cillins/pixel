@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/task_manager/manager.py
+# hypothesis_version: 6.151.5
+
+[1.0, 120, 150, 180, 240, 600, 1000, '/', 'Generation failed', 'Task manager stopped', 'Unknown error', '__module__', 'actual_prompt', 'attempt', 'audio', 'audio_inputs', 'completed_tasks', 'duration', 'error', 'error_type', 'extra_params', 'failed', 'failed_tasks', 'generate_lyrics', 'generation_mode', 'image', 'image_inputs', 'lyrics', 'lyrics_mode', 'max_retries', 'meta', 'mode', 'model', 'music', 'project_id', 'prompt', 'provider', 'provider.minimax', 'queue_size', 'raw_response', 'results', 'retry_history', 'running', 'script', 'seed_lyrics', 'song_title', 'source', 'source_id', 'status', 'storyboard_id', 'style_tags', 'succeeded', 'task_id', 'timeout', 'timestamp', 'title', 'total_tasks', 'url', 'urls', 'usage', 'user_id', 'video', 'workers', 'write_full_song']

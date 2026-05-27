@@ -1,9 +1,11 @@
 """
 Canvas-related schemas.
 """
-from typing import List, Optional, Dict, Any
+
 from datetime import datetime
-from pydantic import BaseModel, Field, ConfigDict
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CanvasState(BaseModel):
@@ -21,6 +23,7 @@ class CanvasState(BaseModel):
 
 class CanvasMetadata(BaseModel):
     """Canvas metadata"""
+
     id: str
     project_id: str = Field(alias="projectId")
     canvas_type: str = Field(alias="canvasType")
@@ -43,6 +46,7 @@ class CanvasMetadata(BaseModel):
 
 class CreateGeneralCanvasRequest(BaseModel):
     """Create general canvas request"""
+
     name: str = Field(..., description="Canvas name")
     description: Optional[str] = Field(None, description="Canvas description")
 
@@ -51,6 +55,7 @@ class CreateGeneralCanvasRequest(BaseModel):
 
 class UpdateCanvasMetadataRequest(BaseModel):
     """Update canvas metadata request"""
+
     name: Optional[str] = None
     description: Optional[str] = None
     is_pinned: Optional[bool] = Field(None, alias="isPinned")

@@ -8,8 +8,8 @@
 - TaskScheduler: 协调调度
 """
 
-from src.services.task.queue import TaskQueue, TaskPriority, TaskQueueItem
-from src.services.task.executor import TaskExecutor, TaskExecutionResult
+from src.services.task.executor import TaskExecutionResult, TaskExecutor
+from src.services.task.queue import TaskPriority, TaskQueue, TaskQueueItem
 from src.services.task.scheduler import TaskScheduler
 
 __all__ = [

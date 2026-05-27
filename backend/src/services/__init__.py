@@ -11,8 +11,8 @@ Services Package
 等
 """
 
-from .task_manager import task_manager, UnifiedTaskManager
 from .admin_service import admin_service
+from .task_manager import UnifiedTaskManager, task_manager
 
 __all__ = [
     "task_manager",

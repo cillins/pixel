@@ -12,7 +12,7 @@ This package provides configuration management endpoints including:
 
 from fastapi import APIRouter
 
-from . import system, providers, styles, health, validation, admin, storage
+from . import admin, health, providers, storage, styles, system, validation
 
 # Create main router
 router = APIRouter()
@@ -28,11 +28,11 @@ router.include_router(storage.router)
 
 # Export models for backward compatibility
 from .models import (
+    ModelRegistrationRequest,
+    ProviderConfigResponse,
+    ProviderKeyField,
     SignUrlRequest,
     SystemConfig,
-    ModelRegistrationRequest,
-    ProviderKeyField,
-    ProviderConfigResponse,
 )
 
 __all__ = [

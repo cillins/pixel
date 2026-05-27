@@ -3,10 +3,10 @@
 import json
 import logging
 import os
-from typing import Optional, Dict, Any
+from typing import Optional
 
 from fastapi import APIRouter
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, ConfigDict
 
 from src.config.settings import REDIS_ENABLED
 from src.models.schemas import ResponseModel
@@ -20,6 +20,7 @@ router = APIRouter()
 
 class SystemConfig(BaseModel):
     """System configuration model."""
+
     default_image_model: Optional[str] = None
     default_video_model: Optional[str] = None
     default_audio_model: Optional[str] = None
@@ -53,7 +54,7 @@ async def get_system_config():
 
         config_data = {}
         if os.path.exists(config_path):
-            with open(config_path, 'r', encoding='utf-8') as f:
+            with open(config_path, "r", encoding="utf-8") as f:
                 config_data = json.load(f)
 
         # Cache result for 5 minutes
@@ -64,11 +65,7 @@ async def get_system_config():
         return ResponseModel(data=config_data)
     except Exception as e:
         logger.error(f"Failed to load system config: {e}", exc_info=True)
-        raise BusinessException(
-            ErrorCode.UNKNOWN_ERROR,
-            "Failed to load system configuration",
-            {"reason": str(e)}
-        )
+        raise BusinessException(ErrorCode.UNKNOWN_ERROR, "Failed to load system configuration", {"reason": str(e)})
 
 
 @router.post("/config/system", response_model=ResponseModel)
@@ -85,7 +82,7 @@ async def update_system_config(config: SystemConfig):
         # Load existing to merge
         existing_data = {}
         if os.path.exists(config_path):
-            with open(config_path, 'r', encoding='utf-8') as f:
+            with open(config_path, "r", encoding="utf-8") as f:
                 try:
                     existing_data = json.load(f)
                 except json.JSONDecodeError as e:
@@ -94,17 +91,17 @@ async def update_system_config(config: SystemConfig):
         new_data = config.model_dump(exclude_unset=True)
         merged_data = {**existing_data, **new_data}
 
-        with open(config_path, 'w', encoding='utf-8') as f:
+        with open(config_path, "w", encoding="utf-8") as f:
             json.dump(merged_data, f, indent=2, ensure_ascii=False)
 
         # Update default models in registry if changed
         config_key_to_type = {
-            'defaultImageModel': ModelType.IMAGE,
-            'defaultVideoModel': ModelType.VIDEO,
-            'defaultAudioModel': ModelType.AUDIO,
-            'defaultLyricsModel': ModelType.LYRICS,
-            'defaultMusicModel': ModelType.MUSIC,
-            'defaultLLMModel': ModelType.LLM
+            "defaultImageModel": ModelType.IMAGE,
+            "defaultVideoModel": ModelType.VIDEO,
+            "defaultAudioModel": ModelType.AUDIO,
+            "defaultLyricsModel": ModelType.LYRICS,
+            "defaultMusicModel": ModelType.MUSIC,
+            "defaultLLMModel": ModelType.LLM,
         }
 
         for config_key, model_type in config_key_to_type.items():
@@ -124,8 +121,4 @@ async def update_system_config(config: SystemConfig):
         return ResponseModel(data=merged_data)
     except Exception as e:
         logger.error(f"Failed to update system config: {e}", exc_info=True)
-        raise BusinessException(
-            ErrorCode.UNKNOWN_ERROR,
-            "Failed to update system configuration",
-            {"reason": str(e)}
-        )
+        raise BusinessException(ErrorCode.UNKNOWN_ERROR, "Failed to update system configuration", {"reason": str(e)})

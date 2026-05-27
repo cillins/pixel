@@ -5,14 +5,14 @@ Admin Service - Users Module
 """
 
 import logging
-from typing import Optional, Dict, Any, Tuple, List
-
-from sqlmodel import Session, select, func
 from datetime import datetime
+from typing import Any, Dict, List, Optional, Tuple
+
+from sqlmodel import Session, func, select
 
 from src.config.database import engine
-from src.models.entities import UserDB
 from src.models.admin_schemas import AdminUserListItem
+from src.models.entities import UserDB
 
 logger = logging.getLogger(__name__)
 
@@ -47,14 +47,10 @@ class UserManagementService:
                     query = query.where(UserDB.is_superuser == filters["is_superuser"])
                 if filters.get("search"):
                     search = f"%{filters['search']}%"
-                    query = query.where(
-                        (UserDB.username.ilike(search)) | (UserDB.email.ilike(search))
-                    )
+                    query = query.where((UserDB.username.ilike(search)) | (UserDB.email.ilike(search)))
 
             # Get total count
-            total = session.exec(
-                select(func.count()).select_from(query.subquery())
-            ).one()
+            total = session.exec(select(func.count()).select_from(query.subquery())).one()
 
             # Apply sorting
             if sort_by == "created_at":
@@ -116,9 +112,7 @@ class UserManagementService:
                 last_login=_timestamp_to_iso(user.last_login),
             )
 
-    async def update_user(
-        self, user_id: str, update_data: Dict[str, Any]
-    ) -> Optional[AdminUserListItem]:
+    async def update_user(self, user_id: str, update_data: Dict[str, Any]) -> Optional[AdminUserListItem]:
         """Update user information"""
         with Session(engine) as session:
             user = session.exec(select(UserDB).where(UserDB.id == user_id)).first()

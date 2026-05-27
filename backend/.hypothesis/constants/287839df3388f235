@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/email_service.py
+# hypothesis_version: 6.151.5
+
+['587', 'FRONTEND_URL', 'From', 'Pixel - 密码重置', 'SMTP_FROM', 'SMTP_HOST', 'SMTP_PASSWORD', 'SMTP_PORT', 'SMTP_TLS', 'SMTP_USER', 'Subject', 'To', 'alternative', 'email', 'enabled', 'error', 'from', 'frontend_url', 'host', 'html', 'message', 'password_reset', 'plain', 'port', 'subject', 'success', 'templates', 'tls', 'to', 'true', 'user', 'utf-8', 'welcome', '欢迎加入 Pixel', '邮件发送失败', '邮件服务未配置']

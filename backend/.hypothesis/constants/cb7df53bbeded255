@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/models/audit_log.py
+# hypothesis_version: 6.151.5
+
+['audit_logs', '创建时间', '操作用户 ID', '操作用户名（冗余存储）', '用户代理', '详细数据（JSON）', '请求 IP 地址', '资源 ID']

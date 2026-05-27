@@ -1,11 +1,13 @@
-import logging
 import ipaddress
+import logging
 import socket
 from typing import Optional
 from urllib.parse import urlparse
+
+import httpx
 from fastapi import APIRouter, Query, Response
 from fastapi.responses import StreamingResponse
-import httpx
+
 from src.models.schemas import ResponseModel
 from src.services.storage_service import storage_manager
 from src.utils.errors import InvalidParameterException, StorageException
@@ -53,7 +55,9 @@ def _is_safe_url(url: str) -> bool:
             pass
         # Domain name: resolve DNS and validate all resolved IPs
         try:
-            addrinfos = socket.getaddrinfo(hostname, parsed.port or 443, family=socket.AF_UNSPEC, type=socket.SOCK_STREAM)
+            addrinfos = socket.getaddrinfo(
+                hostname, parsed.port or 443, family=socket.AF_UNSPEC, type=socket.SOCK_STREAM
+            )
             for _, _, _, _, sockaddr in addrinfos:
                 resolved_ip = sockaddr[0]
                 if not _check_ip_safety(resolved_ip):
@@ -64,10 +68,11 @@ def _is_safe_url(url: str) -> bool:
     except Exception:
         return False
 
+
 @router.delete("/files", response_model=ResponseModel)
 async def delete_file(path: str = Query(..., description="File path or URL to delete")):
-    """ 删除 a file from storage.
-    
+    """删除 a file from storage.
+
     Raises:
         InvalidParameterException: Path is invalid
         StorageException: Failed to delete file
@@ -77,28 +82,29 @@ async def delete_file(path: str = Query(..., description="File path or URL to de
         raise InvalidParameterException("path", "File path cannot be empty")
 
     # Blob URLs are client-side only, nothing to delete on server
-    if path.startswith('blob:'):
+    if path.startswith("blob:"):
         return ResponseModel(data={"deleted": True, "path": path})
 
     try:
         # 提取 key from URL if needed
         key = path
-        if path.startswith(('http://', 'https://')):
+        if path.startswith(("http://", "https://")):
             from urllib.parse import urlparse
+
             parsed = urlparse(path)
-            key = parsed.path.lstrip('/')
-            
-        # Handle local storage prefix /files/ 
-        if key.startswith('files/'):
+            key = parsed.path.lstrip("/")
+
+        # Handle local storage prefix /files/
+        if key.startswith("files/"):
             key = key[6:]
-            
+
         success = storage_manager.delete(key)
         if success:
             return ResponseModel(data={"deleted": True, "path": key})
         else:
             # File doesn't exist or deletion failed
             raise StorageException("delete", "File not found or deletion failed")
-            
+
     except StorageException:
         raise
     except Exception as e:
@@ -107,8 +113,10 @@ async def delete_file(path: str = Query(..., description="File path or URL to de
 
 
 @router.get("/download")
-async def download_file(url: str = Query(..., description="Original or signed media URL"),
-                        filename: Optional[str] = Query(None, description="Optional download filename")):
+async def download_file(
+    url: str = Query(..., description="Original or signed media URL"),
+    filename: Optional[str] = Query(None, description="Optional download filename"),
+):
     """
     专用下载接口：
     - 后端代理拉取远端资源
@@ -143,6 +151,7 @@ async def download_file(url: str = Query(..., description="Original or signed me
             if not final_name:
                 # 从 URL path 中取最后一段
                 from urllib.parse import urlparse
+
                 parsed = urlparse(url)
                 candidate = (parsed.path or "").rstrip("/").split("/")[-1] or "download"
                 final_name = candidate

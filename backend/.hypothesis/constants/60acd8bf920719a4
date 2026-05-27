@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/provider/fallback.py
+# hypothesis_version: 6.151.5
+
+['fallback_models', 'generate', 'generate_image', 'generate_text', 'id', 'image', 'image_inputs', 'image_url', 'images', 'mark_unhealthy', 'model_dump', 'ref_images', 'reference_images', 'supportsRefImage']

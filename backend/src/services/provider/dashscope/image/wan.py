@@ -3,6 +3,7 @@ Wan Image Generation Service
 
 Handles Wan2.6 and Wan2.5 image generation via DashScope API.
 """
+
 import logging
 from typing import Optional
 
@@ -32,10 +33,13 @@ class WanImageService(BaseImageService):
 
         # Validate model name using base class method
         import os
+
         config_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "models.json")
         self.validate_model_from_config(config_path, "image")
 
-    async def _generate_wan2_6(self, prompt: str, model_name: str = None, api_key: str = None, **kwargs) -> ServiceResponse:
+    async def _generate_wan2_6(
+        self, prompt: str, model_name: str = None, api_key: str = None, **kwargs
+    ) -> ServiceResponse:
         """Handle Wan2.6 generation via HTTP API (Asynchronous)."""
         target_model = model_name or self.model_name
         url = "https://dashscope.aliyuncs.com/api/v1/services/aigc/image-generation/generation"
@@ -44,7 +48,7 @@ class WanImageService(BaseImageService):
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {effective_key}",
-            "X-DashScope-Async": "enable"
+            "X-DashScope-Async": "enable",
         }
 
         # Extract normalized image inputs
@@ -61,11 +65,7 @@ class WanImageService(BaseImageService):
         messages = [{"role": "user", "content": content}]
 
         # Construct parameters
-        parameters = {
-            "watermark": False,
-            "prompt_extend": False,
-            "n": kwargs.get("n", 1)
-        }
+        parameters = {"watermark": False, "prompt_extend": False, "n": kwargs.get("n", 1)}
 
         if "size" in kwargs:
             parameters["size"] = kwargs["size"].replace("x", "*")
@@ -76,34 +76,35 @@ class WanImageService(BaseImageService):
         if "seed" in kwargs:
             parameters["seed"] = kwargs["seed"]
 
-        payload = {
-            "model": target_model,
-            "input": {"messages": messages},
-            "parameters": parameters
-        }
+        payload = {"model": target_model, "input": {"messages": messages}, "parameters": parameters}
 
         try:
             import json
+
             logger.info(f"Sending Wan2.6 request to {url} with model {target_model}")
             logger.info(f"Wan2.6 request payload: {json.dumps(payload, ensure_ascii=False, default=str)}")
             async with httpx.AsyncClient(timeout=httpx.Timeout(30.0, read=60.0)) as client:
                 response = await client.post(url, headers=headers, json=payload)
             if response.status_code != 200:
                 logger.error(f"Wan2.6 API Error: {response.status_code} - {response.text}")
-                logger.error(f"Wan2.6 request payload that caused error: {json.dumps(payload, ensure_ascii=False, default=str)}")
+                logger.error(
+                    f"Wan2.6 request payload that caused error: {json.dumps(payload, ensure_ascii=False, default=str)}"
+                )
                 response.raise_for_status()
             result_json = response.json()
             output = result_json.get("output", {})
             return ServiceResponse(
                 status=TaskStatus.PENDING,
                 task_id=output.get("task_id"),
-                meta={"request_id": result_json.get("request_id")}
+                meta={"request_id": result_json.get("request_id")},
             )
         except Exception as e:
             logger.error(f"Wan2.6 Request Failed: {str(e)}")
             raise RuntimeError(f"Wan2.6 Service Error: {str(e)}")
 
-    async def _generate_wan_t2i(self, prompt: str, model_name: str = None, api_key: str = None, **kwargs) -> ServiceResponse:
+    async def _generate_wan_t2i(
+        self, prompt: str, model_name: str = None, api_key: str = None, **kwargs
+    ) -> ServiceResponse:
         """Handle Wan2.5 and below generation via HTTP API (Asynchronous)."""
         target_model = model_name or self.model_name
         url = "https://dashscope.aliyuncs.com/api/v1/services/aigc/text2image/image-synthesis"
@@ -112,14 +113,14 @@ class WanImageService(BaseImageService):
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {effective_key}",
-            "X-DashScope-Async": "enable"
+            "X-DashScope-Async": "enable",
         }
 
         parameters = {
             "size": kwargs.get("size", "1024*1024"),
             "n": kwargs.get("n", 1),
             "watermark": False,
-            "prompt_extend": False
+            "prompt_extend": False,
         }
 
         if "seed" in kwargs:
@@ -129,11 +130,7 @@ class WanImageService(BaseImageService):
         if "negative_prompt" in kwargs and kwargs["negative_prompt"]:
             input_data["negative_prompt"] = kwargs["negative_prompt"]
 
-        payload = {
-            "model": target_model,
-            "input": input_data,
-            "parameters": parameters
-        }
+        payload = {"model": target_model, "input": input_data, "parameters": parameters}
 
         try:
             logger.info(f"Sending Wan T2I request to {url} with model {target_model}")
@@ -147,13 +144,15 @@ class WanImageService(BaseImageService):
             return ServiceResponse(
                 status=TaskStatus.PENDING,
                 task_id=output.get("task_id"),
-                meta={"request_id": result_json.get("request_id")}
+                meta={"request_id": result_json.get("request_id")},
             )
         except Exception as e:
             logger.error(f"Wan T2I Image Gen Request Failed: {str(e)}")
             raise RuntimeError(f"Wan T2I Image Gen Service Error: {str(e)}")
 
-    async def _generate_wan_i2i(self, prompt: str, model_name: str = None, api_key: str = None, **kwargs) -> ServiceResponse:
+    async def _generate_wan_i2i(
+        self, prompt: str, model_name: str = None, api_key: str = None, **kwargs
+    ) -> ServiceResponse:
         """Handle Wan2.5 I2I generation via HTTP API (Asynchronous)."""
         target_model = model_name or self.model_name
         url = "https://dashscope.aliyuncs.com/api/v1/services/aigc/image2image/image-synthesis"
@@ -162,14 +161,14 @@ class WanImageService(BaseImageService):
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {effective_key}",
-            "X-DashScope-Async": "enable"
+            "X-DashScope-Async": "enable",
         }
 
         parameters = {
             "size": kwargs.get("size", "1280*1280"),
             "n": kwargs.get("n", 1),
             "prompt_extend": kwargs.get("prompt_extend", True),
-            "watermark": kwargs.get("watermark", False)
+            "watermark": kwargs.get("watermark", False),
         }
 
         input_data = {"prompt": prompt}
@@ -188,11 +187,7 @@ class WanImageService(BaseImageService):
         if "negative_prompt" in kwargs and kwargs["negative_prompt"]:
             input_data["negative_prompt"] = kwargs["negative_prompt"]
 
-        payload = {
-            "model": target_model,
-            "input": input_data,
-            "parameters": parameters
-        }
+        payload = {"model": target_model, "input": input_data, "parameters": parameters}
 
         try:
             logger.info(f"Sending Wan I2I request to {url} with model {target_model}")
@@ -206,7 +201,7 @@ class WanImageService(BaseImageService):
             return ServiceResponse(
                 status=TaskStatus.PENDING,
                 task_id=output.get("task_id"),
-                meta={"request_id": result_json.get("request_id")}
+                meta={"request_id": result_json.get("request_id")},
             )
         except Exception as e:
             logger.error(f"Wan I2I Image Gen Request Failed: {str(e)}")
@@ -219,10 +214,7 @@ class WanImageService(BaseImageService):
         api_key = self.get_effective_api_key(user_id)
         if not api_key:
             logger.error(f"No API key available for {self._provider_id}")
-            return ServiceResponse(
-                status=TaskStatus.FAILED,
-                error="API key not configured"
-            )
+            return ServiceResponse(status=TaskStatus.FAILED, error="API key not configured")
 
         url = f"https://dashscope.aliyuncs.com/api/v1/tasks/{task_id}"
         headers = {"Authorization": f"Bearer {api_key}"}
@@ -246,24 +238,22 @@ class WanImageService(BaseImageService):
             results = []
             if "results" in output:
                 for item in output["results"]:
-                    results.append(GenerationResult(
-                        url=item.get("url"),
-                        content=None,
-                        orig_prompt=item.get("orig_prompt"),
-                        actual_prompt=item.get("actual_prompt"),
-                        usage=usage
-                    ))
+                    results.append(
+                        GenerationResult(
+                            url=item.get("url"),
+                            content=None,
+                            orig_prompt=item.get("orig_prompt"),
+                            actual_prompt=item.get("actual_prompt"),
+                            usage=usage,
+                        )
+                    )
             elif "choices" in output:
                 for choice in output["choices"]:
                     message = choice.get("message", {})
                     content_list = message.get("content", [])
                     for item in content_list:
                         if isinstance(item, dict) and item.get("type") == "image":
-                            results.append(GenerationResult(
-                                url=item.get("image"),
-                                content=None,
-                                usage=usage
-                            ))
+                            results.append(GenerationResult(url=item.get("image"), content=None, usage=usage))
 
             return ServiceResponse(
                 status=status,
@@ -273,8 +263,8 @@ class WanImageService(BaseImageService):
                 meta={
                     "submit_time": output.get("submit_time"),
                     "end_time": output.get("end_time"),
-                    "request_id": result_json.get("request_id")
-                }
+                    "request_id": result_json.get("request_id"),
+                },
             )
         except Exception as e:
             logger.error(f"Wan Task Check Failed: {str(e)}")
@@ -285,14 +275,11 @@ class WanImageService(BaseImageService):
 
         Supports text-to-image and image-to-image generation.
         """
-        user_id = kwargs.get('user_id')
+        user_id = kwargs.get("user_id")
         api_key = self.get_effective_api_key(user_id)
         if not api_key:
             logger.error(f"No API key available for {self._provider_id}")
-            return ServiceResponse(
-                status=TaskStatus.FAILED,
-                error="API key not configured"
-            )
+            return ServiceResponse(status=TaskStatus.FAILED, error="API key not configured")
 
         kwargs = self.normalize_image_kwargs(**kwargs)
         actual_model = self.model_name

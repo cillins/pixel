@@ -1,15 +1,12 @@
-from typing import List, Dict
+from typing import Dict, List
 
 # Character Options
 CHARACTER_ROLES: Dict[str, List[str]] = {
     "zh": ["主角", "配角", "反派", "龙套", "群演"],
-    "en": ["Leading Role", "Supporting Role", "Villain", "Minor Role", "Extra"]
+    "en": ["Leading Role", "Supporting Role", "Villain", "Minor Role", "Extra"],
 }
 
-CHARACTER_GENDERS: Dict[str, List[str]] = {
-    "zh": ["男", "女", "未知"],
-    "en": ["Male", "Female", "Unknown"]
-}
+CHARACTER_GENDERS: Dict[str, List[str]] = {"zh": ["男", "女", "未知"], "en": ["Male", "Female", "Unknown"]}
 
 # Storyboard Options
 # Common shot types in filmmaking
@@ -25,7 +22,7 @@ SHOT_TYPES: Dict[str, List[str]] = {
         "Extreme Close-Up (ECU)",
         "Establishing Shot",
         "Point of View (POV)",
-        "Over the Shoulder (OTS)"
+        "Over the Shoulder (OTS)",
     ],
     "zh": [
         "大远景 (ELS)",
@@ -38,8 +35,8 @@ SHOT_TYPES: Dict[str, List[str]] = {
         "大特写 (ECU)",
         "建立镜头",
         "主观镜头 (POV)",
-        "过肩镜头 (OTS)"
-    ]
+        "过肩镜头 (OTS)",
+    ],
 }
 
 # Common camera movements
@@ -63,7 +60,7 @@ CAMERA_MOVEMENTS: Dict[str, List[str]] = {
         "Handheld",
         "Crane/Boom",
         "Drone/Aerial",
-        "Rack Focus"
+        "Rack Focus",
     ],
     "zh": [
         "固定镜头 (Static)",
@@ -84,8 +81,8 @@ CAMERA_MOVEMENTS: Dict[str, List[str]] = {
         "手持 (Handheld)",
         "摇臂 (Crane/Boom)",
         "航拍 (Drone/Aerial)",
-        "变焦 (Rack Focus)"
-    ]
+        "变焦 (Rack Focus)",
+    ],
 }
 
 # Common transitions
@@ -100,7 +97,7 @@ TRANSITIONS: Dict[str, List[str]] = {
         "Iris Out",
         "Match Cut",
         "Jump Cut",
-        "Crossfade"
+        "Crossfade",
     ],
     "zh": [
         "切 (Cut)",
@@ -112,6 +109,6 @@ TRANSITIONS: Dict[str, List[str]] = {
         "圈出 (Iris Out)",
         "匹配剪辑 (Match Cut)",
         "跳接 (Jump Cut)",
-        "交叉淡入淡出 (Crossfade)"
-    ]
+        "交叉淡入淡出 (Crossfade)",
+    ],
 }

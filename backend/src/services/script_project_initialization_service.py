@@ -1,4 +1,5 @@
 """从小说文本初始化剧本项目的业务逻辑（后台管道）。"""
+
 import logging
 from typing import Callable, Optional
 

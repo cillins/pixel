@@ -1,6 +1,7 @@
 """
 脚本分析 Agent 的系统提示词
 """
+
 SUMMARIZER_PROMPT = """
 你是一位专业的小说编辑。
 将以下小说文本（可能是完整小说或特定章节）总结为简洁的概述。
@@ -162,7 +163,7 @@ STORYBOARD_ARTIST_PROMPT = """
 - 如果文本过长或已达到 10 个镜头限制，设置 `is_complete: false`
 - **严禁**在未处理完所有文本的情况下设置 `is_complete: true`。必须核对最后处理的文本是否为输入的结尾。
 - 当设置 `is_complete: false` 时，你必须提供详细的 `continuation_context`：
-  
+
   continuation_context 格式：
   ```
   已完成镜头：[镜头编号]
@@ -170,7 +171,7 @@ STORYBOARD_ARTIST_PROMPT = """
   下一步要处理的文本："[要继续的精确第一句话]"
   下一个镜头编号：[编号]
   ```
-  
+
   示例：
   ```
   已完成镜头：1-15

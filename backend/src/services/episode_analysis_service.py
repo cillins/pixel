@@ -1,19 +1,21 @@
 """单集分析业务逻辑：摘要、资产提取、分镜拆分。"""
+
 import logging
 import uuid
-from typing import Any, Optional
+from typing import Optional
 
 from pydantic import TypeAdapter
+
 from src.models.schemas import (
     CharacterAsset,
-    SceneAsset,
-    PropAsset,
-    Storyboard,
     ProjectData,
+    PropAsset,
+    SceneAsset,
+    Storyboard,
 )
+from src.services.project_helpers import get_cinematic_defaults
 from src.services.project_service import project_manager
 from src.services.script import script_service
-from src.services.project_helpers import get_cinematic_defaults
 
 logger = logging.getLogger(__name__)
 
@@ -60,9 +62,7 @@ async def analyze_episode(project_id: str, episode_id: str, user_id: Optional[st
             if not char_data.get("desc"):
                 char_data["desc"] = f"Character {char_data.get('name')}"
             new_assets.append(
-                TypeAdapter(CharacterAsset).validate_python(
-                    {"id": str(uuid.uuid4()), "type": "character", **char_data}
-                )
+                TypeAdapter(CharacterAsset).validate_python({"id": str(uuid.uuid4()), "type": "character", **char_data})
             )
         scene_res = await script_service.extract_scenes(
             novel_text=novel_text,
@@ -74,9 +74,7 @@ async def analyze_episode(project_id: str, episode_id: str, user_id: Optional[st
             if not scene_data.get("desc"):
                 scene_data["desc"] = f"Scene {scene_data.get('name')}"
             new_assets.append(
-                TypeAdapter(SceneAsset).validate_python(
-                    {"id": str(uuid.uuid4()), "type": "scene", **scene_data}
-                )
+                TypeAdapter(SceneAsset).validate_python({"id": str(uuid.uuid4()), "type": "scene", **scene_data})
             )
         prop_res = await script_service.extract_props(
             novel_text=novel_text,
@@ -88,9 +86,7 @@ async def analyze_episode(project_id: str, episode_id: str, user_id: Optional[st
             if not prop_data.get("desc"):
                 prop_data["desc"] = f"Prop {prop_data.get('name')}"
             new_assets.append(
-                TypeAdapter(PropAsset).validate_python(
-                    {"id": str(uuid.uuid4()), "type": "prop", **prop_data}
-                )
+                TypeAdapter(PropAsset).validate_python({"id": str(uuid.uuid4()), "type": "prop", **prop_data})
             )
     except Exception as e:
         logger.error("Asset extraction failed: %s", e)
@@ -132,8 +128,7 @@ async def analyze_episode(project_id: str, episode_id: str, user_id: Optional[st
                     (
                         a
                         for a in all_assets
-                        if a.type == "scene"
-                        and (a.name == scene_name or getattr(a, "location", "") == scene_name)
+                        if a.type == "scene" and (a.name == scene_name or getattr(a, "location", "") == scene_name)
                     ),
                     None,
                 )
@@ -144,7 +139,7 @@ async def analyze_episode(project_id: str, episode_id: str, user_id: Optional[st
                     id=str(uuid.uuid4()),
                     episodeId=episode_id,
                     order=idx + 1,
-                    shot=sb_item.get("shot_title", f"Shot {idx+1}"),
+                    shot=sb_item.get("shot_title", f"Shot {idx + 1}"),
                     desc=sb_item.get("visual_description", ""),
                     voiceover=sb_item.get("dialogue"),
                     duration=sb_item.get("duration") or "3s",

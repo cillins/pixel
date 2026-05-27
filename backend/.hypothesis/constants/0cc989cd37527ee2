@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/generations/__init__.py
+# hypothesis_version: 6.151.5
+
+['ensure_url', 'generations', 'resolve_service', 'router']

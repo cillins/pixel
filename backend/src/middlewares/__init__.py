@@ -1,2 +1,1 @@
-""" 中间件 modules for the Pixel API.
-"""
+"""中间件 modules for the Pixel API."""

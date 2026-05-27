@@ -4,11 +4,13 @@
 使用 BaseRepository 模式提供任务的异步数据访问操作。
 """
 
-from typing import Optional, List
+import logging
+from typing import List, Optional
+
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.models.entities import TaskDB
 from src.repositories.base_async import AsyncBaseRepository
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -41,12 +43,7 @@ class AsyncTaskRepository(AsyncBaseRepository[TaskDB]):
         """
         return await self.get_by_field("provider_task_id", provider_task_id)
 
-    async def list_by_status(
-        self,
-        status: str,
-        limit: int = 100,
-        offset: int = 0
-    ) -> List[TaskDB]:
+    async def list_by_status(self, status: str, limit: int = 100, offset: int = 0) -> List[TaskDB]:
         """
         按状态列出任务。
 
@@ -63,15 +60,10 @@ class AsyncTaskRepository(AsyncBaseRepository[TaskDB]):
             limit=limit,
             filters={"status": status, "deleted_at": None},
             sort_by="created_at",
-            sort_order="desc"
+            sort_order="desc",
         )
 
-    async def list_by_user(
-        self,
-        user_id: str,
-        limit: int = 100,
-        offset: int = 0
-    ) -> List[TaskDB]:
+    async def list_by_user(self, user_id: str, limit: int = 100, offset: int = 0) -> List[TaskDB]:
         """
         列出特定用户的任务。
 
@@ -88,15 +80,10 @@ class AsyncTaskRepository(AsyncBaseRepository[TaskDB]):
             limit=limit,
             filters={"user_id": user_id, "deleted_at": None},
             sort_by="created_at",
-            sort_order="desc"
+            sort_order="desc",
         )
 
-    async def list_by_project(
-        self,
-        project_id: str,
-        limit: int = 100,
-        offset: int = 0
-    ) -> List[TaskDB]:
+    async def list_by_project(self, project_id: str, limit: int = 100, offset: int = 0) -> List[TaskDB]:
         """
         列出特定项目的任务。
 
@@ -113,7 +100,7 @@ class AsyncTaskRepository(AsyncBaseRepository[TaskDB]):
             limit=limit,
             filters={"project_id": project_id, "deleted_at": None},
             sort_by="created_at",
-            sort_order="desc"
+            sort_order="desc",
         )
 
     async def list_pending_tasks(self, limit: int = 100) -> List[TaskDB]:
@@ -127,10 +114,7 @@ class AsyncTaskRepository(AsyncBaseRepository[TaskDB]):
             待处理任务列表
         """
         return await self.list(
-            limit=limit,
-            filters={"status": "pending", "deleted_at": None},
-            sort_by="created_at",
-            sort_order="asc"
+            limit=limit, filters={"status": "pending", "deleted_at": None}, sort_by="created_at", sort_order="asc"
         )
 
     async def list_active_tasks(self, limit: int = 100) -> List[TaskDB]:
@@ -147,7 +131,7 @@ class AsyncTaskRepository(AsyncBaseRepository[TaskDB]):
             limit=limit,
             filters={"status__in": ["pending", "processing", "retrying"], "deleted_at": None},
             sort_by="created_at",
-            sort_order="asc"
+            sort_order="asc",
         )
 
     async def list_stuck_tasks(self, timeout_seconds: int = 3600) -> List[TaskDB]:
@@ -161,16 +145,13 @@ class AsyncTaskRepository(AsyncBaseRepository[TaskDB]):
             卡住的任务列表
         """
         from datetime import datetime
+
         cutoff_time = datetime.now().timestamp() - timeout_seconds
 
         return await self.list(
-            filters={
-                "status__in": ["processing", "retrying"],
-                "updated_at__lt": cutoff_time,
-                "deleted_at": None
-            },
+            filters={"status__in": ["processing", "retrying"], "updated_at__lt": cutoff_time, "deleted_at": None},
             sort_by="updated_at",
-            sort_order="asc"
+            sort_order="asc",
         )
 
     async def list_by_type(self, task_type: str, limit: int = 100, offset: int = 0) -> List[TaskDB]:
@@ -190,7 +171,7 @@ class AsyncTaskRepository(AsyncBaseRepository[TaskDB]):
             limit=limit,
             filters={"type": task_type, "deleted_at": None},
             sort_by="created_at",
-            sort_order="desc"
+            sort_order="desc",
         )
 
     async def count_by_status(self, status: str) -> int:
@@ -230,11 +211,7 @@ class AsyncTaskRepository(AsyncBaseRepository[TaskDB]):
         return await self.count(filters={"project_id": project_id, "deleted_at": None})
 
     async def update_task_status(
-        self,
-        task_id: str,
-        status: str,
-        result: Optional[dict] = None,
-        error: Optional[str] = None
+        self, task_id: str, status: str, result: Optional[dict] = None, error: Optional[str] = None
     ) -> Optional[TaskDB]:
         """
         更新任务状态。
@@ -250,10 +227,7 @@ class AsyncTaskRepository(AsyncBaseRepository[TaskDB]):
         """
         from datetime import datetime
 
-        update_data = {
-            "status": status,
-            "updated_at": datetime.now().timestamp()
-        }
+        update_data = {"status": status, "updated_at": datetime.now().timestamp()}
 
         if result is not None:
             update_data["result"] = result

@@ -4,27 +4,25 @@ Music Generation Endpoints - 音乐生成模块
 包含音乐生成相关端点:
 - POST /generations/music - 音乐生成
 """
+
 import logging
 
 from fastapi import APIRouter, Depends
 
-from src.models.schemas import ResponseModel, MusicGenerationRequest
+from src.auth.dependencies import UserAuth, get_current_user
+from src.models.schemas import MusicGenerationRequest, ResponseModel
 from src.services.provider.registry import ModelType
 from src.services.task_manager import task_manager
-from src.auth.dependencies import get_current_user, UserAuth
+from src.utils.errors import AppException, ErrorCode
 
-from .helpers import resolve_service, check_user_api_key
-from src.utils.errors import ErrorCode, AppException
+from .helpers import check_user_api_key, resolve_service
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
 
 @router.post("/generations/music", response_model=ResponseModel)
-async def generate_music(
-    request: MusicGenerationRequest,
-    current_user: UserAuth = Depends(get_current_user)
-):
+async def generate_music(request: MusicGenerationRequest, current_user: UserAuth = Depends(get_current_user)):
     """统一 Music/Lyrics Generation Endpoint."""
     logger.info("Music unified generation request: mode=%s, model=%s", request.generation_mode, request.model)
 
@@ -34,15 +32,13 @@ async def generate_music(
 
     # 1.5 检查用户是否配置了 API Key
     # 从 music_service 获取 provider_id
-    provider = getattr(music_service, 'provider_id', None)
+    provider = getattr(music_service, "provider_id", None)
     if provider:
         check_user_api_key(current_user.id, provider)
 
     if not music_service:
         raise AppException(
-            message=f"{request.generation_mode} service not configured",
-            code=ErrorCode.INTERNAL_ERROR,
-            status_code=500
+            message=f"{request.generation_mode} service not configured", code=ErrorCode.INTERNAL_ERROR, status_code=500
         )
 
     # 2) Unified async task for both lyrics/music modes
@@ -61,22 +57,10 @@ async def generate_music(
         user_id = current_user.id
 
         task = await task_manager.create_task(
-            task_type="music",
-            model=model_name,
-            params=task_params,
-            user_id=user_id,
-            project_id=project_id
+            task_type="music", model=model_name, params=task_params, user_id=user_id, project_id=project_id
         )
     except Exception as e:
         logger.error("Failed to create unified music task: %s", e)
-        raise AppException(
-            message=f"Failed to create task: {e}",
-            code=ErrorCode.INTERNAL_ERROR,
-            status_code=500
-        )
+        raise AppException(message=f"Failed to create task: {e}", code=ErrorCode.INTERNAL_ERROR, status_code=500)
 
-    return ResponseModel(data={
-        "task_id": task.id,
-        "status": task.status,
-        "mode": request.generation_mode
-    })
+    return ResponseModel(data={"task_id": task.id, "status": task.status, "mode": request.generation_mode})

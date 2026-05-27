@@ -4,33 +4,29 @@
 提供用户登录、注册、获取当前用户信息等接口。
 """
 
-import logging
 import io
+import logging
 import uuid
-from typing import Optional
 from datetime import datetime
+from typing import Optional
 
-from fastapi import APIRouter, status, Depends, UploadFile, File, Request
-from pydantic import BaseModel, EmailStr, Field
+from fastapi import APIRouter, Depends, File, Request, UploadFile
 from PIL import Image
+from pydantic import BaseModel, EmailStr, Field
 
+from src.auth.dependencies import UserAuth, get_current_user
 from src.auth.jwt import (
-    create_token_pair,
-    verify_password,
-    get_password_hash,
-    verify_token,
     ACCESS_TOKEN_EXPIRE_MINUTES,
+    create_token_pair,
+    verify_token,
 )
-from src.services.token_blacklist_service import token_blacklist_service
-from src.services.session_service import session_service
-from src.services.email_service import email_service
-from src.config.settings import REDIS_ENABLED, NODE_ENV
-from src.auth.dependencies import get_current_user, UserAuth
 from src.auth.models import RefreshTokenRequest
-from src.services.user_service import user_service
-from src.services.storage_service import storage_manager
 from src.models.schemas import ResponseModel
-from src.utils.errors import ErrorCode, AppException
+from src.services.session_service import session_service
+from src.services.storage_service import storage_manager
+from src.services.token_blacklist_service import token_blacklist_service
+from src.services.user_service import user_service
+from src.utils.errors import AppException, ErrorCode
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["认证"])
@@ -129,16 +125,12 @@ async def login(request: LoginRequest, http_request: Request):
                 code=ErrorCode.UNAUTHORIZED,
                 message="Invalid credentials",
                 status_code=401,
-                details={"headers": {"WWW-Authenticate": "Bearer"}}
+                details={"headers": {"WWW-Authenticate": "Bearer"}},
             )
 
         # 检查用户是否激活
         if not user.is_active:
-            raise AppException(
-                code=ErrorCode.FORBIDDEN,
-                message="User account is inactive",
-                status_code=403
-            )
+            raise AppException(code=ErrorCode.FORBIDDEN, message="User account is inactive", status_code=403)
 
         # 更新最后登录时间
         await user_service.update_last_login(user.id)
@@ -177,11 +169,7 @@ async def login(request: LoginRequest, http_request: Request):
         raise
     except Exception as e:
         logger.error(f"Login error: {e}")
-        raise AppException(
-            code=ErrorCode.UNKNOWN_ERROR,
-            message="Internal server error",
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.UNKNOWN_ERROR, message="Internal server error", status_code=500)
 
 
 @router.post("/register", response_model=ResponseModel)
@@ -195,25 +183,15 @@ async def register(request: RegisterRequest, http_request: Request):
         # 检查用户名是否已存在
         existing_user = await user_service.get_user_by_username(request.username)
         if existing_user:
-            raise AppException(
-                code=ErrorCode.CONFLICT,
-                message="Username already registered",
-                status_code=400
-            )
+            raise AppException(code=ErrorCode.CONFLICT, message="Username already registered", status_code=400)
 
         # 检查邮箱是否已存在
         existing_email = await user_service.get_user_by_email(request.email)
         if existing_email:
-            raise AppException(
-                code=ErrorCode.CONFLICT,
-                message="Email already registered",
-                status_code=400
-            )
+            raise AppException(code=ErrorCode.CONFLICT, message="Email already registered", status_code=400)
 
         # 创建用户
-        user = await user_service.create_user(
-            username=request.username, email=request.email, password=request.password
-        )
+        user = await user_service.create_user(username=request.username, email=request.email, password=request.password)
 
         session_id = str(uuid.uuid4())
         session_family_id = str(uuid.uuid4())
@@ -249,11 +227,7 @@ async def register(request: RegisterRequest, http_request: Request):
         raise
     except Exception as e:
         logger.error(f"Registration error: {e}")
-        raise AppException(
-            code=ErrorCode.UNKNOWN_ERROR,
-            message="Internal server error",
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.UNKNOWN_ERROR, message="Internal server error", status_code=500)
 
 
 @router.post("/refresh", response_model=ResponseModel)
@@ -271,7 +245,7 @@ async def refresh_token(request: RefreshTokenRequest, http_request: Request):
                 code=ErrorCode.UNAUTHORIZED,
                 message="Invalid or revoked refresh token",
                 status_code=401,
-                details={"headers": {"WWW-Authenticate": "Bearer"}}
+                details={"headers": {"WWW-Authenticate": "Bearer"}},
             )
 
         if not payload.sid:
@@ -279,7 +253,7 @@ async def refresh_token(request: RefreshTokenRequest, http_request: Request):
                 code=ErrorCode.UNAUTHORIZED,
                 message="Refresh token session is missing",
                 status_code=401,
-                details={"headers": {"WWW-Authenticate": "Bearer"}}
+                details={"headers": {"WWW-Authenticate": "Bearer"}},
             )
 
         user = await user_service.get_user_by_id(payload.sub)
@@ -290,7 +264,7 @@ async def refresh_token(request: RefreshTokenRequest, http_request: Request):
                 code=ErrorCode.UNAUTHORIZED,
                 message="User session is no longer active",
                 status_code=401,
-                details={"headers": {"WWW-Authenticate": "Bearer"}}
+                details={"headers": {"WWW-Authenticate": "Bearer"}},
             )
 
         new_session_id = str(uuid.uuid4())
@@ -314,7 +288,7 @@ async def refresh_token(request: RefreshTokenRequest, http_request: Request):
                 code=ErrorCode.UNAUTHORIZED,
                 message="Invalid or replayed refresh token",
                 status_code=401,
-                details={"headers": {"WWW-Authenticate": "Bearer"}}
+                details={"headers": {"WWW-Authenticate": "Bearer"}},
             )
 
         user_data = None
@@ -336,11 +310,7 @@ async def refresh_token(request: RefreshTokenRequest, http_request: Request):
         raise
     except Exception as e:
         logger.error(f"Token refresh error: {e}")
-        raise AppException(
-            code=ErrorCode.UNKNOWN_ERROR,
-            message="Internal server error",
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.UNKNOWN_ERROR, message="Internal server error", status_code=500)
 
 
 @router.get("/me", response_model=ResponseModel)
@@ -411,10 +381,7 @@ async def list_sessions(
 
     return ResponseModel(
         data={
-            "items": [
-                _serialize_session(session_db, current_session_id=current_session_id)
-                for session_db in sessions
-            ],
+            "items": [_serialize_session(session_db, current_session_id=current_session_id) for session_db in sessions],
             "total": len(sessions),
         }
     )
@@ -456,15 +423,13 @@ async def revoke_session(
             "revoked": True,
             "current": payload.sid == session_id if payload else False,
             "revoked_access": revoked_access,
-        }
+        },
     )
 
 
 @router.post("/logout", response_model=ResponseModel)
 async def logout(
-    request: RefreshTokenRequest,
-    http_request: Request,
-    current_user: UserAuth = Depends(get_current_user)
+    request: RefreshTokenRequest, http_request: Request, current_user: UserAuth = Depends(get_current_user)
 ):
     """
     用户登出
@@ -487,10 +452,7 @@ async def logout(
             refresh_payload = await verify_token(request.refresh_token, token_type="refresh")
             if refresh_payload and refresh_payload.sid:
                 session_service.revoke_session(refresh_payload.sid, reason="logout")
-            await token_blacklist_service.revoke_token(
-                request.refresh_token,
-                reason="logout"
-            )
+            await token_blacklist_service.revoke_token(request.refresh_token, reason="logout")
             revoked_refresh = True
 
         logger.info(f"User logged out: {current_user.username} ({current_user.id})")
@@ -502,7 +464,7 @@ async def logout(
                 "revoked": revoked_access or revoked_refresh,
                 "revoked_access": revoked_access,
                 "revoked_refresh": revoked_refresh,
-            }
+            },
         )
     except Exception as e:
         logger.error(f"Logout error: {e}")
@@ -512,14 +474,12 @@ async def logout(
 
 class LogoutAllRequest(BaseModel):
     """登出所有设备请求"""
+
     pass
 
 
 @router.post("/logout-all", response_model=ResponseModel)
-async def logout_all_devices(
-    request: LogoutAllRequest,
-    current_user: UserAuth = Depends(get_current_user)
-):
+async def logout_all_devices(request: LogoutAllRequest, current_user: UserAuth = Depends(get_current_user)):
     """
     从所有设备登出
 
@@ -527,10 +487,7 @@ async def logout_all_devices(
     """
     try:
         # 撤销该用户所有 token
-        await token_blacklist_service.revoke_all_user_tokens(
-            current_user.id,
-            reason="logout_all"
-        )
+        await token_blacklist_service.revoke_all_user_tokens(current_user.id, reason="logout_all")
         revoked_sessions = session_service.revoke_user_sessions(
             current_user.id,
             reason="logout_all",
@@ -544,22 +501,15 @@ async def logout_all_devices(
                 "user_id": current_user.id,
                 "all_devices": True,
                 "revoked_sessions": revoked_sessions,
-            }
+            },
         )
     except Exception as e:
         logger.error(f"Logout all error: {e}")
-        raise AppException(
-            code=ErrorCode.UNKNOWN_ERROR,
-            message="Failed to logout from all devices",
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.UNKNOWN_ERROR, message="Failed to logout from all devices", status_code=500)
 
 
 @router.post("/avatar", response_model=ResponseModel)
-async def upload_avatar(
-    file: UploadFile = File(...),
-    current_user: UserAuth = Depends(get_current_user)
-):
+async def upload_avatar(file: UploadFile = File(...), current_user: UserAuth = Depends(get_current_user)):
     """
     上传用户头像
 
@@ -568,34 +518,28 @@ async def upload_avatar(
     """
     try:
         # 验证文件类型
-        allowed_types = {'image/jpeg', 'image/png', 'image/jpg'}
+        allowed_types = {"image/jpeg", "image/png", "image/jpg"}
         if file.content_type not in allowed_types:
             raise AppException(
-                message="Only JPG and PNG images are allowed",
-                code=ErrorCode.INVALID_PARAMETER,
-                status_code=400
+                message="Only JPG and PNG images are allowed", code=ErrorCode.INVALID_PARAMETER, status_code=400
             )
 
         # 读取文件内容
         contents = await file.read()
         max_size = 5 * 1024 * 1024  # 5MB
         if len(contents) > max_size:
-            raise AppException(
-                message="File size exceeds 5MB limit",
-                code=ErrorCode.INVALID_PARAMETER,
-                status_code=400
-            )
+            raise AppException(message="File size exceeds 5MB limit", code=ErrorCode.INVALID_PARAMETER, status_code=400)
 
         # 使用 PIL 处理图片
         image = Image.open(io.BytesIO(contents))
 
         # 转换为 RGB（处理RGBA图片）
-        if image.mode in ('RGBA', 'LA', 'P'):
-            background = Image.new('RGB', image.size, (255, 255, 255))
-            if image.mode == 'P':
-                image = image.convert('RGBA')
-            if image.mode in ('RGBA', 'LA'):
-                background.paste(image, mask=image.split()[-1] if image.mode in ('RGBA', 'LA') else None)
+        if image.mode in ("RGBA", "LA", "P"):
+            background = Image.new("RGB", image.size, (255, 255, 255))
+            if image.mode == "P":
+                image = image.convert("RGBA")
+            if image.mode in ("RGBA", "LA"):
+                background.paste(image, mask=image.split()[-1] if image.mode in ("RGBA", "LA") else None)
                 image = background
 
         # 裁剪为正方形（从中心）
@@ -612,7 +556,7 @@ async def upload_avatar(
 
         # 保存为 PNG
         output = io.BytesIO()
-        image.save(output, format='PNG', optimize=True)
+        image.save(output, format="PNG", optimize=True)
         output.seek(0)
 
         # 生成存储路径: avatars/{user_id}/{timestamp}.png
@@ -623,17 +567,10 @@ async def upload_avatar(
         avatar_url = storage_manager.save(storage_path, output.getvalue())
 
         # 更新用户头像 URL
-        updated_user = await user_service.update_user(
-            current_user.id,
-            avatar_url=avatar_url
-        )
+        updated_user = await user_service.update_user(current_user.id, avatar_url=avatar_url)
 
         if not updated_user:
-            raise AppException(
-                message="Failed to update user avatar",
-                code=ErrorCode.UNKNOWN_ERROR,
-                status_code=500
-            )
+            raise AppException(message="Failed to update user avatar", code=ErrorCode.UNKNOWN_ERROR, status_code=500)
 
         logger.info(f"Avatar uploaded for user {current_user.username}: {avatar_url}")
 
@@ -647,7 +584,7 @@ async def upload_avatar(
                     "avatar_url": updated_user.avatar_url,
                     "is_active": updated_user.is_active,
                     "is_superuser": updated_user.is_superuser,
-                }
+                },
             }
         )
 
@@ -655,279 +592,11 @@ async def upload_avatar(
         raise
     except Exception as e:
         logger.error(f"Avatar upload error: {e}")
-        raise AppException(
-            message=f"Failed to upload avatar: {str(e)}",
-            code=ErrorCode.UNKNOWN_ERROR,
-            status_code=500
-        )
+        raise AppException(message=f"Failed to upload avatar: {str(e)}", code=ErrorCode.UNKNOWN_ERROR, status_code=500)
 
 
-# ===== Password Reset Models =====
+# ===== Include sub-routers =====
 
-class ForgotPasswordRequest(BaseModel):
-    """忘记密码请求"""
-    email: EmailStr = Field(..., description="用户邮箱")
+from src.api.auth_password_reset import router as password_reset_router  # noqa: E402
 
-
-class ResetPasswordRequest(BaseModel):
-    """重置密码请求"""
-    token: str = Field(..., description="重置令牌")
-    new_password: str = Field(..., min_length=6, description="新密码")
-
-
-class VerifyResetTokenRequest(BaseModel):
-    """验证重置令牌请求"""
-    token: str = Field(..., description="重置令牌")
-
-
-# Password reset token storage (using Redis if available, else memory)
-_reset_tokens = {}  # In-memory fallback {token: {"user_id": str, "expires": float}}
-
-# Shared Redis client for password reset operations (lazy-initialized)
-_redis_client = None
-
-
-async def _get_redis_client():
-    """Get or create a shared Redis client with connection pooling."""
-    global _redis_client
-    if _redis_client is None:
-        import redis.asyncio as aioredis
-        from src.config.settings import REDIS_URL
-        _redis_client = aioredis.from_url(
-            REDIS_URL, encoding="utf-8", decode_responses=True, max_connections=10
-        )
-    return _redis_client
-
-
-async def _store_reset_token(token: str, user_id: str, expires_in: int = 3600) -> None:
-    """Store reset token in Redis or memory"""
-    if REDIS_ENABLED:
-        try:
-            redis_client = await _get_redis_client()
-            await redis_client.setex(f"pwd_reset:{token}", expires_in, user_id)
-            return
-        except Exception as e:
-            logger.warning(f"Redis not available for reset token, using memory: {e}")
-
-    # Fallback to memory
-    _reset_tokens[token] = {
-        "user_id": user_id,
-        "expires": datetime.now().timestamp() + expires_in
-    }
-
-
-async def _get_reset_token_user_id(token: str) -> Optional[str]:
-    """Get user_id from reset token"""
-    if REDIS_ENABLED:
-        try:
-            redis_client = await _get_redis_client()
-            user_id = await redis_client.get(f"pwd_reset:{token}")
-            return user_id
-        except Exception:
-            pass
-
-    # Fallback to memory
-    token_data = _reset_tokens.get(token)
-    if token_data:
-        if token_data["expires"] > datetime.now().timestamp():
-            return token_data["user_id"]
-        else:
-            # Expired, remove it
-            del _reset_tokens[token]
-    return None
-
-
-async def _delete_reset_token(token: str) -> None:
-    """Delete reset token"""
-    if REDIS_ENABLED:
-        try:
-            redis_client = await _get_redis_client()
-            await redis_client.delete(f"pwd_reset:{token}")
-            return
-        except Exception:
-            pass
-
-    # Fallback to memory
-    if token in _reset_tokens:
-        del _reset_tokens[token]
-
-
-def _generate_reset_token() -> str:
-    """Generate secure reset token"""
-    import secrets
-    return secrets.token_urlsafe(32)
-
-
-@router.post("/forgot-password", response_model=ResponseModel)
-async def forgot_password(request: ForgotPasswordRequest):
-    """
-    请求密码重置
-
-    发送密码重置邮件。
-    令牌有效期为 1 小时。
-    """
-    try:
-        # 查找用户
-        user = await user_service.get_user_by_email(request.email)
-        if not user:
-            # 为了安全，即使用户不存在也返回成功，不暴露邮箱是否存在
-            logger.info(f"Password reset requested for non-existent email: {request.email}")
-            return ResponseModel(
-                message="If the email exists, a reset link has been sent"
-            )
-
-        # 生成重置令牌
-        token = _generate_reset_token()
-
-        # 存储令牌（1小时有效）
-        await _store_reset_token(token, user.id, expires_in=3600)
-
-        # 发送重置邮件
-        email_result = await email_service.send_password_reset(
-            to_email=user.email,
-            username=user.username,
-            reset_token=token,
-            expires_in=1
-        )
-
-        if email_result["success"]:
-            logger.info(f"Password reset email sent to {user.email}")
-            return ResponseModel(
-                message="Password reset email sent"
-            )
-        else:
-            # 邮件发送失败，但在开发环境可以返回令牌
-            logger.warning(f"Failed to send reset email: {email_result.get('error')}")
-
-            # 生产环境不返回令牌
-            if NODE_ENV == "production":
-                return ResponseModel(
-                    message="Failed to send reset email. Please try again later."
-                )
-            else:
-                # 开发环境返回令牌以便测试
-                return ResponseModel(
-                    data={
-                        "message": "Password reset email sent",
-                        "reset_token": token,  # 开发环境返回，生产环境不应返回
-                        "expires_in": 3600,
-                        "email_error": email_result.get("error")
-                    }
-                )
-
-    except Exception as e:
-        logger.error(f"Forgot password error: {e}")
-        raise AppException(
-                message="Failed to process password reset request",
-                code=ErrorCode.UNKNOWN_ERROR,
-                status_code=500
-            )
-
-
-@router.post("/verify-reset-token", response_model=ResponseModel)
-async def verify_reset_token(request: VerifyResetTokenRequest):
-    """
-    验证密码重置令牌
-
-    检查令牌是否有效，用于前端重置密码页面验证。
-    """
-    try:
-        user_id = await _get_reset_token_user_id(request.token)
-
-        if not user_id:
-            raise AppException(
-                message="Invalid or expired reset token",
-                code=ErrorCode.INVALID_PARAMETER,
-                status_code=400
-            )
-
-        # 获取用户信息
-        user = await user_service.get_user_by_id(user_id)
-        if not user:
-            raise AppException(
-                message="User not found",
-                code=ErrorCode.INVALID_PARAMETER,
-                status_code=400
-            )
-
-        return ResponseModel(
-            data={
-                "valid": True,
-                "user_id": user_id,
-                "email": user.email
-            }
-        )
-
-    except AppException:
-        raise
-    except Exception as e:
-        logger.error(f"Verify reset token error: {e}")
-        raise AppException(
-                message="Failed to verify reset token",
-                code=ErrorCode.UNKNOWN_ERROR,
-                status_code=500
-            )
-
-
-@router.post("/reset-password", response_model=ResponseModel)
-async def reset_password(request: ResetPasswordRequest):
-    """
-    重置密码
-
-    使用有效的重置令牌设置新密码，并撤销该用户所有 Token。
-    """
-    try:
-        # 验证令牌
-        user_id = await _get_reset_token_user_id(request.token)
-
-        if not user_id:
-            raise AppException(
-                message="Invalid or expired reset token",
-                code=ErrorCode.INVALID_PARAMETER,
-                status_code=400
-            )
-
-        # 更新密码
-        updated_user = await user_service.update_user(
-            user_id,
-            password=request.new_password
-        )
-
-        if not updated_user:
-            raise AppException(
-                message="User not found",
-                code=ErrorCode.INVALID_PARAMETER,
-                status_code=400
-            )
-
-        # 删除已使用的令牌
-        await _delete_reset_token(request.token)
-
-        # 撤销该用户所有 Token（强制重新登录）
-        await token_blacklist_service.revoke_all_user_tokens(
-            user_id,
-            reason="password_reset"
-        )
-
-        # 使该用户所有缓存失效
-        await user_service.invalidate_user_cache(user_id)
-
-        logger.info(f"Password reset successful for user {updated_user.username}")
-
-        return ResponseModel(
-            message="Password reset successful",
-            data={
-                "user_id": updated_user.id,
-                "email": updated_user.email
-            }
-        )
-
-    except AppException:
-        raise
-    except Exception as e:
-        logger.error(f"Reset password error: {e}")
-        raise AppException(
-                message="Failed to reset password",
-                code=ErrorCode.UNKNOWN_ERROR,
-                status_code=500
-            )
+router.include_router(password_reset_router)

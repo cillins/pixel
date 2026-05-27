@@ -12,15 +12,15 @@ from typing import AsyncGenerator
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
-    create_async_engine,
+    AsyncEngine,
     AsyncSession,
     async_sessionmaker,
-    AsyncEngine,
+    create_async_engine,
 )
 from sqlalchemy.pool import NullPool
 from sqlmodel import SQLModel
 
-from src.config.settings import DB_PATH, DATABASE_URL
+from src.config.settings import DATABASE_URL, DB_PATH
 
 logger = logging.getLogger(__name__)
 

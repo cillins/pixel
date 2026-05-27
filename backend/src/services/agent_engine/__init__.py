@@ -13,15 +13,14 @@ Note: Orchestrator and specialized agents are deprecated and removed.
 """
 
 # 主服务
-from .service import AgentScopeService
+# Base classes and utilities (新增)
+from .base import BasePixelAgent, SkillBasedAgent, create_default_model
+from .memory import MemoryManager, SharedMemory
 
 # 数据模型
 from .models import AgentResponse, NodeItem
-
-# Base classes and utilities (新增)
-from .base import SkillBasedAgent, BasePixelAgent, create_default_model
+from .service import AgentScopeService
 from .toolkit import ToolkitFactory
-from .memory import MemoryManager, SharedMemory
 
 # Toolkit 管理（推荐使用）
 # from .toolkit_manager import get_agents_toolkit, AgentsToolkit

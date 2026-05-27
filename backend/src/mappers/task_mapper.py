@@ -1,4 +1,5 @@
 """Mapper for converting between TaskDB entity and Task schemas"""
+
 import uuid
 from datetime import datetime
 from typing import Optional
@@ -9,14 +10,14 @@ from src.models.schemas import Task
 
 class TaskMapper:
     """Mapper for Task entity and schemas"""
-    
+
     @staticmethod
     def to_schema(db: TaskDB) -> Task:
         """Convert TaskDB entity to Task schema
-        
+
         Args:
             db: TaskDB entity from database
-            
+
         Returns:
             Task schema for API response
         """
@@ -39,7 +40,7 @@ class TaskMapper:
             project_id=db.project_id,
             deleted_at=db.deleted_at,
         )
-    
+
     @staticmethod
     def to_entity(
         task_type: str,
@@ -49,10 +50,10 @@ class TaskMapper:
         task_id: Optional[str] = None,
         user_id: Optional[str] = None,
         project_id: Optional[str] = None,
-        max_retries: int = 3
+        max_retries: int = 3,
     ) -> TaskDB:
-        """ Create TaskDB entity from task parameters
-        
+        """Create TaskDB entity from task parameters
+
         Args:
             task_type: Type of task (image, video, script, etc.)
             model: Model identifier
@@ -62,12 +63,12 @@ class TaskMapper:
             user_id: Optional user ID for tracking
             project_id: Optional project ID for tracking
             max_retries: Maximum number of retries
-            
+
         Returns:
             TaskDB entity for database storage
         """
         now = datetime.now().timestamp()
-        
+
         return TaskDB(
             id=task_id or str(uuid.uuid4()),
             type=task_type,
@@ -81,55 +82,55 @@ class TaskMapper:
             user_id=user_id,
             project_id=project_id,
         )
-    
+
     @staticmethod
     def update_status(
         db: TaskDB,
         status: str,
         result: Optional[dict] = None,
         error: Optional[str] = None,
-        provider_task_id: Optional[str] = None
+        provider_task_id: Optional[str] = None,
     ) -> TaskDB:
         """Update task status and related fields
-        
+
         Args:
             db: Existing TaskDB entity
             status: New task status
             result: Optional task result
             error: Optional error message
             provider_task_id: Optional provider task ID
-            
+
         Returns:
             Updated TaskDB entity
         """
         db.status = status
         db.updated_at = datetime.now().timestamp()
-        
+
         if result is not None:
             db.result = result
-        
+
         if error is not None:
             db.error = error
-        
+
         if provider_task_id is not None:
             db.provider_task_id = provider_task_id
-        
+
         # Update lifecycle timestamps
         if status == "processing" and db.started_at is None:
             db.started_at = datetime.now().timestamp()
-        
+
         if status in ["success", "failed", "timeout", "cancelled"]:
             db.completed_at = datetime.now().timestamp()
-        
+
         return db
-    
+
     @staticmethod
     def increment_retry(db: TaskDB) -> TaskDB:
         """Increment retry count for a task
-        
+
         Args:
             db: Existing TaskDB entity
-            
+
         Returns:
             Updated TaskDB entity
         """

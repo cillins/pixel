@@ -1,12 +1,14 @@
-from typing import Dict, Any, Optional
-import httpx
-import logging
 import json
+import logging
+from typing import Any, Dict, Optional
 
-from src.services.provider.base import BaseImageService, ServiceResponse, TaskStatus, GenerationResult
+import httpx
+
 from src.config.settings import OPENAI_BASE_URL
+from src.services.provider.base import BaseImageService, GenerationResult, ServiceResponse, TaskStatus
 
 logger = logging.getLogger(__name__)
+
 
 class OpenAIImageService(BaseImageService):
     def __init__(self, model_name: str = "dall-e-3", api_key: Optional[str] = None, **kwargs):
@@ -14,6 +16,7 @@ class OpenAIImageService(BaseImageService):
         if not self.api_key:
             # Fallback for standalone usage
             import os
+
             self.api_key = os.environ.get("OPENAI_API_KEY")
 
         if not self.api_key:
@@ -25,10 +28,7 @@ class OpenAIImageService(BaseImageService):
         base_url = OPENAI_BASE_URL or "https://api.openai.com/v1"
         url = f"{base_url}/images/generations"
 
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}"
-        }
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}
 
         payload = {
             "model": self.model_name,
@@ -37,7 +37,7 @@ class OpenAIImageService(BaseImageService):
             "size": kwargs.get("size", "1024x1024"),
             "quality": kwargs.get("quality", "standard"),
             "style": kwargs.get("style", "vivid"),
-            "response_format": "url"
+            "response_format": "url",
         }
 
         try:
@@ -53,32 +53,23 @@ class OpenAIImageService(BaseImageService):
 
             results = []
             for item in result_data:
-                results.append(GenerationResult(
-                    url=item.get("url"),
-                    actual_prompt=item.get("revised_prompt")
-                ))
+                results.append(GenerationResult(url=item.get("url"), actual_prompt=item.get("revised_prompt")))
 
             return ServiceResponse(
                 task_id=f"openai-img-{data.get('created')}",
                 status=TaskStatus.SUCCEEDED,
                 results=results,
-                output={
-                    "provider_response": data
-                }
+                output={"provider_response": data},
             )
 
         except Exception as e:
             logger.error(f"OpenAI Image Generation Failed: {str(e)}")
-            return ServiceResponse(
-                task_id="failed",
-                status=TaskStatus.FAILED,
-                error=str(e)
-            )
+            return ServiceResponse(task_id="failed", status=TaskStatus.FAILED, error=str(e))
 
     async def check_status(self, task_id: str) -> ServiceResponse:
         """OpenAI DALL-E 3 generation is synchronous; status checking is not applicable."""
         return ServiceResponse(
             status=TaskStatus.UNKNOWN,
             task_id=task_id,
-            error="OpenAI image generation is synchronous; status checking is not applicable."
+            error="OpenAI image generation is synchronous; status checking is not applicable.",
         )

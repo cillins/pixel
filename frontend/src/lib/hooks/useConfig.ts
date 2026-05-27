@@ -1,7 +1,7 @@
 import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { DefaultService } from '@lib/api';
-import { StyleConfig } from '@/types';
+import { StyleConfig, OptionsConfig } from '@/types';
 import { listApiKeys } from '@/lib/api/userApiKeys';
 import { logger } from '@/lib/utils/logger';
 
@@ -41,7 +41,8 @@ export function useProviderConfigs() {
     queryKey: CONFIG_KEYS.providerConfigs(),
     queryFn: async () => {
       const response = await DefaultService.getProviderConfigs();
-      return response?.data?.providers || [];
+      const resData = response?.data as { providers?: any[] } | null | undefined;
+      return resData?.providers || [];
     },
     staleTime: 1000 * 60 * 5, // 5 minutes
     gcTime: 1000 * 60 * 30, // 30 minutes
@@ -140,9 +141,9 @@ export function useStyles() {
 export function useOptions() {
   return useQuery({
     queryKey: CONFIG_KEYS.options(),
-    queryFn: async () => {
+    queryFn: async (): Promise<OptionsConfig> => {
       const res = await DefaultService.getOptionsConfig();
-      return res?.data || {};
+      return (res?.data || {}) as OptionsConfig;
     },
   });
 }

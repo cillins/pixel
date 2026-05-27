@@ -1,10 +1,10 @@
 import logging
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 
 import httpx
 
 from src.config.settings import MINIMAX_GROUP_ID
-from src.services.provider.base import BaseMusicService, ServiceResponse, TaskStatus, GenerationResult
+from src.services.provider.base import BaseMusicService, GenerationResult, ServiceResponse, TaskStatus
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +27,9 @@ class MiniMaxMusicService(BaseMusicService):
             headers["x-minimax-group-id"] = gid
         return headers
 
-    async def _request_json_async(self, method: str, url: str, headers: Dict[str, str], timeout: tuple = (30, 600), **kwargs) -> Dict[str, Any]:
+    async def _request_json_async(
+        self, method: str, url: str, headers: Dict[str, str], timeout: tuple = (30, 600), **kwargs
+    ) -> Dict[str, Any]:
         """发送HTTP请求，默认连接30秒，读取600秒（10分钟）；音乐生成耗时常需较长读取时间"""
         async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.request(method, url, headers=headers, **kwargs)
@@ -44,9 +46,7 @@ class MiniMaxMusicService(BaseMusicService):
             status_msg = base_resp.get("status_msg", "unknown error")
             # 提供更友好的错误提示
             if int(status_code) == 2013 and "sensitive" in status_msg.lower():
-                raise RuntimeError(
-                    f"MiniMax {context} failed: 内容包含敏感词汇，请修改后重试"
-                )
+                raise RuntimeError(f"MiniMax {context} failed: 内容包含敏感词汇，请修改后重试")
             raise RuntimeError(f"MiniMax {context} failed: {status_code} {status_msg}")
 
     async def _generate_lyrics(
@@ -78,7 +78,7 @@ class MiniMaxMusicService(BaseMusicService):
         mode: str = "write_full_song",
         lyrics: Optional[str] = None,
         title: Optional[str] = None,
-        **kwargs
+        **kwargs,
     ) -> Dict[str, Any]:
         """Public lyrics generation API used by backend controller."""
         return await self._generate_lyrics(
@@ -105,7 +105,9 @@ class MiniMaxMusicService(BaseMusicService):
         if not final_lyrics:
             lyrics_prompt = (kwargs.get("lyrics_prompt") or kwargs.get("lyricsPrompt") or prompt or "").strip()
             if not lyrics_prompt:
-                raise RuntimeError("lyrics is required unless lyrics_prompt or prompt is provided for auto lyrics generation")
+                raise RuntimeError(
+                    "lyrics is required unless lyrics_prompt or prompt is provided for auto lyrics generation"
+                )
 
             lyrics_resp = await self._generate_lyrics(
                 prompt=lyrics_prompt,
@@ -158,10 +160,10 @@ class MiniMaxMusicService(BaseMusicService):
             # 且不支持通过 trace_id 轮询结果，故直接失败并提示用户稍后重试，避免任务“成功但无 URL”。
             if status_code == 1:
                 logger.warning("MiniMax music_generation returned status=1 (合成中), no polling supported")
-                raise RuntimeError(
-                    "音乐生成排队中或服务器繁忙，请稍后重试。若多次出现可尝试缩短歌词或更换描述。"
-                )
-            logger.warning("MiniMax music_generation returned status=%s, full data keys: %s", status_code, list(data.keys()))
+                raise RuntimeError("音乐生成排队中或服务器繁忙，请稍后重试。若多次出现可尝试缩短歌词或更换描述。")
+            logger.warning(
+                "MiniMax music_generation returned status=%s, full data keys: %s", status_code, list(data.keys())
+            )
             raise RuntimeError(f"音乐生成返回异常状态({status_code})，请稍后重试。")
 
         result = GenerationResult()
@@ -180,7 +182,7 @@ class MiniMaxMusicService(BaseMusicService):
             meta={
                 "provider_response": data,
                 "lyrics_meta": lyrics_meta,
-            }
+            },
         )
 
     async def check_status(self, task_id: str) -> ServiceResponse:
@@ -190,5 +192,5 @@ class MiniMaxMusicService(BaseMusicService):
         return ServiceResponse(
             status=TaskStatus.UNKNOWN,
             task_id=task_id,
-            error="MiniMax music generation is synchronous in this integration."
+            error="MiniMax music generation is synchronous in this integration.",
         )

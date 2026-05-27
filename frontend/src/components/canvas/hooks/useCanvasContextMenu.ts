@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { Edge } from '@xyflow/react';
-import { AppNodeType, ContextMenuState, ContextMenuTarget, NodeType } from '../types/node';
+import { AppNodeData, AppNodeType, ContextMenuState, ContextMenuTarget, NodeType } from '../types/node';
 
 interface UseCanvasContextMenuProps {
     nodes: AppNodeType[];
@@ -9,7 +9,7 @@ interface UseCanvasContextMenuProps {
     setEdges: (updater: (edges: Edge[]) => Edge[]) => void;
     takeSnapshot: () => void;
     setClipboard: (node: AppNodeType) => void;
-    handleCreateAndConnectManager: (type: NodeType, nodeId: string | undefined, nodes: AppNodeType[], edges: Edge[], takeSnapshot: () => void) => void;
+    handleCreateAndConnectManager: (type: NodeType, nodeId: string | undefined, nodes: AppNodeType[], edges: Edge[], takeSnapshot: () => void, data?: Partial<AppNodeData>) => void;
 }
 
 /**
@@ -134,8 +134,8 @@ export const useCanvasContextMenu = ({
         replacementTargetRef.current = null; 
     }, [setNodes, takeSnapshot]);
 
-    const handleCreateAndConnect = useCallback((type: NodeType) => {
-        handleCreateAndConnectManager(type, contextMenuTarget?.nodeId, nodes, edges, takeSnapshot);
+    const handleCreateAndConnect = useCallback((type: NodeType, data?: Partial<AppNodeData>) => {
+        handleCreateAndConnectManager(type, contextMenuTarget?.nodeId, nodes, edges, takeSnapshot, data);
         setContextMenu(null);
     }, [handleCreateAndConnectManager, contextMenuTarget, nodes, edges, takeSnapshot]);
 

@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/token_blacklist_service.py
+# hypothesis_version: 6.151.5
+
+[3600, 'iat', 'jti', 'logout', 'password_reset', 'reason', 'revoked', 'sub', 'unknown', 'utf-8']

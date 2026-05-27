@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/agent_engine/utils/common.py
+# hypothesis_version: 6.151.5
+
+['```', '```json', 'assistant', 'chatcmpl-react', 'choices', 'content', 'created', 'delta', 'error', 'finish_reason', 'generate_response', 'id', 'index', 'input', 'message', 'model', 'name', 'object', 'qwen-plus', 'server_error', 'text', 'tool_use', 'type']

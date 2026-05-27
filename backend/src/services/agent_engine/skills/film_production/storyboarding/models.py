@@ -1,10 +1,13 @@
-from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
 
 class DirectorShot(BaseModel):
     """Shot created by Director Agent"""
-    model_config = ConfigDict(extra='allow')
-    
+
+    model_config = ConfigDict(extra="allow")
+
     shot_id: int
     shot_title: str = Field(description="镜头标题/简述")
     script_ref: str = Field(description="对应剧本中的哪一句动作或对白")
@@ -23,6 +26,6 @@ class DirectorShot(BaseModel):
 
 
 class DirectorStoryboard(BaseModel):
-    model_config = ConfigDict(extra='allow')
-    
+    model_config = ConfigDict(extra="allow")
+
     shots: List[DirectorShot]

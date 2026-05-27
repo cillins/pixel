@@ -1,7 +1,9 @@
-from typing import Optional, List, Dict, Any
-from datetime import datetime
 import uuid
-from sqlmodel import SQLModel, Field, Relationship, Column, JSON
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+from sqlalchemy import Index
+from sqlmodel import JSON, Column, Field, Relationship, SQLModel
 
 # We use TEXT for JSON fields in SQLite because SQLite doesn't have a native JSON type
 # but SQLAlchemy can handle the serialization if we assume it's JSON.
@@ -16,6 +18,7 @@ def _iso_timestamp(unix_timestamp: float) -> str:
 
 class TimestampMixin:
     """Mixin for ISO timestamp conversion"""
+
     created_at: float
     updated_at: float
 
@@ -29,8 +32,13 @@ class TimestampMixin:
         """返回 ISO 8601 格式的更新时间"""
         return _iso_timestamp(self.updated_at)
 
+
 class ProjectDB(SQLModel, table=True):
     __tablename__ = "projects"
+    __table_args__ = (
+        Index("idx_projects_user_deleted_updated", "user_id", "deleted_at", "updated_at"),
+        Index("idx_projects_deleted_status", "deleted_at", "status"),
+    )
 
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     name: str
@@ -59,10 +67,18 @@ class ProjectDB(SQLModel, table=True):
 
     # Relationships
     owner: Optional["UserDB"] = Relationship(back_populates="projects")
-    assets: List["AssetDB"] = Relationship(back_populates="project", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
-    episodes: List["EpisodeDB"] = Relationship(back_populates="project", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
-    storyboards: List["StoryboardDB"] = Relationship(back_populates="project", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
-    canvas_metadata: List["CanvasMetadataDB"] = Relationship(back_populates="project", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
+    assets: List["AssetDB"] = Relationship(
+        back_populates="project", sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    episodes: List["EpisodeDB"] = Relationship(
+        back_populates="project", sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    storyboards: List["StoryboardDB"] = Relationship(
+        back_populates="project", sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    canvas_metadata: List["CanvasMetadataDB"] = Relationship(
+        back_populates="project", sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
 
 
 class AssetDB(SQLModel, table=True):
@@ -71,13 +87,13 @@ class AssetDB(SQLModel, table=True):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     project_id: str = Field(foreign_key="projects.id", index=True)
     type: str  # character, scene, prop, etc.
-    
-    # We store the full Pydantic model dump in 'data' for flexibility, 
+
+    # We store the full Pydantic model dump in 'data' for flexibility,
     # matching the previous implementation's logic, but we can also extract common fields.
     # To keep migration simple and support various Asset types, we'll store the core fields
     # and put everything else in a JSON blob if needed, OR we can try to map fields.
     # Given the Pydantic models in apps/models.py have name, desc, tags, imageUrl, etc.
-    
+
     name: str
     desc: str = ""
     tags: List[str] = Field(default=[], sa_column=Column(JSON))
@@ -85,14 +101,14 @@ class AssetDB(SQLModel, table=True):
     image_urls: Optional[List[str]] = Field(default=None, sa_column=Column(JSON))
     video_urls: Optional[List[str]] = Field(default=None, sa_column=Column(JSON))
     deleted_at: Optional[float] = None  # Soft delete support
-    
+
     # Image generation prompt
     image_prompt: Optional[str] = None
-    
+
     # Store other specific attributes (age, role, etc.) in a generic JSON field
     # to avoid creating separate tables for Character, Scene, etc. for now.
     extra_data: Dict[str, Any] = Field(default={}, sa_column=Column(JSON))
-    
+
     # Store generations history
     generations: List[Dict[str, Any]] = Field(default=[], sa_column=Column(JSON))
 
@@ -104,16 +120,20 @@ class EpisodeDB(SQLModel, table=True):
 
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     project_id: str = Field(foreign_key="projects.id", index=True)
-    order_index: int = Field(alias="order") # 'order' is a reserved keyword in SQL usually, but valid as column name. Using order_index to be safe.
-    
+    order_index: int = Field(
+        alias="order"
+    )  # 'order' is a reserved keyword in SQL usually, but valid as column name. Using order_index to be safe.
+
     title: str
     desc: Optional[str] = None
     content: Optional[str] = None
     status: str = "draft"
     deleted_at: Optional[float] = None  # Soft delete support
-    
+
     project: ProjectDB = Relationship(back_populates="episodes")
-    storyboards: List["StoryboardDB"] = Relationship(back_populates="episode", sa_relationship_kwargs={"cascade": "all, delete-orphan"})
+    storyboards: List["StoryboardDB"] = Relationship(
+        back_populates="episode", sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
 
 
 class StoryboardDB(SQLModel, table=True):
@@ -123,16 +143,16 @@ class StoryboardDB(SQLModel, table=True):
     project_id: str = Field(foreign_key="projects.id", index=True)
     episode_id: str = Field(foreign_key="episodes.id", index=True)
     order_index: int
-    
+
     shot: str
     desc: str
     duration: str
     type: str = "image"
-    
+
     scene_id: Optional[str] = None
     character_ids: List[str] = Field(default=[], sa_column=Column(JSON))
     prop_ids: List[str] = Field(default=[], sa_column=Column(JSON))
-    
+
     # 生产环境 details
     voiceover: Optional[str] = None
     audio_desc: Optional[str] = None
@@ -150,12 +170,12 @@ class StoryboardDB(SQLModel, table=True):
     # Context
     location: Optional[str] = None
     time: Optional[str] = None
-    
+
     # Original text and prompts
     original_text: Optional[str] = None
     merge_image_prompt: Optional[str] = None
     video_prompt: Optional[str] = None
-    
+
     image_urls: Optional[List[str]] = Field(default=None, sa_column=Column(JSON))
     video_urls: Optional[List[str]] = Field(default=None, sa_column=Column(JSON))
     generations: List[Dict[str, Any]] = Field(default=[], sa_column=Column(JSON))
@@ -179,100 +199,79 @@ class TaskDB(SQLModel, table=True):
     provider_task_id: Optional[str] = None
     result: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
     error: Optional[str] = None
-    
+
     # Retry configuration
     retry_count: int = Field(default=0)
     max_retries: int = Field(default=3)
-    
+
     # Timestamps for task lifecycle
     started_at: Optional[float] = None
     completed_at: Optional[float] = None
-    
+
     # User context
     user_id: Optional[str] = Field(default=None, index=True)
     project_id: Optional[str] = Field(default=None, index=True)
-    
+
     # Soft delete support
     deleted_at: Optional[float] = None
+
 
 class CanvasDB(SQLModel, table=True):
     __tablename__ = "canvases"
 
     id: str = Field(primary_key=True)
     project_id: Optional[str] = Field(default=None, index=True)
-    
+
     # Canvas Content
     nodes: List[Dict[str, Any]] = Field(default=[], sa_column=Column(JSON))
     connections: List[Dict[str, Any]] = Field(default=[], sa_column=Column(JSON))
     groups: List[Dict[str, Any]] = Field(default=[], sa_column=Column(JSON))
     history: List[Dict[str, Any]] = Field(default=[], sa_column=Column(JSON))
     history_index: int = Field(default=-1, alias="historyIndex")
-    
+
     updated_at: float = Field(default_factory=lambda: datetime.now().timestamp())
 
 
 class CanvasMetadataDB(SQLModel, table=True):
     """画布元数据表 - 统一管理所有类型的画布"""
+
     __tablename__ = "canvas_metadata"
-    
+
     # ===== 基础字段 =====
-    id: str = Field(
-        default_factory=lambda: str(uuid.uuid4()), 
-        primary_key=True,
-        description="画布唯一标识符"
-    )
-    project_id: str = Field(
-        foreign_key="projects.id", 
-        index=True,
-        description="所属项目 ID"
-    )
-    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True, description="画布唯一标识符")
+    project_id: str = Field(foreign_key="projects.id", index=True, description="所属项目 ID")
+
     # ===== 画布类型和关联 =====
-    canvas_type: str = Field(
-        index=True,
-        description="画布类型: 'general' | 'asset' | 'storyboard'"
-    )
-    related_entity_type: Optional[str] = Field(
-        default=None,
-        description="关联实体类型: 'asset' | 'storyboard' | None"
-    )
-    related_entity_id: Optional[str] = Field(
-        default=None, 
-        index=True,
-        description="关联实体 ID"
-    )
-    
+    canvas_type: str = Field(index=True, description="画布类型: 'general' | 'asset' | 'storyboard'")
+    related_entity_type: Optional[str] = Field(default=None, description="关联实体类型: 'asset' | 'storyboard' | None")
+    related_entity_id: Optional[str] = Field(default=None, index=True, description="关联实体 ID")
+
     # ===== 元数据 =====
     name: str = Field(description="画布名称")
     description: Optional[str] = Field(default=None, description="画布描述")
-    
+
     # ===== 显示和组织 =====
     order_index: int = Field(default=0, description="显示顺序（仅通用画布使用）")
     is_pinned: bool = Field(default=False, description="是否置顶")
     tags: List[str] = Field(default=[], sa_column=Column(JSON), description="标签")
-    
+
     # ===== 统计信息 =====
     node_count: int = Field(default=0, description="节点数量")
     last_accessed_at: Optional[float] = Field(default=None, description="最后访问时间")
     access_count: int = Field(default=0, description="访问次数")
-    
+
     # ===== 时间戳 =====
-    created_at: float = Field(
-        default_factory=lambda: datetime.now().timestamp(),
-        description="创建时间"
-    )
-    updated_at: float = Field(
-        default_factory=lambda: datetime.now().timestamp(),
-        description="更新时间"
-    )
+    created_at: float = Field(default_factory=lambda: datetime.now().timestamp(), description="创建时间")
+    updated_at: float = Field(default_factory=lambda: datetime.now().timestamp(), description="更新时间")
     deleted_at: Optional[float] = Field(default=None, description="软删除时间")
-    
+
     # ===== 关系 =====
     project: ProjectDB = Relationship(back_populates="canvas_metadata")
 
 
 class UserDB(SQLModel, table=True):
     """用户表 - 存储用户认证信息"""
+
     __tablename__ = "users"
 
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
@@ -300,20 +299,23 @@ class UserDB(SQLModel, table=True):
 
     # 关系：用户的 API keys
     api_keys: List["UserApiKeyDB"] = Relationship(
-        back_populates="user",
-        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+        back_populates="user", sa_relationship_kwargs={"cascade": "all, delete-orphan"}
     )
 
     # 关系：用户的项目
     projects: List["ProjectDB"] = Relationship(
-        back_populates="owner",
-        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+        back_populates="owner", sa_relationship_kwargs={"cascade": "all, delete-orphan"}
     )
 
 
 class UserApiKeyDB(SQLModel, table=True):
     """用户 API Key 表 - 存储用户的模型 API Key"""
+
     __tablename__ = "user_api_keys"
+    __table_args__ = (
+        # 获取用户特定提供商的 Key: WHERE user_id = ? AND provider = ?
+        Index("idx_apikeys_user_provider", "user_id", "provider"),
+    )
 
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
 
@@ -339,6 +341,35 @@ class UserApiKeyDB(SQLModel, table=True):
     usage_count: int = Field(default=0, description="使用次数")
 
     # 额外配置（如 base_url, 组织ID等）
+    extra_config: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON), description="额外配置")
+
+    # 关系
+    user: UserDB = Relationship(back_populates="api_keys")
+
+    # 额外配置（如 base_url, 组织ID等）
+    extra_config: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON), description="额外配置")
+
+    # 关系
+    user: UserDB = Relationship(back_populates="api_keys")
+
+    # 使用统计
+    created_at: float = Field(default_factory=lambda: datetime.now().timestamp(), description="创建时间")
+    updated_at: float = Field(default_factory=lambda: datetime.now().timestamp(), description="更新时间")
+    last_used_at: Optional[float] = Field(default=None, description="最后使用时间")
+    usage_count: int = Field(default=0, description="使用次数")
+
+    # 额外配置（如 base_url, 组织ID等）
+    extra_config: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON), description="额外配置")
+
+    # 关系
+    user: UserDB = Relationship(back_populates="api_keys")
+    extra_config: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON), description="额外配置")
+
+    # 关系
+    user: UserDB = Relationship(back_populates="api_keys")
+
+    # 关系
+    user: UserDB = Relationship(back_populates="api_keys")
     extra_config: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON), description="额外配置")
 
     # 关系

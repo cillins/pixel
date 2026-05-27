@@ -5,9 +5,9 @@ API Key 加密工具
 主密钥从环境变量 MASTER_ENCRYPTION_KEY 读取。
 """
 
-import os
 import logging
-from typing import Optional
+import os
+
 from cryptography.fernet import Fernet, InvalidToken
 
 logger = logging.getLogger(__name__)
@@ -32,17 +32,12 @@ class ApiKeyEncryption:
             if not master_key:
                 # 开发环境：生成一个临时密钥并警告
                 if os.getenv("NODE_ENV", "development") == "development":
-                    logger.warning(
-                        "MASTER_ENCRYPTION_KEY not set, generating temporary key. "
-                        "DO NOT USE IN PRODUCTION!"
-                    )
+                    logger.warning("MASTER_ENCRYPTION_KEY not set, generating temporary key. DO NOT USE IN PRODUCTION!")
                     # 生成一个 32 字节的 URL-safe base64 编码密钥
                     master_key = Fernet.generate_key().decode()
                     os.environ["MASTER_ENCRYPTION_KEY"] = master_key
                 else:
-                    raise ValueError(
-                        "MASTER_ENCRYPTION_KEY must be set in production environment"
-                    )
+                    raise ValueError("MASTER_ENCRYPTION_KEY must be set in production environment")
 
             # 确保密钥格式正确（Fernet 需要 32 字节 base64 编码的密钥）
             try:

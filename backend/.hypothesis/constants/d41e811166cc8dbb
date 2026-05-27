@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/chat.py
+# hypothesis_version: 6.151.5
+
+[0.7, '/chat', '/completions', 'chat', 'expected', 'field', 'maxTokens', 'reason', 'stream', 'text/event-stream']

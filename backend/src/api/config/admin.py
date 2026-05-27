@@ -6,14 +6,14 @@ import os
 
 from fastapi import APIRouter, Depends
 
-from src.config.settings import REDIS_ENABLED
-from src.models.schemas import ResponseModel
 from src.auth.dependencies import require_admin
 from src.auth.models import UserAuth
+from src.config.settings import REDIS_ENABLED
+from src.models.schemas import ResponseModel
 from src.services.cache_service import get_cache_service
+from src.services.provider.health import health_monitor
 from src.services.provider.registry import ModelRegistry, ModelType
 from src.utils.errors import AppException, ErrorCode
-from src.services.provider.health import health_monitor
 from src.utils.service_loader import register_service
 
 logger = logging.getLogger(__name__)
@@ -30,11 +30,7 @@ async def toggle_provider(
     try:
         provider_config = ModelRegistry.get_provider_config(provider_id)
         if not provider_config:
-            raise AppException(
-                message=f"Provider not found: {provider_id}",
-                code=ErrorCode.NOT_FOUND,
-                status_code=404
-            )
+            raise AppException(message=f"Provider not found: {provider_id}", code=ErrorCode.NOT_FOUND, status_code=404)
 
         provider_config["enabled"] = enabled
 
@@ -44,7 +40,7 @@ async def toggle_provider(
         existing_configs = []
         if os.path.exists(custom_providers_path):
             try:
-                with open(custom_providers_path, 'r', encoding='utf-8') as f:
+                with open(custom_providers_path, "r", encoding="utf-8") as f:
                     existing_configs = json.load(f)
             except (json.JSONDecodeError, OSError) as e:
                 logger.warning("Failed to load custom providers config %s: %s", custom_providers_path, e)
@@ -60,7 +56,7 @@ async def toggle_provider(
             existing_configs.append(provider_config)
 
         os.makedirs(os.path.dirname(custom_providers_path), exist_ok=True)
-        with open(custom_providers_path, 'w', encoding='utf-8') as f:
+        with open(custom_providers_path, "w", encoding="utf-8") as f:
             json.dump(existing_configs, f, indent=4, ensure_ascii=False)
 
         if enabled:
@@ -77,11 +73,7 @@ async def toggle_provider(
         raise
     except Exception as e:
         logger.error(f"Error toggling provider: {e}")
-        raise AppException(
-            message=str(e),
-            code=ErrorCode.INTERNAL_ERROR,
-            status_code=500
-        )
+        raise AppException(message=str(e), code=ErrorCode.INTERNAL_ERROR, status_code=500)
 
 
 @router.delete("/admin/providers/{provider_id}", response_model=ResponseModel)
@@ -96,12 +88,10 @@ async def delete_provider(
 
         if not os.path.exists(custom_providers_path):
             raise AppException(
-                message="Custom providers configuration not found",
-                code=ErrorCode.NOT_FOUND,
-                status_code=404
+                message="Custom providers configuration not found", code=ErrorCode.NOT_FOUND, status_code=404
             )
 
-        with open(custom_providers_path, 'r', encoding='utf-8') as f:
+        with open(custom_providers_path, "r", encoding="utf-8") as f:
             existing_configs = json.load(f)
 
         initial_len = len(existing_configs)
@@ -109,12 +99,10 @@ async def delete_provider(
 
         if len(existing_configs) == initial_len:
             raise AppException(
-                message="Provider not found or not a custom provider",
-                code=ErrorCode.NOT_FOUND,
-                status_code=404
+                message="Provider not found or not a custom provider", code=ErrorCode.NOT_FOUND, status_code=404
             )
 
-        with open(custom_providers_path, 'w', encoding='utf-8') as f:
+        with open(custom_providers_path, "w", encoding="utf-8") as f:
             json.dump(existing_configs, f, indent=4, ensure_ascii=False)
 
         return ResponseModel(
@@ -128,11 +116,7 @@ async def delete_provider(
         raise
     except Exception as e:
         logger.error(f"Error deleting provider: {e}")
-        raise AppException(
-            message=str(e),
-            code=ErrorCode.INTERNAL_ERROR,
-            status_code=500
-        )
+        raise AppException(message=str(e), code=ErrorCode.INTERNAL_ERROR, status_code=500)
 
 
 @router.post("/admin/models/{model_id}/toggle", response_model=ResponseModel)
@@ -145,11 +129,7 @@ async def toggle_model(
     try:
         model_config = ModelRegistry.get_config(model_id)
         if not model_config:
-            raise AppException(
-                message=f"Model not found: {model_id}",
-                code=ErrorCode.NOT_FOUND,
-                status_code=404
-            )
+            raise AppException(message=f"Model not found: {model_id}", code=ErrorCode.NOT_FOUND, status_code=404)
 
         model_config["enabled"] = enabled
 
@@ -159,7 +139,7 @@ async def toggle_model(
         existing_configs = []
         if os.path.exists(custom_models_path):
             try:
-                with open(custom_models_path, 'r', encoding='utf-8') as f:
+                with open(custom_models_path, "r", encoding="utf-8") as f:
                     existing_configs = json.load(f)
             except (json.JSONDecodeError, OSError) as e:
                 logger.warning("Failed to load custom models config %s: %s", custom_models_path, e)
@@ -175,7 +155,7 @@ async def toggle_model(
             existing_configs.append({**model_config, "enabled": enabled})
 
         os.makedirs(os.path.dirname(custom_models_path), exist_ok=True)
-        with open(custom_models_path, 'w', encoding='utf-8') as f:
+        with open(custom_models_path, "w", encoding="utf-8") as f:
             json.dump(existing_configs, f, indent=4, ensure_ascii=False)
 
         if enabled:
@@ -192,11 +172,7 @@ async def toggle_model(
         raise
     except Exception as e:
         logger.error(f"Error toggling model: {e}")
-        raise AppException(
-            message=str(e),
-            code=ErrorCode.INTERNAL_ERROR,
-            status_code=500
-        )
+        raise AppException(message=str(e), code=ErrorCode.INTERNAL_ERROR, status_code=500)
 
 
 @router.post("/admin/models/{model_id}/default", response_model=ResponseModel)
@@ -208,27 +184,17 @@ async def set_default_model(
     try:
         model_config = ModelRegistry.get_config(model_id)
         if not model_config:
-            raise AppException(
-                message=f"Model not found: {model_id}",
-                code=ErrorCode.NOT_FOUND,
-                status_code=404
-            )
+            raise AppException(message=f"Model not found: {model_id}", code=ErrorCode.NOT_FOUND, status_code=404)
 
         model_type_str = model_config.get("type")
         if not model_type_str:
-            raise AppException(
-                message="Model type not found",
-                code=ErrorCode.INVALID_PARAMETER,
-                status_code=400
-            )
+            raise AppException(message="Model type not found", code=ErrorCode.INVALID_PARAMETER, status_code=400)
 
         try:
             model_type = ModelType(model_type_str.lower())
         except ValueError:
             raise AppException(
-                message=f"Invalid model type: {model_type_str}",
-                code=ErrorCode.INVALID_PARAMETER,
-                status_code=400
+                message=f"Invalid model type: {model_type_str}", code=ErrorCode.INVALID_PARAMETER, status_code=400
             )
 
         ModelRegistry.set_default_by_id(model_type, model_id)
@@ -249,12 +215,12 @@ async def set_default_model(
 
             existing_data = {}
             if os.path.exists(config_path):
-                with open(config_path, 'r', encoding='utf-8') as f:
+                with open(config_path, "r", encoding="utf-8") as f:
                     existing_data = json.load(f)
 
             existing_data[config_key] = model_id
 
-            with open(config_path, 'w', encoding='utf-8') as f:
+            with open(config_path, "w", encoding="utf-8") as f:
                 json.dump(existing_data, f, indent=2, ensure_ascii=False)
 
         if REDIS_ENABLED:
@@ -274,11 +240,7 @@ async def set_default_model(
         raise
     except Exception as e:
         logger.error(f"Error setting default model: {e}")
-        raise AppException(
-            message=str(e),
-            code=ErrorCode.INTERNAL_ERROR,
-            status_code=500
-        )
+        raise AppException(message=str(e), code=ErrorCode.INTERNAL_ERROR, status_code=500)
 
 
 @router.post("/admin/models/{model_id}/test", response_model=ResponseModel)
@@ -291,9 +253,7 @@ async def test_model(
         service = ModelRegistry.get(model_id)
         if not service:
             raise AppException(
-                message=f"Model service not found: {model_id}",
-                code=ErrorCode.NOT_FOUND,
-                status_code=404
+                message=f"Model service not found: {model_id}", code=ErrorCode.NOT_FOUND, status_code=404
             )
 
         result = await health_monitor.check_service_health(model_id, service)
@@ -314,8 +274,4 @@ async def test_model(
         raise
     except Exception as e:
         logger.error(f"Error testing model: {e}")
-        raise AppException(
-            message=str(e),
-            code=ErrorCode.INTERNAL_ERROR,
-            status_code=500
-        )
+        raise AppException(message=str(e), code=ErrorCode.INTERNAL_ERROR, status_code=500)

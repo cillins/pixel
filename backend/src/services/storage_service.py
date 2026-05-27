@@ -1,14 +1,17 @@
+import logging
 import os
 import shutil
 from abc import ABC, abstractmethod
-from typing import Union, BinaryIO, Optional, Dict
-import logging
+from typing import BinaryIO, Dict, Optional, Union
+
 import httpx
 import oss2
-from src.config.settings import PROJECTS_DIR, STORAGE_TYPE
+
+from src.config.settings import STORAGE_TYPE
 from src.utils import oss_utils
 
 logger = logging.getLogger(__name__)
+
 
 class StorageProvider(ABC):
     @abstractmethod
@@ -25,7 +28,7 @@ class StorageProvider(ABC):
 
     @abstractmethod
     def delete(self, path: str) -> bool:
-        """ 删除 file at path."""
+        """删除 file at path."""
         pass
 
     @abstractmethod
@@ -42,11 +45,12 @@ class StorageProvider(ABC):
     def ensure_dir(self, path: str):
         """Ensure directory exists (mostly for local storage)."""
         pass
-    
+
     @abstractmethod
     def list_files(self, path: str) -> list[str]:
-        """ 列表 files in a directory."""
+        """列表 files in a directory."""
         pass
+
 
 class LocalStorageProvider(StorageProvider):
     def __init__(self, root_dir: str):
@@ -55,19 +59,24 @@ class LocalStorageProvider(StorageProvider):
 
     def _get_full_path(self, path: str) -> str:
         # Remove leading slash if present to join correctly
-        if path.startswith('/'):
+        if path.startswith("/"):
             path = path[1:]
-        return os.path.join(self.root_dir, path)
+        full_path = os.path.abspath(os.path.join(self.root_dir, path))
+        # Prevent path traversal attacks (e.g., ../../etc/passwd)
+        root = os.path.abspath(self.root_dir)
+        if not full_path.startswith(root + os.sep) and full_path != root:
+            raise ValueError(f"Path traversal attempt detected: {path}")
+        return full_path
 
     def save(self, path: str, data: Union[bytes, str, BinaryIO]) -> str:
         full_path = self._get_full_path(path)
         os.makedirs(os.path.dirname(full_path), exist_ok=True)
-        
-        mode = 'wb' if isinstance(data, (bytes, BinaryIO)) else 'w'
-        
+
+        mode = "wb" if isinstance(data, (bytes, BinaryIO)) else "w"
+
         try:
             with open(full_path, mode) as f:
-                if hasattr(data, 'read'):
+                if hasattr(data, "read"):
                     shutil.copyfileobj(data, f)
                 else:
                     f.write(data)
@@ -78,7 +87,7 @@ class LocalStorageProvider(StorageProvider):
 
     def delete(self, path: str) -> bool:
         full_path = self._get_full_path(path)
-        
+
         # Safety check: do not delete root dir
         if os.path.abspath(full_path) == os.path.abspath(self.root_dir):
             logger.warning("Attempted to delete storage root directory. Ignored.")
@@ -105,15 +114,15 @@ class LocalStorageProvider(StorageProvider):
         # Assuming we serve 'data' directory via static mount or similar.
         # But for now, let's return the relative path or absolute path.
         # Ideally, we should have a base URL config.
-        # For this task, let's return the absolute path for internal use, 
+        # For this task, let's return the absolute path for internal use,
         # but the frontend might need a http URL.
         # The backend mounts /uploads, but PROJECTS_DIR is in /data.
         # We might need to mount /data/projects in api.py
-        
+
         # Let's assume we will mount /data/projects as /projects static route.
-        if path.startswith('/'):
+        if path.startswith("/"):
             path = path[1:]
-        return f"/files/{path}" 
+        return f"/files/{path}"
 
     def ensure_dir(self, path: str):
         full_path = self._get_full_path(path)
@@ -127,15 +136,16 @@ class LocalStorageProvider(StorageProvider):
             return os.listdir(full_path)
         return []
 
+
 class OSSStorageProvider(StorageProvider):
     def save(self, path: str, data: Union[bytes, str, BinaryIO]) -> str:
-        if path.startswith('/'):
+        if path.startswith("/"):
             path = path[1:]
-            
+
         # Determine if data is bytes or file-like
         if isinstance(data, str):
-            data_bytes = data.encode('utf-8')
-        elif hasattr(data, 'read'):
+            data_bytes = data.encode("utf-8")
+        elif hasattr(data, "read"):
             data_bytes = data.read()
         else:
             data_bytes = data
@@ -143,53 +153,53 @@ class OSSStorageProvider(StorageProvider):
         success = oss_utils.upload_bytes(path, data_bytes)
         if not success:
             raise Exception(f"Failed to upload to OSS: {path}")
-            
+
         return self.get_url(path)
 
     def delete(self, path: str) -> bool:
-        if path.startswith('/'):
+        if path.startswith("/"):
             path = path[1:]
-        
+
         # Check if it looks like a directory (ends with / or we treat it as prefix if generic delete)
-        # But 'path' might be 'projects/123'. 
-        # For OSS, we should try to list objects with this prefix. 
+        # But 'path' might be 'projects/123'.
+        # For OSS, we should try to list objects with this prefix.
         # If we find any, we delete them (simulating directory delete).
         # If not, we try to delete it as a single object.
-        
+
         bucket = oss_utils.OSSClient.get_bucket()
         if not bucket:
             return False
 
         try:
             # 1. Try to list objects with prefix (add slash to ensure it matches directory structure)
-            prefix = path if path.endswith('/') else f"{path}/"
-            
+            prefix = path if path.endswith("/") else f"{path}/"
+
             # 简单 list loop to get all keys
             keys_to_delete = []
             for obj in oss2.ObjectIterator(bucket, prefix=prefix):
                 keys_to_delete.append(obj.key)
-            
+
             if keys_to_delete:
                 # 批处理 delete (max 1000 per call)
                 for i in range(0, len(keys_to_delete), 1000):
-                    batch = keys_to_delete[i:i+1000]
+                    batch = keys_to_delete[i : i + 1000]
                     bucket.batch_delete_objects(batch)
                 return True
             else:
                 # 2. If no objects found with prefix/, maybe it's a single file
                 return oss_utils.delete_object(path)
-                
+
         except Exception as e:
             logger.error(f"Failed to delete OSS path {path}: {e}")
             return False
 
     def exists(self, path: str) -> bool:
-        if path.startswith('/'):
+        if path.startswith("/"):
             path = path[1:]
         return oss_utils.object_exists(path)
 
     def get_url(self, path: str) -> str:
-        if path.startswith('/'):
+        if path.startswith("/"):
             path = path[1:]
         # Use signed URL
         return oss_utils.sign_oss_url(path)
@@ -197,11 +207,12 @@ class OSSStorageProvider(StorageProvider):
     def ensure_dir(self, path: str):
         # OSS is flat, no need to create directories
         pass
-        
+
     def list_files(self, path: str) -> list[str]:
         # OSS listing is more complex (list_objects with prefix), not implemented in oss_utils yet.
         # now return empty or implement if needed.
         return []
+
 
 class StorageManager:
     _instance = None
@@ -226,8 +237,8 @@ class StorageManager:
         # PROJECTS_DIR is .../data/projects
         # 配置.DATA_DIR is .../data
         from src.config.settings import DATA_DIR
-        
-        if STORAGE_TYPE == 'oss':
+
+        if STORAGE_TYPE == "oss":
             self._provider = OSSStorageProvider()
             logger.info("StorageManager initialized with OSS provider")
         else:
@@ -252,20 +263,19 @@ class StorageManager:
 
     def ensure_dir(self, path: str):
         self._provider.ensure_dir(path)
-        
+
     def list_files(self, path: str) -> list[str]:
         return self._provider.list_files(path)
 
     async def save_from_url(self, url: str, key: str) -> Optional[str]:
-        """ 下载 file from URL and save to storage.
+        """下载 file from URL and save to storage.
         If URL is already a local file path (starts with /files/), returns it as is.
         """
         # If it's already a local file path (starts with /files/), skip
-        if url.startswith('/files/'):
-             return url
+        if url.startswith("/files/"):
+            return url
 
         try:
-            import httpx
             client = self._get_http_client()
             response = await client.get(url)
             if response.status_code != 200:
@@ -283,14 +293,15 @@ class StorageManager:
         If local storage, returns URL as is.
         """
         # If it's local URL, return as is
-        if url.startswith('/files/') or url.startswith('http://localhost'):
+        if url.startswith("/files/") or url.startswith("http://localhost"):
             return url
-            
+
         # OSS provider, delegate to utils
         if isinstance(self._provider, OSSStorageProvider):
-             return oss_utils.sign_oss_url(url)
-        
+            return oss_utils.sign_oss_url(url)
+
         return url
+
 
 # 全局的 instance
 storage_manager = StorageManager()

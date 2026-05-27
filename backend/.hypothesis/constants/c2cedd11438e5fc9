@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/generations/music.py
+# hypothesis_version: 6.151.5
+
+[500, '/generations/music', 'default_music', 'lyrics', 'mode', 'model_id', 'music', 'project', 'provider_id', 'status', 'task_id']

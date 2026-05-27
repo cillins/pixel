@@ -10,10 +10,10 @@ from fastapi import APIRouter, Depends
 
 from src.auth.dependencies import require_admin
 from src.auth.models import UserAuth
-from src.models.schemas import ResponseModel
 from src.models.admin_schemas import SystemSettingUpdateRequest
+from src.models.schemas import ResponseModel
 from src.services.admin_service import admin_service
-from src.utils.errors import ErrorCode, AppException
+from src.utils.errors import AppException, ErrorCode
 
 logger = logging.getLogger(__name__)
 
@@ -35,11 +35,7 @@ async def get_system_settings(
         return ResponseModel(data=settings.model_dump())
     except Exception as e:
         logger.error(f"Error getting system settings: {e}")
-        raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)
 
 
 @router.put("/{key}", response_model=ResponseModel)
@@ -56,11 +52,7 @@ async def update_system_setting(
     try:
         setting = await admin_service.update_system_setting(key, request.value)
         if not setting:
-            raise AppException(
-                code=ErrorCode.NOT_FOUND,
-                message="Setting not found",
-                status_code=404
-            )
+            raise AppException(code=ErrorCode.NOT_FOUND, message="Setting not found", status_code=404)
 
         return ResponseModel(
             data={
@@ -74,8 +66,4 @@ async def update_system_setting(
         raise
     except Exception as e:
         logger.error(f"Error updating system setting: {e}")
-        raise AppException(
-            code=ErrorCode.INTERNAL_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)

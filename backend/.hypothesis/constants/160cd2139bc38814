@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/canvas_metadata.py
+# hypothesis_version: 6.151.5
+
+['asset', 'asset_id', 'canvas', 'canvas_id', 'canvas_metadata', 'deleted', 'hard_delete', 'project_id', 'reason', 'storyboard', 'storyboard_id', 'updated']

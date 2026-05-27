@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/middlewares/performance.py
+# hypothesis_version: 6.151.5
+
+[1.0, '-', '/', 'X-Process-Time', 'content-length', 'duration', 'endpoint', 'extra_fields', 'method', 'path', 'status', 'status_code', 'threshold', '{id}']

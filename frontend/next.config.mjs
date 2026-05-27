@@ -1,3 +1,5 @@
+import { withSentryConfig } from '@sentry/nextjs';
+
 /** @type {import('next').NextConfig} */
 // 服务端 rewrites 转发目标；浏览器端 Base 由 NEXT_PUBLIC_API_URL 控制（见 src/lib/client.ts）
 const API_URL = process.env.API_URL || 'http://localhost:8000';
@@ -101,4 +103,20 @@ const nextConfig = {
     },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+    // Suppress Sentry CLI logs during build
+    silent: process.env.NODE_ENV !== 'development',
+
+    // Don't auto-upload source maps in dev (speeds up builds)
+    disableServerWebpackPlugin: process.env.NODE_ENV === 'development',
+    disableClientWebpackPlugin: process.env.NODE_ENV === 'development',
+
+    // Widen span origins for App Router
+    autoInstrumentServerFunctions: true,
+    autoInstrumentMiddleware: true,
+
+    // Hide source maps from Sentry CLI output
+    sourcemaps: {
+        disable: process.env.NODE_ENV === 'development',
+    },
+});

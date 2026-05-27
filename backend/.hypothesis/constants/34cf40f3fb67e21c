@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/models/schemas/project.py
+# hypothesis_version: 6.151.5
+
+[100, 200, 'Assets', 'Chapters', 'Current step name', 'Project description', 'Project name', 'Project owner ID', 'Project type', 'anime', 'audioDesc', 'audioUrl', 'cameraAngle', 'cameraMovement', 'canvas', 'characterIds', 'colorStyle', 'draft', 'episodeId', 'generalCanvases', 'imageUrls', 'mergeImagePrompt', 'name', 'novelText', 'originalText', 'propIds', 'sceneId', 'styleId', 'styleParams', 'userId', 'videoPrompt', 'videoUrls']

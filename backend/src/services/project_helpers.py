@@ -1,4 +1,5 @@
 """Shared helpers for project-related services (cinematic defaults, etc.)."""
+
 import json
 import logging
 import os
@@ -21,9 +22,7 @@ def get_cinematic_defaults() -> Dict[str, str]:
         "color_style": "电影感",
     }
     try:
-        config_path = os.path.join(
-            os.path.dirname(__file__), "..", "config", "generation_options.json"
-        )
+        config_path = os.path.join(os.path.dirname(__file__), "..", "config", "generation_options.json")
         with open(config_path, "r", encoding="utf-8") as f:
             options = json.load(f)
             if "cinematic" in options:

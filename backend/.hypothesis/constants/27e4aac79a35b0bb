@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/middlewares/request_tracking.py
+# hypothesis_version: 6.151.5
+
+[400, 500, 'X-Request-ID', 'X-Response-Time', 'client_host', 'content-length', 'duration', 'error', 'extra_fields', 'method', 'path', 'query_params', 'response_size', 'status_code', 'user-agent', 'user_agent']

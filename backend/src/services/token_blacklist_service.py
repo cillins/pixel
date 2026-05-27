@@ -10,11 +10,11 @@ Token 黑名单服务
 """
 
 import logging
-from typing import Optional, Set
 from datetime import datetime, timezone
+from typing import Optional, Set
 
+from src.auth.jwt import ACCESS_TOKEN_EXPIRE_MINUTES, REFRESH_TOKEN_EXPIRE_DAYS, decode_token_unsafe, get_token_expiry
 from src.config.settings import REDIS_ENABLED, REDIS_URL
-from src.auth.jwt import decode_token_unsafe, get_token_expiry, ACCESS_TOKEN_EXPIRE_MINUTES, REFRESH_TOKEN_EXPIRE_DAYS
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +38,7 @@ class TokenBlacklistService:
         if REDIS_ENABLED:
             try:
                 import redis.asyncio as aioredis
+
                 return aioredis.from_url(REDIS_URL, encoding="utf-8", decode_responses=True)
             except Exception as e:
                 logger.warning(f"Redis connection failed: {e}")
@@ -124,11 +125,7 @@ class TokenBlacklistService:
             try:
                 key = f"user_revoked:{user_id}"
                 # 存储用户撤销时间戳，有效期与 refresh token 一致
-                await redis_client.setex(
-                    key,
-                    REFRESH_TOKEN_EXPIRE_DAYS * 24 * 3600,
-                    str(revoked_at)
-                )
+                await redis_client.setex(key, REFRESH_TOKEN_EXPIRE_DAYS * 24 * 3600, str(revoked_at))
                 await redis_client.close()
                 logger.info(f"All tokens revoked for user {user_id} in Redis")
                 return True
@@ -258,21 +255,13 @@ class TokenBlacklistService:
                 await redis_client.close()
 
                 if reason:
-                    return {
-                        "revoked": True,
-                        "reason": reason,
-                        "jti": jti
-                    }
+                    return {"revoked": True, "reason": reason, "jti": jti}
             except Exception:
                 pass
 
         # 检查内存存储
         if jti in _token_blacklist:
-            return {
-                "revoked": True,
-                "reason": "unknown",
-                "jti": jti
-            }
+            return {"revoked": True, "reason": "unknown", "jti": jti}
 
         return None
 

@@ -14,27 +14,25 @@ import logging
 import os
 import smtplib
 import ssl
-from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from typing import Optional, Dict, Any
+from email.mime.text import MIMEText
 from pathlib import Path
+from typing import Any, Dict, Optional
 
 from jinja2 import Template
-
-from src.config.settings import NODE_ENV
 
 logger = logging.getLogger(__name__)
 
 # 邮件配置（从环境变量读取）
-SMTP_HOST = os.getenv('SMTP_HOST', '')
-SMTP_PORT = int(os.getenv('SMTP_PORT', '587'))
-SMTP_USER = os.getenv('SMTP_USER', '')
-SMTP_PASSWORD = os.getenv('SMTP_PASSWORD', '')
-SMTP_FROM = os.getenv('SMTP_FROM', '')
-SMTP_TLS = os.getenv('SMTP_TLS', 'true').lower() == 'true'
+SMTP_HOST = os.getenv("SMTP_HOST", "")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+SMTP_FROM = os.getenv("SMTP_FROM", "")
+SMTP_TLS = os.getenv("SMTP_TLS", "true").lower() == "true"
 
 # 前端重置密码页面 URL
-FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:3000')
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
 
 # 邮件模板目录
 TEMPLATES_DIR = Path(__file__).parent.parent / "templates" / "email"
@@ -133,24 +131,17 @@ class EmailService:
     def __init__(self):
         self.enabled = bool(SMTP_HOST and SMTP_USER and SMTP_PASSWORD)
         if not self.enabled:
-            logger.warning(
-                "Email service is disabled. "
-                "Set SMTP_HOST, SMTP_USER, SMTP_PASSWORD to enable."
-            )
+            logger.warning("Email service is disabled. Set SMTP_HOST, SMTP_USER, SMTP_PASSWORD to enable.")
 
     def _load_template(self, template_name: str, default_template: str) -> Template:
         """加载邮件模板"""
         template_path = TEMPLATES_DIR / f"{template_name}.html"
         if template_path.exists():
-            return Template(template_path.read_text(encoding='utf-8'))
+            return Template(template_path.read_text(encoding="utf-8"))
         return Template(default_template)
 
     async def send_email(
-        self,
-        to_email: str,
-        subject: str,
-        html_content: str,
-        text_content: Optional[str] = None
+        self, to_email: str, subject: str, html_content: str, text_content: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         发送邮件
@@ -166,25 +157,21 @@ class EmailService:
         """
         if not self.enabled:
             logger.warning(f"Email service disabled. Would send to {to_email}: {subject}")
-            return {
-                "success": False,
-                "error": "Email service not configured",
-                "message": "邮件服务未配置"
-            }
+            return {"success": False, "error": "Email service not configured", "message": "邮件服务未配置"}
 
         try:
             # 创建邮件
-            msg = MIMEMultipart('alternative')
-            msg['Subject'] = subject
-            msg['From'] = SMTP_FROM or SMTP_USER
-            msg['To'] = to_email
+            msg = MIMEMultipart("alternative")
+            msg["Subject"] = subject
+            msg["From"] = SMTP_FROM or SMTP_USER
+            msg["To"] = to_email
 
             # 添加纯文本内容
             if text_content:
-                msg.attach(MIMEText(text_content, 'plain', 'utf-8'))
+                msg.attach(MIMEText(text_content, "plain", "utf-8"))
 
             # 添加 HTML 内容
-            msg.attach(MIMEText(html_content, 'html', 'utf-8'))
+            msg.attach(MIMEText(html_content, "html", "utf-8"))
 
             # 发送邮件 (run sync SMTP in thread pool to avoid blocking event loop)
             context = ssl.create_default_context()
@@ -199,26 +186,14 @@ class EmailService:
             await asyncio.to_thread(_send_sync)
 
             logger.info(f"Email sent successfully to {to_email}: {subject}")
-            return {
-                "success": True,
-                "to": to_email,
-                "subject": subject
-            }
+            return {"success": True, "to": to_email, "subject": subject}
 
         except Exception as e:
             logger.error(f"Failed to send email to {to_email}: {e}")
-            return {
-                "success": False,
-                "error": str(e),
-                "message": "邮件发送失败"
-            }
+            return {"success": False, "error": str(e), "message": "邮件发送失败"}
 
     async def send_password_reset(
-        self,
-        to_email: str,
-        username: str,
-        reset_token: str,
-        expires_in: int = 1
+        self, to_email: str, username: str, reset_token: str, expires_in: int = 1
     ) -> Dict[str, Any]:
         """
         发送密码重置邮件
@@ -236,7 +211,7 @@ class EmailService:
         reset_url = f"{FRONTEND_URL}/reset-password?token={reset_token}"
 
         # 加载模板
-        template = self._load_template('password_reset', PASSWORD_RESET_TEMPLATE)
+        template = self._load_template("password_reset", PASSWORD_RESET_TEMPLATE)
 
         # 渲染 HTML
         html_content = template.render(
@@ -244,7 +219,7 @@ class EmailService:
             reset_url=reset_url,
             reset_token=reset_token,
             expires_in=expires_in,
-            frontend_url=FRONTEND_URL
+            frontend_url=FRONTEND_URL,
         )
 
         # 纯文本版本
@@ -263,17 +238,10 @@ Pixel AI 视频创作平台
 """
 
         return await self.send_email(
-            to_email=to_email,
-            subject="Pixel - 密码重置",
-            html_content=html_content,
-            text_content=text_content
+            to_email=to_email, subject="Pixel - 密码重置", html_content=html_content, text_content=text_content
         )
 
-    async def send_welcome(
-        self,
-        to_email: str,
-        username: str
-    ) -> Dict[str, Any]:
+    async def send_welcome(self, to_email: str, username: str) -> Dict[str, Any]:
         """
         发送欢迎邮件
 
@@ -287,14 +255,10 @@ Pixel AI 视频创作平台
         login_url = f"{FRONTEND_URL}/login"
 
         # 加载模板
-        template = self._load_template('welcome', WELCOME_TEMPLATE)
+        template = self._load_template("welcome", WELCOME_TEMPLATE)
 
         # 渲染 HTML
-        html_content = template.render(
-            username=username,
-            login_url=login_url,
-            frontend_url=FRONTEND_URL
-        )
+        html_content = template.render(username=username, login_url=login_url, frontend_url=FRONTEND_URL)
 
         # 纯文本版本
         text_content = f"""
@@ -311,10 +275,7 @@ Pixel AI 视频创作平台
 """
 
         return await self.send_email(
-            to_email=to_email,
-            subject="欢迎加入 Pixel",
-            html_content=html_content,
-            text_content=text_content
+            to_email=to_email, subject="欢迎加入 Pixel", html_content=html_content, text_content=text_content
         )
 
     def get_status(self) -> Dict[str, Any]:
@@ -326,7 +287,7 @@ Pixel AI 视频创作平台
             "user": SMTP_USER,
             "from": SMTP_FROM or SMTP_USER,
             "tls": SMTP_TLS,
-            "frontend_url": FRONTEND_URL
+            "frontend_url": FRONTEND_URL,
         }
 
 

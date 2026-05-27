@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/generations/script.py
+# hypothesis_version: 6.151.5
+
+[500, '/prompt/optimize', '/script/analyze', '/script/characters', '/script/props', '/script/scenes', '/script/split', '/script/storyboards', '/script/summary', '/style/recommend', 'Chinese', 'age', 'appearance', 'atmosphere', 'character', 'desc', 'description', 'image_prompt', 'language', 'location', 'name', 'prop', 'role', 'scene', 'skip_storyboard', 'tags', 'time_of_day', 'usage', 'use_agent']

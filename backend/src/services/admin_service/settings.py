@@ -5,13 +5,12 @@ Admin Service - Settings Module
 """
 
 import logging
+from datetime import datetime
 from typing import Any, Optional
 
-from datetime import datetime
-
 from src.models.admin_schemas import (
-    SystemSettingsResponse,
     SystemSettingItem,
+    SystemSettingsResponse,
 )
 
 logger = logging.getLogger(__name__)

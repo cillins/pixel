@@ -1,9 +1,10 @@
 """将剧本项目转换为画布项目的后台服务。"""
+
 import logging
 from typing import Callable, Optional
 
-from src.services.project_service import project_manager
 from src.services.episode_analysis_service import analyze_episode
+from src.services.project_service import project_manager
 
 logger = logging.getLogger(__name__)
 

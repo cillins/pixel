@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/config/providers.py
+# hypothesis_version: 6.151.5
+
+[300, '/', '/config/defaults', '/config/models', '/config/providers', 'API Key', 'apiKey', 'args', 'audio', 'capabilities', 'class', 'class_name', 'config', 'config:defaults', 'config:models', 'config:providers', 'count', 'custom_models.json', 'dashboard_url', 'default', 'description', 'durations', 'enabled', 'fields', 'helpUrl', 'id', 'image', 'is_default', 'llm', 'lyrics', 'model', 'model_id', 'model_key', 'models', 'module', 'music', 'name', 'password', 'provider', 'providers', 'r', 'reason', 'resolutions', 'services', 'sk-...', 'status', 'success', 'template', 'text', 'type', 'utf-8', 'variants', 'video', 'w']

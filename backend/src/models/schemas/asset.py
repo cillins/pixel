@@ -1,8 +1,10 @@
 """
 Asset-related schemas.
 """
-from typing import List, Optional, Literal
-from pydantic import BaseModel, Field, ConfigDict
+
+from typing import List, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from .common import AssetType
 from .generation import GenerationRecord
@@ -25,7 +27,7 @@ class BaseAsset(BaseModel):
 
 
 class CharacterAsset(BaseAsset):
-    type: Literal['character'] = 'character'
+    type: Literal["character"] = "character"
     age: Optional[str] = None
     gender: Optional[str] = None
     role: Optional[str] = None
@@ -34,7 +36,7 @@ class CharacterAsset(BaseAsset):
 
 
 class SceneAsset(BaseAsset):
-    type: Literal['scene'] = 'scene'
+    type: Literal["scene"] = "scene"
     location: Optional[str] = None
     time_of_day: Optional[str] = Field(None, alias="timeOfDay")
     environment_type: Optional[str] = Field(None, alias="environmentType")
@@ -43,17 +45,17 @@ class SceneAsset(BaseAsset):
 
 
 class PropAsset(BaseAsset):
-    type: Literal['prop'] = 'prop'
+    type: Literal["prop"] = "prop"
     usage: Optional[str] = None
 
 
 class AudioAsset(BaseAsset):
-    type: Literal['audio'] = 'audio'
+    type: Literal["audio"] = "audio"
     duration: Optional[int] = None
 
 
 class OtherAsset(BaseAsset):
-    type: Literal['other'] = 'other'
+    type: Literal["other"] = "other"
 
 
 Asset = CharacterAsset | SceneAsset | PropAsset | AudioAsset | OtherAsset
@@ -61,7 +63,7 @@ Asset = CharacterAsset | SceneAsset | PropAsset | AudioAsset | OtherAsset
 
 # Asset request schemas
 class CreateCharacterAssetRequest(BaseModel):
-    type: Literal['character'] = 'character'
+    type: Literal["character"] = "character"
     name: str
     desc: str
     tags: List[str] = []
@@ -78,7 +80,7 @@ class CreateCharacterAssetRequest(BaseModel):
 
 
 class CreateSceneAssetRequest(BaseModel):
-    type: Literal['scene'] = 'scene'
+    type: Literal["scene"] = "scene"
     name: str
     desc: str
     tags: List[str] = []
@@ -94,7 +96,7 @@ class CreateSceneAssetRequest(BaseModel):
 
 
 class CreatePropAssetRequest(BaseModel):
-    type: Literal['prop'] = 'prop'
+    type: Literal["prop"] = "prop"
     name: str
     desc: str
     tags: List[str] = []
@@ -108,7 +110,7 @@ class CreatePropAssetRequest(BaseModel):
 
 
 class CreateOtherAssetRequest(BaseModel):
-    type: Literal['other'] = 'other'
+    type: Literal["other"] = "other"
     name: str
     desc: str
     tags: List[str] = []
@@ -120,7 +122,9 @@ class CreateOtherAssetRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
 
-CreateAssetRequest = CreateCharacterAssetRequest | CreateSceneAssetRequest | CreatePropAssetRequest | CreateOtherAssetRequest
+CreateAssetRequest = (
+    CreateCharacterAssetRequest | CreateSceneAssetRequest | CreatePropAssetRequest | CreateOtherAssetRequest
+)
 
 
 class UpdateAssetRequest(BaseModel):

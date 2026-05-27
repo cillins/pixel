@@ -1,12 +1,14 @@
 """
 Cache types and enums.
 """
-from enum import Enum
+
 from dataclasses import dataclass
+from enum import Enum
 
 
 class CacheStrategy(str, Enum):
     """Cache eviction strategies"""
+
     TTL = "ttl"  # Time To Live
     LRU = "lru"  # Least Recently Used
     LFU = "lfu"  # Least Frequently Used
@@ -15,6 +17,7 @@ class CacheStrategy(str, Enum):
 @dataclass
 class CacheStats:
     """Cache statistics"""
+
     hits: int = 0
     misses: int = 0
     sets: int = 0

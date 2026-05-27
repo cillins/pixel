@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/tasks.py
+# hypothesis_version: 6.151.5
+
+[100, 500, '/tasks', '/tasks/stats', '/tasks/{task_id}', 'Filter by status', 'cancelled', 'reason', 'task_id', 'tasks', '每页数量,最大100', '页码,从1开始']

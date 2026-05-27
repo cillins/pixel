@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/provider/health.py
+# hypothesis_version: 6.151.5
+
+[0.0, 100, 1000, 'degraded', 'health_percentage', 'healthy', 'service_id', 'total', 'unhealthy', 'unknown']

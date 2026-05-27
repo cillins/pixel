@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/auth_password_reset.py
+# hypothesis_version: 6.151.5
+
+[400, 500, 3600, '/forgot-password', '/reset-password', '/verify-reset-token', 'User not found', 'email', 'email_error', 'error', 'expires', 'expires_in', 'message', 'password_reset', 'production', 'reset_token', 'success', 'user_id', 'utf-8', 'valid', '新密码', '用户邮箱', '认证', '重置令牌']

@@ -4,11 +4,13 @@
 使用 AsyncBaseRepository 模式提供项目的异步数据访问操作。
 """
 
-from typing import Optional, List
+import logging
+from typing import List, Optional
+
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.models.entities import ProjectDB
 from src.repositories.base_async import AsyncBaseRepository
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -41,11 +43,7 @@ class AsyncProjectRepository(AsyncBaseRepository[ProjectDB]):
         """
         return await self.get_by_field("name", name)
 
-    async def list_active(
-        self,
-        limit: int = 100,
-        offset: int = 0
-    ) -> List[ProjectDB]:
+    async def list_active(self, limit: int = 100, offset: int = 0) -> List[ProjectDB]:
         """
         列出所有活跃项目（未软删除）。
 
@@ -57,19 +55,10 @@ class AsyncProjectRepository(AsyncBaseRepository[ProjectDB]):
             项目列表
         """
         return await self.list(
-            skip=offset,
-            limit=limit,
-            filters={"deleted_at": None},
-            sort_by="created_at",
-            sort_order="desc"
+            skip=offset, limit=limit, filters={"deleted_at": None}, sort_by="created_at", sort_order="desc"
         )
 
-    async def list_by_status(
-        self,
-        status: str,
-        limit: int = 100,
-        offset: int = 0
-    ) -> List[ProjectDB]:
+    async def list_by_status(self, status: str, limit: int = 100, offset: int = 0) -> List[ProjectDB]:
         """
         按状态列出项目。
 
@@ -86,15 +75,10 @@ class AsyncProjectRepository(AsyncBaseRepository[ProjectDB]):
             limit=limit,
             filters={"status": status, "deleted_at": None},
             sort_by="created_at",
-            sort_order="desc"
+            sort_order="desc",
         )
 
-    async def list_by_type(
-        self,
-        project_type: str,
-        limit: int = 100,
-        offset: int = 0
-    ) -> List[ProjectDB]:
+    async def list_by_type(self, project_type: str, limit: int = 100, offset: int = 0) -> List[ProjectDB]:
         """
         按类型列出项目。
 
@@ -111,14 +95,10 @@ class AsyncProjectRepository(AsyncBaseRepository[ProjectDB]):
             limit=limit,
             filters={"type": project_type, "deleted_at": None},
             sort_by="created_at",
-            sort_order="desc"
+            sort_order="desc",
         )
 
-    async def list_with_relations(
-        self,
-        limit: int = 100,
-        offset: int = 0
-    ) -> List[ProjectDB]:
+    async def list_with_relations(self, limit: int = 100, offset: int = 0) -> List[ProjectDB]:
         """
         列出项目并预加载关联关系（assets, episodes, storyboards）。
 
@@ -135,7 +115,7 @@ class AsyncProjectRepository(AsyncBaseRepository[ProjectDB]):
             filters={"deleted_at": None},
             sort_by="created_at",
             sort_order="desc",
-            eager_load=["assets", "episodes", "storyboards", "canvas_metadata"]
+            eager_load=["assets", "episodes", "storyboards", "canvas_metadata"],
         )
 
     async def get_with_relations(self, project_id: str) -> Optional[ProjectDB]:
@@ -149,15 +129,10 @@ class AsyncProjectRepository(AsyncBaseRepository[ProjectDB]):
             带有预加载关系的项目实例，如果未找到则返回 None
         """
         return await self.get_with_relations(
-            project_id,
-            eager_load=["assets", "episodes", "storyboards", "canvas_metadata"]
+            project_id, eager_load=["assets", "episodes", "storyboards", "canvas_metadata"]
         )
 
-    async def search_by_name(
-        self,
-        name_query: str,
-        limit: int = 20
-    ) -> List[ProjectDB]:
+    async def search_by_name(self, name_query: str, limit: int = 20) -> List[ProjectDB]:
         """
         按名称搜索项目（不区分大小写的部分匹配）。
 
@@ -172,7 +147,7 @@ class AsyncProjectRepository(AsyncBaseRepository[ProjectDB]):
             limit=limit,
             filters={"name__ilike": f"%{name_query}%", "deleted_at": None},
             sort_by="created_at",
-            sort_order="desc"
+            sort_order="desc",
         )
 
     async def count_active(self) -> int:

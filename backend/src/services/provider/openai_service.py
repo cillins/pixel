@@ -1,90 +1,73 @@
-import os
 import logging
-from typing import List, Dict, Any, AsyncGenerator, Optional
+import os
+from typing import Any, AsyncGenerator, Dict, List, Optional
+
 import openai
-from src.services.provider.base import (
-    BaseLLMService, 
-    ServiceResponse, 
-    TaskStatus, 
-    GenerationResult
-)
+
+from src.services.provider.base import BaseLLMService, GenerationResult, ServiceResponse, TaskStatus
 
 logger = logging.getLogger(__name__)
 
+
 class OpenAIService(BaseLLMService):
-    """ 服务 for OpenAI-compatible LLM providers (replacing LiteLLM).
+    """服务 for OpenAI-compatible LLM providers (replacing LiteLLM).
     Can be used with Moonshot, DeepSeek, DashScope, etc.
     """
+
     def __init__(self, model_name: str, base_url: Optional[str] = None, api_key: Optional[str] = None, **kwargs):
         super().__init__(model_name, api_key=api_key, **kwargs)
         self.base_url = base_url
-        
+
         if not self.api_key:
             # Fallback to default env var if not injected
             self.api_key = os.environ.get("OPENAI_API_KEY")
-        
+
         if not self.api_key:
             logger.warning(f"API Key not found for {model_name}.")
 
-        self.client = openai.AsyncClient(
-            api_key=self.api_key,
-            base_url=self.base_url
-        )
+        self.client = openai.AsyncClient(api_key=self.api_key, base_url=self.base_url)
         logger.info(f"Initialized OpenAIService for {model_name} with base_url={base_url}")
 
-    async def call(self,
-             messages: List[Dict[str, Any]],
-             stream: bool = False,
-             temperature: float = 0.7,
-             top_p: float = 0.8,
-             **kwargs) -> ServiceResponse:
+    async def call(
+        self,
+        messages: List[Dict[str, Any]],
+        stream: bool = False,
+        temperature: float = 0.7,
+        top_p: float = 0.8,
+        **kwargs,
+    ) -> ServiceResponse:
         """Non-streaming call. For streaming, use the stream() method directly."""
         try:
             response = await self.client.chat.completions.create(
-                model=self.model_name,
-                messages=messages,
-                temperature=temperature,
-                top_p=top_p,
-                stream=False,
-                **kwargs
+                model=self.model_name, messages=messages, temperature=temperature, top_p=top_p, stream=False, **kwargs
             )
-            
+
             content = response.choices[0].message.content
             usage = dict(response.usage) if response.usage else {}
-            
+
             return ServiceResponse(
                 status=TaskStatus.SUCCEEDED,
                 results=[GenerationResult(content=content, usage=usage)],
-                meta={"finish_reason": response.choices[0].finish_reason}
+                meta={"finish_reason": response.choices[0].finish_reason},
             )
 
         except Exception as e:
             logger.error(f"Error in OpenAIService call: {e}")
-            return ServiceResponse(
-                status=TaskStatus.FAILED,
-                error=str(e)
-            )
+            return ServiceResponse(status=TaskStatus.FAILED, error=str(e))
 
-    async def stream(self, 
-             messages: List[Dict[str, Any]], 
-             temperature: float = 0.7,
-             top_p: float = 0.8,
-             **kwargs) -> AsyncGenerator[str, None]:
-        """ 流ing implementation compatible with FastAPI StreamingResponse"""
+    async def stream(
+        self, messages: List[Dict[str, Any]], temperature: float = 0.7, top_p: float = 0.8, **kwargs
+    ) -> AsyncGenerator[str, None]:
+        """流ing implementation compatible with FastAPI StreamingResponse"""
         try:
             stream = await self.client.chat.completions.create(
-                model=self.model_name,
-                messages=messages,
-                temperature=temperature,
-                top_p=top_p,
-                stream=True,
-                **kwargs
+                model=self.model_name, messages=messages, temperature=temperature, top_p=top_p, stream=True, **kwargs
             )
-            
+
             async for chunk in stream:
                 if chunk.choices and chunk.choices[0].delta.content:
                     yield chunk.choices[0].delta.content
-                    
+
         except Exception as e:
             logger.error(f"Error in OpenAIService stream: {e}")
             yield f"Error: {str(e)}"

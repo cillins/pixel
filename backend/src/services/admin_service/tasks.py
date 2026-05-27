@@ -6,18 +6,18 @@ Admin Service - Tasks Module
 
 import logging
 import time
-from typing import Optional, Dict, Any, Tuple, List
-
-from sqlmodel import Session, select, func
 from datetime import datetime
+from typing import Any, Dict, List, Optional, Tuple
+
+from sqlmodel import Session, func, select
 
 from src.config.database import engine
-from src.models.entities import UserDB, ProjectDB, TaskDB
 from src.models.admin_schemas import (
     AdminTaskListItem,
-    AdminTaskStatsResponse,
     AdminTaskQueueStatusResponse,
+    AdminTaskStatsResponse,
 )
+from src.models.entities import ProjectDB, TaskDB, UserDB
 
 logger = logging.getLogger(__name__)
 
@@ -58,9 +58,7 @@ class TaskManagementService:
                     query = query.where(TaskDB.project_id == filters["project_id"])
 
             # Get total count
-            total = session.exec(
-                select(func.count()).select_from(query.subquery())
-            ).one()
+            total = session.exec(select(func.count()).select_from(query.subquery())).one()
 
             # Apply sorting
             if sort_by == "created_at":
@@ -87,9 +85,7 @@ class TaskManagementService:
                 user_name = None
                 user_email = None
                 if task.user_id:
-                    user = session.exec(
-                        select(UserDB).where(UserDB.id == task.user_id)
-                    ).first()
+                    user = session.exec(select(UserDB).where(UserDB.id == task.user_id)).first()
                     if user:
                         user_name = user.username
                         user_email = user.email
@@ -97,9 +93,7 @@ class TaskManagementService:
                 # Get project name
                 project_name = None
                 if task.project_id:
-                    project = session.exec(
-                        select(ProjectDB).where(ProjectDB.id == task.project_id)
-                    ).first()
+                    project = session.exec(select(ProjectDB).where(ProjectDB.id == task.project_id)).first()
                     if project:
                         project_name = project.name
 
@@ -147,9 +141,7 @@ class TaskManagementService:
             user_name = None
             user_email = None
             if task.user_id:
-                user = session.exec(
-                    select(UserDB).where(UserDB.id == task.user_id)
-                ).first()
+                user = session.exec(select(UserDB).where(UserDB.id == task.user_id)).first()
                 if user:
                     user_name = user.username
                     user_email = user.email
@@ -157,9 +149,7 @@ class TaskManagementService:
             # Get project name
             project_name = None
             if task.project_id:
-                project = session.exec(
-                    select(ProjectDB).where(ProjectDB.id == task.project_id)
-                ).first()
+                project = session.exec(select(ProjectDB).where(ProjectDB.id == task.project_id)).first()
                 if project:
                     project_name = project.name
 
@@ -198,24 +188,18 @@ class TaskManagementService:
             # Count by status
             status_counts = {}
             for status in ["pending", "processing", "success", "failed", "timeout", "retrying"]:
-                count = session.exec(
-                    select(func.count()).select_from(TaskDB).where(TaskDB.status == status)
-                ).one()
+                count = session.exec(select(func.count()).select_from(TaskDB).where(TaskDB.status == status)).one()
                 status_counts[status] = count
 
             # Count by type
             type_counts = {}
             for task_type in ["image", "video", "audio", "music", "script"]:
-                count = session.exec(
-                    select(func.count()).select_from(TaskDB).where(TaskDB.type == task_type)
-                ).one()
+                count = session.exec(select(func.count()).select_from(TaskDB).where(TaskDB.type == task_type)).one()
                 type_counts[task_type] = count
 
             # Count by provider
             providers = session.exec(
-                select(TaskDB.provider, func.count())
-                .where(TaskDB.provider.is_not(None))
-                .group_by(TaskDB.provider)
+                select(TaskDB.provider, func.count()).where(TaskDB.provider.is_not(None)).group_by(TaskDB.provider)
             ).all()
             provider_counts = {p[0]: p[1] for p in providers}
 
@@ -239,9 +223,7 @@ class TaskManagementService:
 
             avg_processing_time = None
             if completed_tasks:
-                total_time = sum(
-                    task.completed_at - task.started_at for task in completed_tasks
-                )
+                total_time = sum(task.completed_at - task.started_at for task in completed_tasks)
                 avg_processing_time = total_time / len(completed_tasks)
 
             return AdminTaskStatsResponse(
@@ -256,17 +238,13 @@ class TaskManagementService:
     async def get_task_queue_status(self) -> AdminTaskQueueStatusResponse:
         """Get task queue status"""
         with Session(engine) as session:
-            pending = session.exec(
-                select(func.count()).select_from(TaskDB).where(TaskDB.status == "pending")
-            ).one()
+            pending = session.exec(select(func.count()).select_from(TaskDB).where(TaskDB.status == "pending")).one()
 
             processing = session.exec(
                 select(func.count()).select_from(TaskDB).where(TaskDB.status == "processing")
             ).one()
 
-            retrying = session.exec(
-                select(func.count()).select_from(TaskDB).where(TaskDB.status == "retrying")
-            ).one()
+            retrying = session.exec(select(func.count()).select_from(TaskDB).where(TaskDB.status == "retrying")).one()
 
         # Get task manager info if available
         try:

@@ -1,11 +1,12 @@
-from sqlmodel import create_engine, SQLModel, Session
-from sqlalchemy.pool import StaticPool, QueuePool
-from sqlalchemy import text
-from sqlalchemy import event
-from src.config.settings import DB_PATH, DATABASE_URL
 import logging
-import time
 import os
+import time
+
+from sqlalchemy import event, text
+from sqlalchemy.pool import QueuePool, StaticPool
+from sqlmodel import Session, SQLModel, create_engine
+
+from src.config.settings import DATABASE_URL, DB_PATH
 
 logger = logging.getLogger(__name__)
 
@@ -34,8 +35,8 @@ if DATABASE_URL:
         # Additional optimizations
         connect_args={
             "connect_timeout": 10,
-            "options": "-c statement_timeout=120000"  # 120 second statement timeout for AI operations
-        }
+            "options": "-c statement_timeout=120000",  # 120 second statement timeout for AI operations
+        },
     )
     logger.info(
         f"PostgreSQL engine created with pool_size={POOL_SIZE}, "
@@ -49,7 +50,7 @@ else:
         echo=False,
         connect_args={
             "check_same_thread": False,
-            "timeout": 30  # 30 second busy timeout
+            "timeout": 30,  # 30 second busy timeout
         },
         poolclass=StaticPool,  # Use StaticPool for SQLite
     )
@@ -59,28 +60,28 @@ else:
 # Add slow query logging
 @event.listens_for(engine, "before_cursor_execute")
 def before_cursor_execute(conn, cursor, statement, parameters, context, executemany):
-    """ 记录 query start time."""
+    """记录 query start time."""
     conn.info.setdefault("query_start_time", []).append(time.time())
 
 
 @event.listens_for(engine, "after_cursor_execute")
 def after_cursor_execute(conn, cursor, statement, parameters, context, executemany):
-    """ 日志 slow queries."""
+    """日志 slow queries."""
     total_time = time.time() - conn.info["query_start_time"].pop()
-    
+
     if total_time > SLOW_QUERY_THRESHOLD:
         logger.warning(
             f"Slow query detected (took {total_time:.2f}s): {statement[:200]}",
             extra={
                 "query_time": total_time,
                 "query": statement[:500],
-                "parameters": str(parameters)[:200] if parameters else None
-            }
+                "parameters": str(parameters)[:200] if parameters else None,
+            },
         )
 
 
 def init_db():
-    """ Initialize the database tables."""
+    """Initialize the database tables."""
     from sqlalchemy.exc import OperationalError
 
     # Try to create all tables
@@ -95,7 +96,7 @@ def init_db():
 
 
 def get_session():
-    """ 依赖 for getting a database session.
+    """依赖 for getting a database session.
     Ensures proper cleanup and connection management.
     """
     with Session(engine) as session:
@@ -108,22 +109,22 @@ def get_session():
 
 
 def get_pool_status() -> dict:
-    """ Get current connection pool status for monitoring.
+    """Get current connection pool status for monitoring.
     Returns pool statistics including size, checked out connections, etc.
     """
     pool = engine.pool
-    
+
     status = {
         "pool_size": getattr(pool, "size", lambda: 0)(),
         "checked_out": getattr(pool, "checkedout", lambda: 0)(),
         "overflow": getattr(pool, "overflow", lambda: 0)(),
         "checked_in": getattr(pool, "checkedin", lambda: 0)(),
     }
-    
+
     # Add pool-specific attributes if available
     if hasattr(pool, "_pool"):
         status["available"] = pool._pool.qsize()
-    
+
     return status
 
 
@@ -156,12 +157,7 @@ def check_pool_health() -> dict:
     available = status.get("available", 0)
 
     # Health checks
-    health = {
-        "status": "healthy",
-        "checks": {},
-        "recommendations": [],
-        "pool_status": status
-    }
+    health = {"status": "healthy", "checks": {}, "recommendations": [], "pool_status": status}
 
     # Check 1: Connection exhaustion
     if checked_out >= total_connections * 0.9:
@@ -174,9 +170,7 @@ def check_pool_health() -> dict:
     elif checked_out >= total_connections * 0.75:
         health["checks"]["exhaustion"] = "warning"
         health["status"] = "warning"
-        health["recommendations"].append(
-            f"Pool usage high: {checked_out}/{total_connections} connections in use."
-        )
+        health["recommendations"].append(f"Pool usage high: {checked_out}/{total_connections} connections in use.")
     else:
         health["checks"]["exhaustion"] = "healthy"
 
@@ -191,8 +185,7 @@ def check_pool_health() -> dict:
     # Check 3: Pool size configuration
     if total_connections < 5:
         health["recommendations"].append(
-            "Pool size may be too small for production workloads. "
-            "Consider DB_POOL_SIZE >= 10"
+            "Pool size may be too small for production workloads. Consider DB_POOL_SIZE >= 10"
         )
 
     return health

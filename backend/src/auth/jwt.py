@@ -5,20 +5,18 @@ JWT Token 处理模块
 支持 RSA 密钥对或 HMAC 对称加密。
 """
 
-import uuid
+import json
 import logging
 import os
 import secrets
+import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Optional, List, Dict, Any
-from pathlib import Path
+from typing import Any, Dict, List, Optional
 
-import json
-
-from jose import jwt, JWTError
+from jose import JWTError, jwt
 from passlib.context import CryptContext
 
-from src.auth.models import TokenPayload, TokenPair
+from src.auth.models import TokenPair, TokenPayload
 
 logger = logging.getLogger(__name__)
 
@@ -31,26 +29,54 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30")
 REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7"))
 
 # 密钥配置（生产环境必须从环境变量获取）
+_DEV_KEY_FILE = os.path.join(os.path.dirname(__file__), "..", "..", "data", ".dev_jwt_secret")
+
+
 def _get_secret_key() -> str:
-    """从环境变量获取密钥，如果未设置则生成随机密钥（仅用于开发）"""
+    """从环境变量获取密钥。
+
+    - 生产环境：必须通过 JWT_SECRET_KEY 环境变量设置，否则启动失败。
+    - 开发环境：优先使用环境变量，若未设置则持久化到本地文件（跨重启稳定）。
+    """
     secret = os.getenv("JWT_SECRET_KEY")
     if secret:
         return secret
 
-    # 开发环境：生成随机密钥并警告
-    if os.getenv("NODE_ENV", "development") == "development":
+    # 生产环境必须设置密钥
+    if os.getenv("NODE_ENV", "development") != "development":
+        raise ValueError(
+            "JWT_SECRET_KEY must be set in environment variables for production. "
+            "Generate a secure key with: python -c 'import secrets; print(secrets.token_hex(32))'"
+        )
+
+    # 开发环境：尝试从文件读取持久化的密钥，保证重启后 token 仍然有效
+    try:
+        key_file = os.path.abspath(_DEV_KEY_FILE)
+        if os.path.exists(key_file):
+            with open(key_file, "r") as f:
+                saved_key = f.read().strip()
+            if saved_key:
+                return saved_key
+
+        # 首次运行：生成随机密钥并持久化
+        os.makedirs(os.path.dirname(key_file), exist_ok=True)
+        new_key = secrets.token_urlsafe(32)
+        with open(key_file, "w") as f:
+            f.write(new_key)
         logger.warning(
-            "JWT_SECRET_KEY not set in environment. "
-            "Using auto-generated random key (tokens will not persist across restarts). "
-            "Please set JWT_SECRET_KEY in production!"
+            "JWT_SECRET_KEY not set. Generated and persisted a dev key to %s. Set JWT_SECRET_KEY in production!",
+            key_file,
+        )
+        return new_key
+    except OSError as e:
+        # 文件系统不可用时回退到随机密钥
+        logger.warning(
+            "JWT_SECRET_KEY not set and cannot persist dev key (%s). "
+            "Using ephemeral random key — tokens will not survive restarts.",
+            e,
         )
         return secrets.token_urlsafe(32)
 
-    # 生产环境必须设置密钥
-    raise ValueError(
-        "JWT_SECRET_KEY must be set in environment variables for production. "
-        "Generate a secure key with: python -c 'import secrets; print(secrets.token_hex(32))'"
-    )
 
 SECRET_KEY = _get_secret_key()
 
@@ -70,7 +96,7 @@ def create_access_token(
     scopes: Optional[List[str]] = None,
     expires_delta: Optional[timedelta] = None,
     session_id: Optional[str] = None,
-    extra_claims: Optional[Dict[str, Any]] = None
+    extra_claims: Optional[Dict[str, Any]] = None,
 ) -> str:
     """
     创建 access token
@@ -213,13 +239,15 @@ async def verify_token(token: str, token_type: str = "access", check_blacklist: 
         if check_blacklist:
             try:
                 from src.services.token_blacklist_service import token_blacklist_service
+
                 is_revoked = await token_blacklist_service.is_token_revoked(token)
                 if is_revoked:
                     logger.warning(f"Token has been revoked: {payload.get('jti')}")
                     return None
             except Exception as e:
-                logger.error(f"Failed to check token blacklist: {e}")
-                # 黑名单检查失败，继续验证（避免服务不可用）
+                # Fail-secure: 黑名单不可用时拒绝 token，防止已撤销的 token 被使用
+                logger.error(f"Failed to check token blacklist, rejecting token: {e}")
+                return None
 
         return TokenPayload(**payload)
 
@@ -298,6 +326,7 @@ def decode_token_unsafe(token: str) -> Optional[Dict[str, Any]]:
 
         # 解码 payload (第二部分)
         import base64
+
         payload_b64 = parts[1]
         # 添加 padding
         padding = 4 - len(payload_b64) % 4

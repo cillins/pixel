@@ -1,14 +1,16 @@
 """资产去重业务逻辑：LLM 合并重复资产并更新分镜引用。"""
+
 import logging
 from typing import Any, List, Optional
 
 from pydantic import TypeAdapter
+
 from src.models.schemas import (
     CharacterAsset,
-    SceneAsset,
-    PropAsset,
     OtherAsset,
     ProjectData,
+    PropAsset,
+    SceneAsset,
 )
 from src.services.project_service import project_manager
 from src.services.script import script_service

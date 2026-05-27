@@ -5,21 +5,19 @@ Storage Admin API
 """
 
 import logging
-import os
-from typing import Optional, Dict, Any, List
-from datetime import datetime
+from typing import List, Optional
+
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
-from sqlmodel import Session, select, func
+from sqlmodel import Session, func, select
 
 from src.auth.dependencies import require_admin
 from src.auth.models import UserAuth
-from src.models.schemas import ResponseModel
-from src.utils.pagination import Paginator
 from src.config.database import engine
 from src.models.entities import ProjectDB, UserDB
-from src.services.storage_service import storage_manager
-from src.utils.errors import ErrorCode, AppException
+from src.models.schemas import ResponseModel
+from src.utils.errors import AppException, ErrorCode
+from src.utils.pagination import Paginator
 
 router = APIRouter(prefix="/admin/storage", tags=["admin-storage"])
 logger = logging.getLogger(__name__)
@@ -27,8 +25,10 @@ logger = logging.getLogger(__name__)
 
 # ===== 响应模型 =====
 
+
 class StorageStatsResponse(BaseModel):
     """存储统计响应"""
+
     total_capacity: int = Field(..., description="总容量 (bytes)")
     used_space: int = Field(..., description="已用空间 (bytes)")
     file_count: int = Field(..., description="文件数量")
@@ -37,6 +37,7 @@ class StorageStatsResponse(BaseModel):
 
 class StorageFileItem(BaseModel):
     """存储文件项"""
+
     id: str
     path: str
     size: int
@@ -49,6 +50,7 @@ class StorageFileItem(BaseModel):
 
 class StorageUserRankingItem(BaseModel):
     """用户存储排行项"""
+
     user_id: str
     username: str
     storage_used: int
@@ -58,6 +60,7 @@ class StorageUserRankingItem(BaseModel):
 
 class StorageConfigResponse(BaseModel):
     """存储配置响应"""
+
     storage_type: str
     base_path: Optional[str]
     max_file_size: int
@@ -65,6 +68,7 @@ class StorageConfigResponse(BaseModel):
 
 
 # ===== API 端点 =====
+
 
 @router.get("/stats", response_model=ResponseModel)
 async def get_storage_stats(
@@ -94,11 +98,7 @@ async def get_storage_stats(
             )
     except Exception as e:
         logger.error(f"Error getting storage stats: {e}")
-        raise AppException(
-                message=str(e),
-                code=ErrorCode.INTERNAL_ERROR,
-                status_code=500
-            )
+        raise AppException(message=str(e), code=ErrorCode.INTERNAL_ERROR, status_code=500)
 
 
 @router.get("/files", response_model=ResponseModel)
@@ -125,9 +125,7 @@ async def list_storage_files(
             if user_id:
                 query = query.where(ProjectDB.user_id == user_id)
 
-            total = session.exec(
-                select(func.count()).select_from(query.subquery())
-            ).one()
+            total = session.exec(select(func.count()).select_from(query.subquery())).one()
 
             offset = (page - 1) * page_size
             projects = session.exec(query.offset(offset).limit(page_size)).all()
@@ -157,11 +155,7 @@ async def list_storage_files(
             return paginator.to_response(request)
     except Exception as e:
         logger.error(f"Error listing storage files: {e}")
-        raise AppException(
-                message=str(e),
-                code=ErrorCode.INTERNAL_ERROR,
-                status_code=500
-            )
+        raise AppException(message=str(e), code=ErrorCode.INTERNAL_ERROR, status_code=500)
 
 
 @router.get("/users/ranking", response_model=ResponseModel)
@@ -192,9 +186,7 @@ async def get_storage_user_ranking(
 
             items = []
             for idx, user in enumerate(users):
-                project_count = session.exec(
-                    select(func.count()).where(ProjectDB.user_id == user.id)
-                ).one()
+                project_count = session.exec(select(func.count()).where(ProjectDB.user_id == user.id)).one()
 
                 items.append(
                     StorageUserRankingItem(
@@ -218,11 +210,7 @@ async def get_storage_user_ranking(
             return paginator.to_response(request)
     except Exception as e:
         logger.error(f"Error getting storage ranking: {e}")
-        raise AppException(
-                message=str(e),
-                code=ErrorCode.INTERNAL_ERROR,
-                status_code=500
-            )
+        raise AppException(message=str(e), code=ErrorCode.INTERNAL_ERROR, status_code=500)
 
 
 @router.post("/cleanup", response_model=ResponseModel)
@@ -248,11 +236,7 @@ async def cleanup_orphan_files(
         )
     except Exception as e:
         logger.error(f"Error cleaning up orphan files: {e}")
-        raise AppException(
-                message=str(e),
-                code=ErrorCode.INTERNAL_ERROR,
-                status_code=500
-            )
+        raise AppException(message=str(e), code=ErrorCode.INTERNAL_ERROR, status_code=500)
 
 
 @router.get("/config", response_model=ResponseModel)
@@ -266,10 +250,10 @@ async def get_storage_config(
     """
     try:
         from src.config.settings import (
-            STORAGE_TYPE,
+            STORAGE_ALLOWED_EXTENSIONS,
             STORAGE_BASE_PATH,
             STORAGE_MAX_FILE_SIZE,
-            STORAGE_ALLOWED_EXTENSIONS,
+            STORAGE_TYPE,
         )
 
         return ResponseModel(
@@ -282,8 +266,4 @@ async def get_storage_config(
         )
     except Exception as e:
         logger.error(f"Error getting storage config: {e}")
-        raise AppException(
-                message=str(e),
-                code=ErrorCode.INTERNAL_ERROR,
-                status_code=500
-            )
+        raise AppException(message=str(e), code=ErrorCode.INTERNAL_ERROR, status_code=500)

@@ -124,4 +124,4 @@ export interface ContextMenuTarget {
     handleId?: string;
 }
 
-export type AppNodeType = Node<AppNodeData, 'appNode'>;
+export type AppNodeType = Node<AppNodeData, 'appNode'> & { parentId?: string };

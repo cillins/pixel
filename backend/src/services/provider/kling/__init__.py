@@ -1,3 +1,3 @@
 from .video import KlingVideoService
 
-__all__ = ['KlingVideoService']
+__all__ = ["KlingVideoService"]

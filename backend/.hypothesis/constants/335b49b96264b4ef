@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/projects/assets.py
+# hypothesis_version: 6.151.5
+
+[404, 500, 'Asset not found', 'Filter by asset type', 'Project not found', 'generations', 'id', 'not found', 'projects-assets']

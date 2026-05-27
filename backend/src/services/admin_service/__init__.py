@@ -12,10 +12,10 @@ Admin Service Package
 from typing import Any
 
 from .dashboard import DashboardService
-from .users import UserManagementService
 from .projects import ProjectManagementService
-from .tasks import TaskManagementService
 from .settings import SettingsService
+from .tasks import TaskManagementService
+from .users import UserManagementService
 
 
 class AdminService:
@@ -45,7 +45,9 @@ class AdminService:
         return await self._dashboard.get_recent_activity(limit)
 
     # User management methods
-    async def list_users(self, page: int = 1, page_size: int = 20, filters=None, sort_by: str = "created_at", sort_order: str = "desc"):
+    async def list_users(
+        self, page: int = 1, page_size: int = 20, filters=None, sort_by: str = "created_at", sort_order: str = "desc"
+    ):
         return await self._users.list_users(page, page_size, filters, sort_by, sort_order)
 
     async def get_user(self, user_id: str):
@@ -61,7 +63,9 @@ class AdminService:
         return await self._users.delete_user(user_id)
 
     # Project management methods
-    async def list_projects(self, page: int = 1, page_size: int = 20, filters=None, sort_by: str = "created_at", sort_order: str = "desc"):
+    async def list_projects(
+        self, page: int = 1, page_size: int = 20, filters=None, sort_by: str = "created_at", sort_order: str = "desc"
+    ):
         return await self._projects.list_projects(page, page_size, filters, sort_by, sort_order)
 
     async def get_project(self, project_id: str):
@@ -71,7 +75,9 @@ class AdminService:
         return await self._projects.delete_project(project_id)
 
     # Task management methods
-    async def list_tasks(self, page: int = 1, page_size: int = 20, filters=None, sort_by: str = "created_at", sort_order: str = "desc"):
+    async def list_tasks(
+        self, page: int = 1, page_size: int = 20, filters=None, sort_by: str = "created_at", sort_order: str = "desc"
+    ):
         return await self._tasks.list_tasks(page, page_size, filters, sort_by, sort_order)
 
     async def get_task_detail(self, task_id: str):

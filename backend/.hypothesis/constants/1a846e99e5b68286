@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/api/config/styles.py
+# hypothesis_version: 6.151.5
+
+[300, 404, 500, '/config/styles', 'Style not found', 'config', 'config:styles', 'id', 'r', 'reason', 'status', 'style', 'style_id', 'styles', 'styles configuration', 'styles.json', 'success', 'utf-8', 'w']

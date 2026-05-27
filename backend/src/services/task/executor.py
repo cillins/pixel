@@ -8,13 +8,11 @@ import asyncio
 import logging
 import time
 from dataclasses import dataclass
-from datetime import datetime, timedelta
 from enum import Enum
-from typing import Optional, Dict, Any, Callable, Awaitable
+from typing import Any, Dict, Optional
 
-from prometheus_client import Counter, Histogram, Gauge
+from prometheus_client import Counter, Gauge, Histogram
 
-from src.services.provider.base import TaskStatus, ProviderService
 from src.services.provider.registry import ModelRegistry
 
 logger = logging.getLogger(__name__)
@@ -22,6 +20,7 @@ logger = logging.getLogger(__name__)
 
 class ExecutionStatus(Enum):
     """执行状态"""
+
     SUCCESS = "success"
     FAILED = "failed"
     TIMEOUT = "timeout"
@@ -32,6 +31,7 @@ class ExecutionStatus(Enum):
 @dataclass
 class TaskExecutionResult:
     """任务执行结果"""
+
     status: ExecutionStatus
     result: Optional[Dict[str, Any]] = None
     error: Optional[str] = None
@@ -43,6 +43,7 @@ class TaskExecutionResult:
 @dataclass
 class TaskConfig:
     """任务配置"""
+
     max_retries: int = 3
     retry_delay: int = 5  # seconds
     timeout: int = 300  # seconds
@@ -51,36 +52,20 @@ class TaskConfig:
 
 
 # Prometheus 指标
-EXECUTION_COUNTER = Counter(
-    'task_execution_total',
-    'Total task executions',
-    ['task_type', 'status']
-)
+EXECUTION_COUNTER = Counter("task_execution_total", "Total task executions", ["task_type", "status"])
 
 EXECUTION_DURATION = Histogram(
-    'task_execution_duration_seconds',
-    'Task execution duration',
-    ['task_type', 'provider'],
-    buckets=[1, 5, 10, 30, 60, 120, 300, 600]
+    "task_execution_duration_seconds",
+    "Task execution duration",
+    ["task_type", "provider"],
+    buckets=[1, 5, 10, 30, 60, 120, 300, 600],
 )
 
-ACTIVE_EXECUTIONS = Gauge(
-    'task_active_executions',
-    'Number of active task executions',
-    ['task_type']
-)
+ACTIVE_EXECUTIONS = Gauge("task_active_executions", "Number of active task executions", ["task_type"])
 
-RETRY_COUNTER = Counter(
-    'task_retry_total',
-    'Total task retries',
-    ['task_type', 'attempt']
-)
+RETRY_COUNTER = Counter("task_retry_total", "Total task retries", ["task_type", "attempt"])
 
-PROVIDER_ERRORS = Counter(
-    'task_provider_errors_total',
-    'Provider API errors',
-    ['provider', 'error_type']
-)
+PROVIDER_ERRORS = Counter("task_provider_errors_total", "Provider API errors", ["provider", "error_type"])
 
 
 class TaskExecutor:
@@ -128,7 +113,7 @@ class TaskExecutor:
         model: str,
         params: Dict[str, Any],
         retry_count: int = 0,
-        cancellation_event: Optional[asyncio.Event] = None
+        cancellation_event: Optional[asyncio.Event] = None,
     ) -> TaskExecutionResult:
         """
         执行任务
@@ -156,8 +141,7 @@ class TaskExecutor:
                 # 检查取消
                 if cancellation_event and cancellation_event.is_set():
                     return TaskExecutionResult(
-                        status=ExecutionStatus.CANCELLED,
-                        execution_time=time.time() - start_time
+                        status=ExecutionStatus.CANCELLED, execution_time=time.time() - start_time
                     )
 
                 # 获取提供商服务
@@ -166,11 +150,12 @@ class TaskExecutor:
                     return TaskExecutionResult(
                         status=ExecutionStatus.FAILED,
                         error=f"Provider service not found: {provider}",
-                        execution_time=time.time() - start_time
+                        execution_time=time.time() - start_time,
                     )
 
                 # 注入用户 API key 服务
                 from src.services.user_api_key_service import user_api_key_service
+
                 service.set_user_api_key_service(user_api_key_service)
 
                 # 执行任务
@@ -180,52 +165,36 @@ class TaskExecutor:
                     model=model,
                     params=params,
                     timeout=config.timeout,
-                    cancellation_event=cancellation_event
+                    cancellation_event=cancellation_event,
                 )
 
                 execution_time = time.time() - start_time
 
                 # 更新指标
-                EXECUTION_DURATION.labels(
-                    task_type=task_type,
-                    provider=provider
-                ).observe(execution_time)
+                EXECUTION_DURATION.labels(task_type=task_type, provider=provider).observe(execution_time)
 
-                EXECUTION_COUNTER.labels(
-                    task_type=task_type,
-                    status=result.status.value
-                ).inc()
+                EXECUTION_COUNTER.labels(task_type=task_type, status=result.status.value).inc()
 
                 result.execution_time = execution_time
                 return result
 
         except asyncio.TimeoutError:
             execution_time = time.time() - start_time
-            EXECUTION_COUNTER.labels(
-                task_type=task_type,
-                status="timeout"
-            ).inc()
+            EXECUTION_COUNTER.labels(task_type=task_type, status="timeout").inc()
 
             return TaskExecutionResult(
                 status=ExecutionStatus.TIMEOUT,
                 error=f"Task timed out after {config.timeout}s",
-                execution_time=execution_time
+                execution_time=execution_time,
             )
 
         except Exception as e:
             execution_time = time.time() - start_time
             logger.exception(f"Task execution error: {e}")
 
-            EXECUTION_COUNTER.labels(
-                task_type=task_type,
-                status="error"
-            ).inc()
+            EXECUTION_COUNTER.labels(task_type=task_type, status="error").inc()
 
-            return TaskExecutionResult(
-                status=ExecutionStatus.FAILED,
-                error=str(e),
-                execution_time=execution_time
-            )
+            return TaskExecutionResult(status=ExecutionStatus.FAILED, error=str(e), execution_time=execution_time)
 
         finally:
             ACTIVE_EXECUTIONS.labels(task_type=task_type).dec()
@@ -238,7 +207,7 @@ class TaskExecutor:
         model: str,
         params: Dict[str, Any],
         timeout: int,
-        cancellation_event: Optional[asyncio.Event]
+        cancellation_event: Optional[asyncio.Event],
     ) -> TaskExecutionResult:
         """
         带超时的任务执行
@@ -266,25 +235,29 @@ class TaskExecutor:
                         service.generate_image_from_image(
                             prompt=params.get("prompt", ""),
                             image_inputs=params.get("image_inputs") or params.get("images", []),
-                            **{k: v for k, v in params.items() if k not in ["prompt", "image_inputs", "images", "user_id"]}
+                            **{
+                                k: v
+                                for k, v in params.items()
+                                if k not in ["prompt", "image_inputs", "images", "user_id"]
+                            },
                         ),
-                        timeout=timeout
+                        timeout=timeout,
                     )
                 else:
                     result = await asyncio.wait_for(
                         service.generate_image(
                             prompt=params.get("prompt", ""),
-                            **{k: v for k, v in params.items() if k not in ["prompt", "user_id"]}
+                            **{k: v for k, v in params.items() if k not in ["prompt", "user_id"]},
                         ),
-                        timeout=timeout
+                        timeout=timeout,
                     )
             elif task_type == "video":
                 result = await asyncio.wait_for(
                     service.generate(
                         prompt=params.get("prompt", ""),
-                        **{k: v for k, v in params.items() if k not in ["prompt", "user_id"]}
+                        **{k: v for k, v in params.items() if k not in ["prompt", "user_id"]},
                     ),
-                    timeout=timeout
+                    timeout=timeout,
                 )
             elif task_type == "audio":
                 result = await asyncio.wait_for(
@@ -292,46 +265,41 @@ class TaskExecutor:
                         text=params.get("text", ""),
                         voice=params.get("voice", "alloy"),
                         format=params.get("format", "mp3"),
-                        **{k: v for k, v in params.items() if k not in ["text", "voice", "format", "user_id"]}
+                        **{k: v for k, v in params.items() if k not in ["text", "voice", "format", "user_id"]},
                     ),
-                    timeout=timeout
+                    timeout=timeout,
                 )
             elif task_type == "music":
                 result = await asyncio.wait_for(
                     service.generate(
                         lyrics=params.get("lyrics", ""),
                         prompt=params.get("prompt"),
-                        **{k: v for k, v in params.items() if k not in ["lyrics", "prompt", "user_id"]}
+                        **{k: v for k, v in params.items() if k not in ["lyrics", "prompt", "user_id"]},
                     ),
-                    timeout=timeout
+                    timeout=timeout,
                 )
             elif task_type == "script":
                 result = await asyncio.wait_for(
                     service.call(
                         messages=params.get("messages", []),
-                        **{k: v for k, v in params.items() if k not in ["messages", "user_id"]}
+                        **{k: v for k, v in params.items() if k not in ["messages", "user_id"]},
                     ),
-                    timeout=timeout
+                    timeout=timeout,
                 )
             else:
-                return TaskExecutionResult(
-                    status=ExecutionStatus.FAILED,
-                    error=f"Unknown task type: {task_type}"
-                )
+                return TaskExecutionResult(status=ExecutionStatus.FAILED, error=f"Unknown task type: {task_type}")
 
             # 检查取消
             if cancellation_event and cancellation_event.is_set():
-                return TaskExecutionResult(
-                    status=ExecutionStatus.CANCELLED
-                )
+                return TaskExecutionResult(status=ExecutionStatus.CANCELLED)
 
             # Convert ServiceResponse to dict
-            result_dict = result.model_dump() if hasattr(result, 'model_dump') else result
+            result_dict = result.model_dump() if hasattr(result, "model_dump") else result
 
             return TaskExecutionResult(
                 status=ExecutionStatus.SUCCESS,
                 result=result_dict,
-                provider_task_id=result_dict.get("task_id") if isinstance(result_dict, dict) else None
+                provider_task_id=result_dict.get("task_id") if isinstance(result_dict, dict) else None,
             )
 
         except asyncio.TimeoutError:
@@ -344,15 +312,9 @@ class TaskExecutor:
             is_retryable = self._is_retryable_error(e)
 
             if is_retryable:
-                return TaskExecutionResult(
-                    status=ExecutionStatus.RETRYABLE,
-                    error=error_msg
-                )
+                return TaskExecutionResult(status=ExecutionStatus.RETRYABLE, error=error_msg)
 
-            return TaskExecutionResult(
-                status=ExecutionStatus.FAILED,
-                error=error_msg
-            )
+            return TaskExecutionResult(status=ExecutionStatus.FAILED, error=error_msg)
 
     def _is_retryable_error(self, error: Exception) -> bool:
         """
@@ -383,12 +345,7 @@ class TaskExecutor:
 
         return any(pattern in error_str for pattern in retryable_patterns)
 
-    async def should_retry(
-        self,
-        task_type: str,
-        retry_count: int,
-        result: TaskExecutionResult
-    ) -> bool:
+    async def should_retry(self, task_type: str, retry_count: int, result: TaskExecutionResult) -> bool:
         """
         判断是否应该重试
 
@@ -428,9 +385,10 @@ class TaskExecutor:
 
         if config.exponential_backoff:
             # 指数退避: delay * 2^retry_count
-            delay = config.retry_delay * (2 ** retry_count)
+            delay = config.retry_delay * (2**retry_count)
             # 添加 jitter 防止惊群
             import random
+
             delay += random.uniform(0, 1)
             return min(delay, 300)  # 最大 5 分钟
 
@@ -464,8 +422,8 @@ class TaskExecutor:
                 task_type: {
                     "max_retries": config.max_retries,
                     "timeout": config.timeout,
-                    "max_concurrent": config.max_concurrent
+                    "max_concurrent": config.max_concurrent,
                 }
                 for task_type, config in self._configs.items()
-            }
+            },
         }

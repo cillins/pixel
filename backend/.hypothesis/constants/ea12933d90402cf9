@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/task_manager/metrics.py
+# hypothesis_version: 6.151.5
+
+[0.1, 0.5, 120, 300, 600, 1800, 'priority', 'reason', 'status', 'task_active_total', 'task_completed_total', 'task_created_total', 'task_failed_total', 'task_queue_size', 'task_retry_total', 'type']

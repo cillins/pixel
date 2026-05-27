@@ -4,13 +4,14 @@
 包含用户认证相关的 Pydantic 模型。
 """
 
-from typing import Optional, List, Dict, Any
-from datetime import datetime
-from pydantic import BaseModel, Field, ConfigDict
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class TokenData(BaseModel):
     """Token 数据模型"""
+
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
@@ -20,6 +21,7 @@ class TokenData(BaseModel):
 
 class TokenPayload(BaseModel):
     """JWT Token Payload"""
+
     sub: str = Field(description="用户 ID")
     exp: int = Field(description="过期时间戳")
     iat: int = Field(description="签发时间戳")
@@ -32,6 +34,7 @@ class TokenPayload(BaseModel):
 
 class TokenPair(BaseModel):
     """Token 对（access + refresh）"""
+
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
@@ -41,11 +44,13 @@ class TokenPair(BaseModel):
 
 class RefreshTokenRequest(BaseModel):
     """刷新 Token 请求"""
+
     refresh_token: str
 
 
 class UserAuth(BaseModel):
     """用户认证信息"""
+
     id: str
     username: str
     email: Optional[str] = None
@@ -62,12 +67,14 @@ class UserAuth(BaseModel):
 
 class UserLoginRequest(BaseModel):
     """用户登录请求"""
+
     username: str
     password: str
 
 
 class UserRegisterRequest(BaseModel):
     """用户注册请求"""
+
     username: str
     email: str
     password: str
@@ -76,6 +83,7 @@ class UserRegisterRequest(BaseModel):
 
 class UserPasswordChangeRequest(BaseModel):
     """用户修改密码请求"""
+
     current_password: str
     new_password: str
     new_password_confirm: str
@@ -83,6 +91,7 @@ class UserPasswordChangeRequest(BaseModel):
 
 class OAuth2UserInfo(BaseModel):
     """OAuth2 用户信息"""
+
     provider: str
     provider_user_id: str
     email: Optional[str] = None

@@ -5,17 +5,17 @@ Admin Service - Projects Module
 """
 
 import logging
-from typing import Optional, Dict, Any, Tuple, List
-
-from sqlmodel import Session, select, func
 from datetime import datetime
+from typing import Any, Dict, List, Optional, Tuple
+
+from sqlmodel import Session, func, select
 
 from src.config.database import engine
-from src.models.entities import UserDB, ProjectDB, AssetDB, EpisodeDB, StoryboardDB
 from src.models.admin_schemas import (
-    AdminProjectListItem,
     AdminProjectDetailResponse,
+    AdminProjectListItem,
 )
+from src.models.entities import AssetDB, EpisodeDB, ProjectDB, StoryboardDB, UserDB
 
 logger = logging.getLogger(__name__)
 
@@ -53,9 +53,7 @@ class ProjectManagementService:
                     query = query.where(ProjectDB.name.ilike(search))
 
             # Get total count
-            total = session.exec(
-                select(func.count()).select_from(query.subquery())
-            ).one()
+            total = session.exec(select(func.count()).select_from(query.subquery())).one()
 
             # Apply sorting
             if sort_by == "created_at":
@@ -80,31 +78,35 @@ class ProjectManagementService:
             project_ids = [p.id for p in projects]
 
             # Batch count queries (3 queries instead of 3N)
-            asset_counts = dict(session.exec(
-                select(AssetDB.project_id, func.count()).where(
-                    AssetDB.project_id.in_(project_ids)
-                ).group_by(AssetDB.project_id)
-            ).all())
+            asset_counts = dict(
+                session.exec(
+                    select(AssetDB.project_id, func.count())
+                    .where(AssetDB.project_id.in_(project_ids))
+                    .group_by(AssetDB.project_id)
+                ).all()
+            )
 
-            episode_counts = dict(session.exec(
-                select(EpisodeDB.project_id, func.count()).where(
-                    EpisodeDB.project_id.in_(project_ids)
-                ).group_by(EpisodeDB.project_id)
-            ).all())
+            episode_counts = dict(
+                session.exec(
+                    select(EpisodeDB.project_id, func.count())
+                    .where(EpisodeDB.project_id.in_(project_ids))
+                    .group_by(EpisodeDB.project_id)
+                ).all()
+            )
 
-            storyboard_counts = dict(session.exec(
-                select(StoryboardDB.project_id, func.count()).where(
-                    StoryboardDB.project_id.in_(project_ids)
-                ).group_by(StoryboardDB.project_id)
-            ).all())
+            storyboard_counts = dict(
+                session.exec(
+                    select(StoryboardDB.project_id, func.count())
+                    .where(StoryboardDB.project_id.in_(project_ids))
+                    .group_by(StoryboardDB.project_id)
+                ).all()
+            )
 
             # Batch user lookup (1 query instead of N)
             user_ids = {p.user_id for p in projects if p.user_id}
             users = {}
             if user_ids:
-                for user in session.exec(
-                    select(UserDB).where(UserDB.id.in_(user_ids))
-                ).all():
+                for user in session.exec(select(UserDB).where(UserDB.id.in_(user_ids))).all():
                     users[user.id] = user
 
             items = []
@@ -134,33 +136,23 @@ class ProjectManagementService:
     async def get_project(self, project_id: str) -> Optional[AdminProjectDetailResponse]:
         """Get project details by ID"""
         with Session(engine) as session:
-            project = session.exec(
-                select(ProjectDB).where(ProjectDB.id == project_id)
-            ).first()
+            project = session.exec(select(ProjectDB).where(ProjectDB.id == project_id)).first()
 
             if not project:
                 return None
 
             # Get related entities
-            assets = session.exec(
-                select(AssetDB).where(AssetDB.project_id == project_id)
-            ).all()
+            assets = session.exec(select(AssetDB).where(AssetDB.project_id == project_id)).all()
 
-            episodes = session.exec(
-                select(EpisodeDB).where(EpisodeDB.project_id == project_id)
-            ).all()
+            episodes = session.exec(select(EpisodeDB).where(EpisodeDB.project_id == project_id)).all()
 
-            storyboards = session.exec(
-                select(StoryboardDB).where(StoryboardDB.project_id == project_id)
-            ).all()
+            storyboards = session.exec(select(StoryboardDB).where(StoryboardDB.project_id == project_id)).all()
 
             # Get owner info
             owner_name = None
             owner_email = None
             if project.user_id:
-                user = session.exec(
-                    select(UserDB).where(UserDB.id == project.user_id)
-                ).first()
+                user = session.exec(select(UserDB).where(UserDB.id == project.user_id)).first()
                 if user:
                     owner_name = user.username
                     owner_email = user.email
@@ -208,9 +200,7 @@ class ProjectManagementService:
     async def delete_project(self, project_id: str) -> bool:
         """Delete a project"""
         with Session(engine) as session:
-            project = session.exec(
-                select(ProjectDB).where(ProjectDB.id == project_id)
-            ).first()
+            project = session.exec(select(ProjectDB).where(ProjectDB.id == project_id)).first()
 
             if not project:
                 return False

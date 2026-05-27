@@ -1,12 +1,13 @@
-import os
-import httpx
 import logging
+import os
 import uuid
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 
-from src.services.provider.base import BaseAudioService, ServiceResponse, TaskStatus, GenerationResult
-from src.services.storage_service import storage_manager
+import httpx
+
 from src.config.settings import OPENAI_BASE_URL
+from src.services.provider.base import BaseAudioService, GenerationResult, ServiceResponse, TaskStatus
+from src.services.storage_service import storage_manager
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +18,7 @@ class OpenAIAudioService(BaseAudioService):
     Voice names are natively OpenAI format — no mapping needed.
     Supported voices: alloy, echo, fable, onyx, nova, shimmer
     """
+
     def __init__(self, model_name: str = "tts-1", api_key: Optional[str] = None, **kwargs):
         super().__init__(model_name, api_key=api_key, **kwargs)
         if not self.api_key:
@@ -28,10 +30,7 @@ class OpenAIAudioService(BaseAudioService):
         base_url = OPENAI_BASE_URL or "https://api.openai.com/v1"
         url = f"{base_url}/audio/speech"
 
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}"
-        }
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}
 
         response_format = kwargs.get("response_format", "mp3")
 
@@ -40,7 +39,7 @@ class OpenAIAudioService(BaseAudioService):
             "input": text,
             "voice": voice or "alloy",
             "response_format": response_format,
-            "speed": kwargs.get("speed", 1.0)
+            "speed": kwargs.get("speed", 1.0),
         }
 
         try:
@@ -59,9 +58,7 @@ class OpenAIAudioService(BaseAudioService):
             saved_url = storage_manager.save(storage_path, audio_data)
 
             return ServiceResponse(
-                task_id=task_id,
-                status=TaskStatus.SUCCEEDED,
-                results=[GenerationResult(url=saved_url)]
+                task_id=task_id, status=TaskStatus.SUCCEEDED, results=[GenerationResult(url=saved_url)]
             )
 
         except Exception as e:

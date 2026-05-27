@@ -93,7 +93,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
       // Backend returns grouped HashMaps by type; flatten for the settings UI
       const allModels: any[] = [];
-      const modelData = modelsRes.data;
+      const modelData = modelsRes.data as Record<string, Record<string, any>> | null | undefined;
       if (modelData) {
         Object.values(modelData.image || {}).forEach(m => allModels.push(m));
         Object.values(modelData.video || {}).forEach(m => allModels.push(m));

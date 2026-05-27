@@ -11,15 +11,15 @@ from fastapi import APIRouter, Depends, Query, Request
 
 from src.auth.dependencies import require_admin
 from src.auth.models import UserAuth
-from src.models.schemas import ResponseModel, PaginationParams
 from src.models.admin_schemas import (
     AdminUserCreateRequest,
     AdminUserUpdateRequest,
 )
+from src.models.schemas import ResponseModel
 from src.services.admin_service import admin_service
 from src.services.user_service import user_service
+from src.utils.errors import AppException, ErrorCode
 from src.utils.pagination import Paginator
-from src.utils.errors import ErrorCode, AppException
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +46,7 @@ async def list_users(
         filters = {}
         if filter:
             import json
+
             try:
                 filters = json.loads(filter)
             except json.JSONDecodeError:
@@ -78,11 +79,7 @@ async def list_users(
         return paginator.to_response(request)
     except Exception as e:
         logger.error(f"Error listing users: {e}")
-        raise AppException(
-            code=ErrorCode.UNKNOWN_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.UNKNOWN_ERROR, message=str(e), status_code=500)
 
 
 @router.get("/{user_id}", response_model=ResponseModel)
@@ -98,21 +95,13 @@ async def get_user(
     try:
         user = await admin_service.get_user(user_id)
         if not user:
-            raise AppException(
-                code=ErrorCode.NOT_FOUND,
-                message="User not found",
-                status_code=404
-            )
+            raise AppException(code=ErrorCode.NOT_FOUND, message="User not found", status_code=404)
         return ResponseModel(data=user.model_dump())
     except AppException:
         raise
     except Exception as e:
         logger.error(f"Error getting user: {e}")
-        raise AppException(
-            code=ErrorCode.UNKNOWN_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.UNKNOWN_ERROR, message=str(e), status_code=500)
 
 
 @router.post("", response_model=ResponseModel)
@@ -129,27 +118,15 @@ async def create_user(
         # Check if username already exists
         existing_user = await user_service.get_user_by_username(request.username)
         if existing_user:
-            raise AppException(
-                code=ErrorCode.CONFLICT,
-                message="Username already exists",
-                status_code=400
-            )
+            raise AppException(code=ErrorCode.CONFLICT, message="Username already exists", status_code=400)
 
         # Check if email already exists
         existing_email = await user_service.get_user_by_email(request.email)
         if existing_email:
-            raise AppException(
-                code=ErrorCode.CONFLICT,
-                message="Email already registered",
-                status_code=400
-            )
+            raise AppException(code=ErrorCode.CONFLICT, message="Email already registered", status_code=400)
 
         # Create user using user_service
-        user = await user_service.create_user(
-            username=request.username,
-            email=request.email,
-            password=request.password
-        )
+        user = await user_service.create_user(username=request.username, email=request.email, password=request.password)
 
         # Update additional fields if provided
         update_data = {}
@@ -167,19 +144,12 @@ async def create_user(
 
         logger.info(f"Admin {current_user.username} created user: {user.username} ({user.id})")
 
-        return ResponseModel(
-            data=user.model_dump(),
-            message="User created successfully"
-        )
+        return ResponseModel(data=user.model_dump(), message="User created successfully")
     except AppException:
         raise
     except Exception as e:
         logger.error(f"Error creating user: {e}")
-        raise AppException(
-            code=ErrorCode.UNKNOWN_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.UNKNOWN_ERROR, message=str(e), status_code=500)
 
 
 @router.put("/{user_id}", response_model=ResponseModel)
@@ -197,31 +167,21 @@ async def update_user(
         # Prevent self-demotion from superuser
         if user_id == current_user.id and request.is_superuser is False:
             raise AppException(
-                code=ErrorCode.FORBIDDEN,
-                message="Cannot remove your own superuser status",
-                status_code=400
+                code=ErrorCode.FORBIDDEN, message="Cannot remove your own superuser status", status_code=400
             )
 
         update_data = request.model_dump(exclude_unset=True)
         user = await admin_service.update_user(user_id, update_data)
 
         if not user:
-            raise AppException(
-                code=ErrorCode.NOT_FOUND,
-                message="User not found",
-                status_code=404
-            )
+            raise AppException(code=ErrorCode.NOT_FOUND, message="User not found", status_code=404)
 
         return ResponseModel(data=user.model_dump())
     except AppException:
         raise
     except Exception as e:
         logger.error(f"Error updating user: {e}")
-        raise AppException(
-            code=ErrorCode.UNKNOWN_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.UNKNOWN_ERROR, message=str(e), status_code=500)
 
 
 @router.post("/{user_id}/toggle-active", response_model=ResponseModel)
@@ -237,19 +197,11 @@ async def toggle_user_active(
     try:
         # Prevent self-deactivation
         if user_id == current_user.id:
-            raise AppException(
-                code=ErrorCode.FORBIDDEN,
-                message="Cannot deactivate your own account",
-                status_code=400
-            )
+            raise AppException(code=ErrorCode.FORBIDDEN, message="Cannot deactivate your own account", status_code=400)
 
         user = await admin_service.get_user(user_id)
         if not user:
-            raise AppException(
-                code=ErrorCode.NOT_FOUND,
-                message="User not found",
-                status_code=404
-            )
+            raise AppException(code=ErrorCode.NOT_FOUND, message="User not found", status_code=404)
 
         new_status = not user.is_active
         updated_user = await admin_service.toggle_user_active(user_id, new_status)
@@ -265,11 +217,7 @@ async def toggle_user_active(
         raise
     except Exception as e:
         logger.error(f"Error toggling user active status: {e}")
-        raise AppException(
-            code=ErrorCode.UNKNOWN_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.UNKNOWN_ERROR, message=str(e), status_code=500)
 
 
 @router.delete("/{user_id}", response_model=ResponseModel)
@@ -285,19 +233,11 @@ async def delete_user(
     try:
         # Prevent self-deletion
         if user_id == current_user.id:
-            raise AppException(
-                code=ErrorCode.FORBIDDEN,
-                message="Cannot delete your own account",
-                status_code=400
-            )
+            raise AppException(code=ErrorCode.FORBIDDEN, message="Cannot delete your own account", status_code=400)
 
         success = await admin_service.delete_user(user_id)
         if not success:
-            raise AppException(
-                code=ErrorCode.NOT_FOUND,
-                message="User not found",
-                status_code=404
-            )
+            raise AppException(code=ErrorCode.NOT_FOUND, message="User not found", status_code=404)
 
         return ResponseModel(
             data={
@@ -310,8 +250,4 @@ async def delete_user(
         raise
     except Exception as e:
         logger.error(f"Error deleting user: {e}")
-        raise AppException(
-            code=ErrorCode.UNKNOWN_ERROR,
-            message=str(e),
-            status_code=500
-        )
+        raise AppException(code=ErrorCode.UNKNOWN_ERROR, message=str(e), status_code=500)

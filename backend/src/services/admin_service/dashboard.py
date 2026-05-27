@@ -6,19 +6,19 @@ Admin Service - Dashboard Module
 
 import logging
 import time
+from datetime import datetime
 from typing import Optional
 
-from sqlmodel import Session, select, func
-from datetime import datetime
+from sqlmodel import Session, func, select
 
 from src.config.database import engine
-from src.models.entities import UserDB, ProjectDB, TaskDB
 from src.models.admin_schemas import (
-    DashboardStatsResponse,
-    DashboardActivityResponse,
     ActivityItem,
+    DashboardActivityResponse,
+    DashboardStatsResponse,
     SystemResourceInfo,
 )
+from src.models.entities import ProjectDB, TaskDB, UserDB
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +38,7 @@ class DashboardService:
         with Session(engine) as session:
             # Single query for all counts
             from sqlalchemy import case
+
             stats = session.exec(
                 select(
                     func.count(UserDB.id).label("total_users"),
@@ -47,7 +48,8 @@ class DashboardService:
                     func.count(case((TaskDB.status == "pending", 1))).label("pending_tasks"),
                     func.count(case((TaskDB.status == "failed", 1))).label("failed_tasks"),
                     func.count(case((TaskDB.status == "success", 1))).label("completed_tasks"),
-                ).select_from(UserDB)
+                )
+                .select_from(UserDB)
                 .outerjoin(ProjectDB)
                 .outerjoin(TaskDB)
             ).one()
@@ -71,7 +73,7 @@ class DashboardService:
 
             cpu_usage = psutil.cpu_percent(interval=1)
             memory = psutil.virtual_memory()
-            disk = psutil.disk_usage('/')
+            disk = psutil.disk_usage("/")
             boot_time = psutil.boot_time()
             uptime = time.time() - boot_time
 
@@ -90,9 +92,7 @@ class DashboardService:
                 uptime=0.0,
             )
 
-    async def get_recent_activity(
-        self, limit: int = 20
-    ) -> DashboardActivityResponse:
+    async def get_recent_activity(self, limit: int = 20) -> DashboardActivityResponse:
         """Get recent system activity"""
         # For now, we'll combine recent users, projects, and tasks
         # In a production system, you might have a dedicated activity log table
@@ -100,9 +100,7 @@ class DashboardService:
 
         with Session(engine) as session:
             # Recent users
-            recent_users = session.exec(
-                select(UserDB).order_by(UserDB.created_at.desc()).limit(limit // 3)
-            ).all()
+            recent_users = session.exec(select(UserDB).order_by(UserDB.created_at.desc()).limit(limit // 3)).all()
 
             for user in recent_users:
                 activities.append(
@@ -140,16 +138,14 @@ class DashboardService:
                 )
 
             # Recent tasks
-            recent_tasks = session.exec(
-                select(TaskDB).order_by(TaskDB.created_at.desc()).limit(limit // 3)
-            ).all()
+            recent_tasks = session.exec(select(TaskDB).order_by(TaskDB.created_at.desc()).limit(limit // 3)).all()
 
             for task in recent_tasks:
                 activities.append(
                     ActivityItem(
                         id=f"task_{task.id}",
                         type="task",
-                        action=f"status_changed",
+                        action="status_changed",
                         user_id=task.user_id,
                         user_name=None,
                         target_id=task.id,

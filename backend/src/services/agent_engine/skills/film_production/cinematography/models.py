@@ -1,10 +1,13 @@
-from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
 
 class CinematographyShot(BaseModel):
     """Cinematography enrichment for a shot"""
-    model_config = ConfigDict(extra='allow')
-    
+
+    model_config = ConfigDict(extra="allow")
+
     shot_id: int
     lighting: str = Field(description="光影设定 (e.g. 强反差, 自然光)")
     focus: Optional[str] = Field(default=None, description="焦点控制")
@@ -14,6 +17,6 @@ class CinematographyShot(BaseModel):
 
 
 class CinematographyList(BaseModel):
-    model_config = ConfigDict(extra='allow')
-    
+    model_config = ConfigDict(extra="allow")
+
     shots: List[CinematographyShot]

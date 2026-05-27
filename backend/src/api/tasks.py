@@ -2,20 +2,17 @@
 Tasks Controller - 任务管理
 使用新的任务管理器 V2
 """
+
 import logging
 from typing import Optional
-from fastapi import APIRouter, Query, Request, Depends
 
-from src.models.schemas import ResponseModel, Task, PaginationParams
-from src.services.task_manager import task_manager, TaskPriority
+from fastapi import APIRouter, Depends, Query, Request
+
 from src.auth.dependencies import get_current_user
 from src.auth.models import UserAuth
-from src.utils.errors import (
-    TaskNotFoundException,
-    InvalidParameterException,
-    BusinessException,
-    ErrorCode
-)
+from src.models.schemas import ResponseModel
+from src.services.task_manager import task_manager
+from src.utils.errors import AppException, BusinessException, ErrorCode, TaskNotFoundException
 from src.utils.pagination import Paginator
 
 router = APIRouter(tags=["tasks"])
@@ -29,7 +26,7 @@ logger = logging.getLogger(__name__)
 @router.get("/tasks/stats", response_model=ResponseModel)
 async def get_task_stats():
     """获取任务统计信息
-    
+
     Returns:
         任务统计数据
     """
@@ -44,7 +41,7 @@ async def list_tasks(
     status: Optional[str] = Query(None, description="Filter by status"),
     page: int = Query(1, ge=1, description="页码,从1开始"),
     page_size: int = Query(20, ge=1, le=100, description="每页数量,最大100"),
-    current_user: UserAuth = Depends(get_current_user)
+    current_user: UserAuth = Depends(get_current_user),
 ):
     """列出任务（分页）
 
@@ -64,39 +61,22 @@ async def list_tasks(
         offset = (page - 1) * page_size
 
         # 获取当前用户的任务
-        tasks = task_manager.list_tasks(
-            type=task_type,
-            limit=page_size,
-            offset=offset,
-            user_id=current_user.id
-        )
+        tasks = task_manager.list_tasks(type=task_type, limit=page_size, offset=offset, user_id=current_user.id)
 
         # 计算总数
         total = len(tasks)  # 简化处理，实际应该查询总数
 
         # 创建分页器
-        paginator = Paginator(
-            items=tasks,
-            total=total,
-            page=page,
-            page_size=page_size
-        )
+        paginator = Paginator(items=tasks, total=total, page=page, page_size=page_size)
 
         return paginator.to_response(request)
     except Exception as e:
         logger.error(f"Error listing tasks: {e}", exc_info=True)
-        raise AppException(
-                message=str(e),
-                code=ErrorCode.INTERNAL_ERROR,
-                status_code=500
-            )
+        raise AppException(message=str(e), code=ErrorCode.INTERNAL_ERROR, status_code=500)
 
 
 @router.get("/tasks/{task_id}", response_model=ResponseModel)
-async def get_task_status(
-    task_id: str,
-    current_user: UserAuth = Depends(get_current_user)
-):
+async def get_task_status(task_id: str, current_user: UserAuth = Depends(get_current_user)):
     """获取任务状态
 
     只能访问当前用户的任务
@@ -123,10 +103,7 @@ async def get_task_status(
 
 
 @router.delete("/tasks/{task_id}", response_model=ResponseModel)
-async def cancel_task(
-    task_id: str,
-    current_user: UserAuth = Depends(get_current_user)
-):
+async def cancel_task(task_id: str, current_user: UserAuth = Depends(get_current_user)):
     """取消任务
 
     只能取消当前用户的任务
@@ -154,22 +131,15 @@ async def cancel_task(
 
         if not success:
             raise BusinessException(
-                ErrorCode.TASK_CANCELLED,
-                "Task cannot be cancelled (already completed or failed)",
-                {"task_id": task_id}
+                ErrorCode.TASK_CANCELLED, "Task cannot be cancelled (already completed or failed)", {"task_id": task_id}
             )
 
-        return ResponseModel(
-            message="Task cancelled successfully",
-            data={"task_id": task_id, "cancelled": True}
-        )
+        return ResponseModel(message="Task cancelled successfully", data={"task_id": task_id, "cancelled": True})
 
     except TaskNotFoundException:
         raise
     except Exception as e:
         logger.error(f"Failed to cancel task {task_id}: {e}", exc_info=True)
         raise BusinessException(
-            ErrorCode.UNKNOWN_ERROR,
-            "Failed to cancel task",
-            {"task_id": task_id, "reason": str(e)}
+            ErrorCode.UNKNOWN_ERROR, "Failed to cancel task", {"task_id": task_id, "reason": str(e)}
         )
