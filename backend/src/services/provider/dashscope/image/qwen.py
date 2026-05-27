@@ -197,7 +197,8 @@ class QwenImageService(BaseImageService):
                 actual_model = variants.get("t2i", actual_model)
 
         # Multimodal (Image Editing/Fusion) models
-        if "edit" in actual_model or "multimodal" in actual_model:
+        has_images = bool(kwargs.get("image_inputs"))
+        if "edit" in actual_model or "multimodal" in actual_model or ("2.0" in actual_model and has_images):
             return await self._generate_qwen_multimodal(prompt, model_name=actual_model, api_key=api_key, **kwargs)
 
         # Default to Text-to-Image (Asynchronous)

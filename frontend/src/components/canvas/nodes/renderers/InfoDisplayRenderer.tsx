@@ -262,7 +262,7 @@ export const InfoDisplayRenderer = ({ data, title }: InfoDisplayRendererProps) =
                     <div className="flex items-center justify-between mb-1">
                         <div className="flex items-center gap-2">
                             <span className="text-[10px] font-bold uppercase tracking-wider text-blue-400">融图提示词</span>
-                            <span className="text-[9px] px-1.5 py-0.5 bg-blue-500/20 text-blue-300 rounded">图像生成</span>
+                            <span className="text-[9px] px-1.5 py-0.5 bg-blue-500/20 text-blue-300 rounded">图像节点</span>
                         </div>
                         <button
                             onClick={() => handleCopyPrompt(info.mergeImagePrompt, 'mergeImagePrompt')}

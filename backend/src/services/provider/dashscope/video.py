@@ -91,9 +91,12 @@ class WanVideoService(BaseVideoService):
 
         if variants:
             has_last_frame = len(image_inputs) > 1
+            is_edit_model = "videoedit" in self.model_name or "video-edit" in self.model_name
 
-            if video_inputs:
+            if video_inputs and not is_edit_model:
                 actual_model = variants.get("r2v", actual_model)
+            elif video_inputs and is_edit_model:
+                actual_model = variants.get("v2v", actual_model)
             elif has_last_frame and "kf2v" in variants:
                 actual_model = variants.get("kf2v", actual_model)
             elif image_inputs:
@@ -103,7 +106,9 @@ class WanVideoService(BaseVideoService):
 
         is_r2v = "r2v" in actual_model
         is_kf2v = "kf2v" in actual_model
+        is_v2v = "videoedit" in actual_model or "video-edit" in actual_model
         is_wan22 = "wan2.2" in actual_model or "wan2.5" in actual_model
+        is_wan27 = "wan2.7" in actual_model
 
         # 默认 endpoint (T2V and general I2V like wan2.6)
         url = "https://dashscope.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis"
@@ -133,16 +138,35 @@ class WanVideoService(BaseVideoService):
         if audio_url:
             input_data["audio_url"] = storage_manager.sign_url(audio_url)
 
-        # --- R2V: Use unified reference_urls (images + videos mixed) ---
-        if is_r2v:
-            # wan2.6-r2v / wan2.6-r2v-flash use reference_urls (new API)
-            # reference_urls supports mixed images + videos, up to 5 total (images 0~5, videos 0~3)
-            reference_urls = []
-            # Add reference videos first (they define character order: character1, character2, ...)
-            reference_urls.extend(video_inputs)
-            # Add reference images
-            reference_urls.extend(image_inputs)
+        # --- Input construction: wan2.7 uses media[] array, older models use flat fields ---
+        if is_wan27:
+            # wan2.7 uses unified media[] array format
+            media = []
 
+            if is_v2v:
+                # Video edit: source video + optional reference images
+                for v in video_inputs:
+                    media.append({"type": "video", "url": v})
+                for img in image_inputs[:4]:
+                    media.append({"type": "reference_image", "url": img})
+            elif is_r2v:
+                # Reference-to-video: reference images + videos
+                for img in image_inputs[:5]:
+                    media.append({"type": "reference_image", "url": img})
+                for v in video_inputs[:3]:
+                    media.append({"type": "reference_video", "url": v})
+            elif image_inputs:
+                # I2V: first frame
+                media.append({"type": "first_frame", "url": image_inputs[0]})
+
+            if media:
+                input_data["media"] = media
+
+        # --- R2V (wan2.6): Use unified reference_urls (images + videos mixed) ---
+        elif is_r2v:
+            reference_urls = []
+            reference_urls.extend(video_inputs)
+            reference_urls.extend(image_inputs)
             if reference_urls:
                 input_data["reference_urls"] = reference_urls
 
@@ -153,11 +177,10 @@ class WanVideoService(BaseVideoService):
             if len(image_inputs) > 1:
                 input_data["last_frame_url"] = image_inputs[1]
 
-        # --- Standard T2V/I2V ---
+        # --- Standard T2V/I2V (wan2.6 and older) ---
         else:
             if video_inputs:
                 input_data["reference_video_urls"] = video_inputs
-
             if len(image_inputs) > 0:
                 input_data["img_url"] = image_inputs[0]
 
@@ -165,25 +188,35 @@ class WanVideoService(BaseVideoService):
         parameters = {}
 
         # Size / Resolution handling
-        # Support new dimension field
-        dimension = kwargs.get("dimension")
-        if dimension:
-            parameters["size"] = dimension
-        elif "size" in kwargs and kwargs["size"]:
-            parameters["size"] = kwargs["size"]
+        if is_wan27:
+            # wan2.7 uses resolution + ratio (not pixel size)
+            if "resolution" in kwargs and kwargs["resolution"]:
+                parameters["resolution"] = kwargs["resolution"]
+            if kwargs.get("aspect_ratio"):
+                parameters["ratio"] = kwargs["aspect_ratio"]
+            if "size" in kwargs and kwargs["size"]:
+                # If explicit size provided, also set it (for backward compat)
+                parameters["size"] = kwargs["size"]
+        else:
+            # Older models: use pixel size (W*H)
+            dimension = kwargs.get("dimension")
+            if dimension:
+                parameters["size"] = dimension
+            elif "size" in kwargs and kwargs["size"]:
+                parameters["size"] = kwargs["size"]
 
-        if "resolution" in kwargs and kwargs["resolution"]:
-            parameters["resolution"] = kwargs["resolution"]
+            if "resolution" in kwargs and kwargs["resolution"]:
+                parameters["resolution"] = kwargs["resolution"]
 
-        # Models that require explicit size (W*H) format
-        if (is_wan22 or is_r2v) and "size" not in parameters:
-            res = parameters.get("resolution")
-            if res == "720P":
-                parameters["size"] = "1280*720"
-            elif res == "1080P":
-                parameters["size"] = "1920*1080"
-            else:
-                parameters["size"] = "1920*1080"  # 默认 16:9
+            # Models that require explicit size (W*H) format
+            if (is_wan22 or is_r2v) and "size" not in parameters:
+                res = parameters.get("resolution")
+                if res == "720P":
+                    parameters["size"] = "1280*720"
+                elif res == "1080P":
+                    parameters["size"] = "1920*1080"
+                else:
+                    parameters["size"] = "1920*1080"  # 默认 16:9
 
         # Known parameters to pass through
         known_params = ["duration", "shot_type", "template"]
@@ -195,6 +228,10 @@ class WanVideoService(BaseVideoService):
         # Audio parameter: R2V supports audio generation (default true)
         if enable_audio is not None:
             parameters["audio"] = enable_audio
+
+        # wan2.7 video edit: audio_setting parameter
+        if is_wan27 and is_v2v:
+            parameters["audio_setting"] = kwargs.get("audio_setting", "auto")
 
         # Watermark: default false, not exposed to frontend
         parameters["watermark"] = False

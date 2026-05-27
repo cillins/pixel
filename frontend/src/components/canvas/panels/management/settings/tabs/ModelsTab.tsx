@@ -441,9 +441,9 @@ export const ModelsTab: React.FC<ModelsTabProps> = ({
                                                 onChange={(val) => setEditingModel({ ...editingModel, type: val })}
                                                 options={[
                                                     { label: 'LLM', value: 'llm', description: '(文本生成)' },
-                                                    { label: 'Image', value: 'image', description: '(图像生成)' },
-                                                    { label: 'Video', value: 'video', description: '(视频生成)' },
-                                                    { label: 'Audio', value: 'audio', description: '(音频生成)' }
+                                                    { label: 'Image', value: 'image', description: '(图像节点)' },
+                                                    { label: 'Video', value: 'video', description: '(视频节点)' },
+                                                    { label: 'Audio', value: 'audio', description: '(音频节点)' }
                                                 ]}
                                             />
                                         </div>

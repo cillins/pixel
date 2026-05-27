@@ -47,15 +47,15 @@ export const getNodeBounds = (node: AppNodeType) => {
 
 export const getNodeNameCN = (t: string) => {
     switch(t) {
-        case NodeType.PROMPT_INPUT: return '提示词输入';
-        case NodeType.LYRICS_GENERATOR: return '歌词生成';
-        case NodeType.IMAGE_GENERATOR: return '图像生成';
-        case NodeType.VIDEO_GENERATOR: return '视频生成';
-        case NodeType.AUDIO_GENERATOR: return '音频生成';
-        case NodeType.VIDEO_ANALYZER: return '视频分析';
-        case NodeType.IMAGE_EDITOR: return '图像编辑';
-        case NodeType.INFO_DISPLAY: return '素材信息';
-        case NodeType.PROMPT_GENERATOR: return '提示词优化';
+        case NodeType.PROMPT_INPUT: return '输入节点';
+        case NodeType.LYRICS_GENERATOR: return '歌词节点';
+        case NodeType.IMAGE_GENERATOR: return '图像节点';
+        case NodeType.VIDEO_GENERATOR: return '视频节点';
+        case NodeType.AUDIO_GENERATOR: return '音频节点';
+        case NodeType.VIDEO_ANALYZER: return '视频分析节点';
+        case NodeType.IMAGE_EDITOR: return '图像编辑节点';
+        case NodeType.INFO_DISPLAY: return '信息节点';
+        case NodeType.PROMPT_GENERATOR: return '提示词节点';
         default: return t;
     }
 };

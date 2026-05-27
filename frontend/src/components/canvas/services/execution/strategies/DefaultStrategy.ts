@@ -85,7 +85,7 @@ export class LyricsStrategy implements NodeExecutionStrategy {
             onTaskId: (taskId) => updateNodeData(nodeId, { taskId }),
         });
 
-        const nextTitle = result.songTitle?.trim() ? result.songTitle : (nodeData.title || '歌词生成');
+        const nextTitle = result.songTitle?.trim() ? result.songTitle : (nodeData.title || '歌词节点');
         updateNodeData(nodeId, {
             title: nextTitle,
             lyrics: result.lyrics,

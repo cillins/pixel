@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/services/provider/dashscope/video_happyhorse.py
+# hypothesis_version: 6.151.5
+
+[30.0, 60.0, 200, 'Authorization', 'Content-Type', 'UNKNOWN', 'Unknown Error', 'UnknownCode', 'X-DashScope-Async', 'application/json', 'aspect_ratio', 'audio_setting', 'auto', 'code', 'config', 'dashscope', 'duration', 'enable', 'first_frame', 'happyhorse-video', 'i2v', 'image_inputs', 'input', 'media', 'message', 'model', 'output', 'parameters', 'prompt', 'r2v', 'ratio', 'reference_image', 'reference_video', 'request_id', 'resolution', 'seed', 't2v', 'task_id', 'task_status', 'type', 'url', 'usage', 'user_id', 'v2v', 'variants', 'video', 'video-edit', 'video_inputs', 'video_url', 'videoedit', 'watermark']

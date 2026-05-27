@@ -31,7 +31,7 @@ const onboardingSteps: OnboardingStep[] = [
   {
     id: 'sidebar',
     title: '左侧工具栏',
-    description: '这里提供了各种 AI 生成节点：图像生成、视频生成、剧本处理等。点击或拖拽到画布上使用。',
+    description: '这里提供了各种 AI 节点：图像节点、视频节点、剧本处理等。点击或拖拽到画布上使用。',
     icon: <Zap className="w-6 h-6 text-yellow-400" />,
     target: '[data-panel="left-dock"]',
     position: 'right'

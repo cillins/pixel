@@ -292,8 +292,8 @@ class WanImageService(BaseImageService):
             else:
                 actual_model = variants.get("t2i", actual_model)
 
-        # Wan2.6 via unified HTTP API
-        if actual_model.startswith("wan2.6"):
+        # Wan2.6/2.7 via unified HTTP API
+        if actual_model.startswith("wan2.6") or actual_model.startswith("wan2.7"):
             return await self._generate_wan2_6(prompt, model_name=actual_model, api_key=api_key, **kwargs)
 
         # Support branch for wan2.5 I2I

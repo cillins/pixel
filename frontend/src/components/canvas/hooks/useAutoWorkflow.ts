@@ -268,7 +268,7 @@ export function useAutoWorkflow() {
       type: 'appNode',
       position: { x: startX + columnWidth * 2, y: centerY },
       data: {
-        title: '分镜图片生成',
+        title: '图像节点',
         type: NodeType.IMAGE_GENERATOR,
         status: hasStoryboardImages ? NodeStatus.SUCCESS : NodeStatus.IDLE,
         image: storyboard.imageUrls?.[0],
@@ -298,7 +298,7 @@ export function useAutoWorkflow() {
       type: 'appNode',
       position: { x: startX + columnWidth * 3, y: centerY },
       data: {
-        title: '分镜视频生成',
+        title: '视频节点',
         type: NodeType.VIDEO_GENERATOR,
         status: hasStoryboardVideos ? NodeStatus.SUCCESS : NodeStatus.IDLE,
         videoUri: storyboard.videoUrls?.[0],

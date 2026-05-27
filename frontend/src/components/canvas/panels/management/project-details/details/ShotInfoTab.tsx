@@ -514,7 +514,7 @@ export default function ShotInfoTab({
                         <div className="space-y-1.5">
                             <div className="flex items-center gap-2">
                                 <label className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">融图提示词</label>
-                                <span className="text-[9px] px-1.5 py-0.5 bg-blue-500/20 text-blue-400 rounded">图像生成</span>
+                                <span className="text-[9px] px-1.5 py-0.5 bg-blue-500/20 text-blue-400 rounded">图像节点</span>
                             </div>
                             <Textarea 
                                 placeholder="AI 生成的融图提示词（角色+场景+画面）..."

@@ -265,7 +265,7 @@ export const useCanvasInteraction = ({
             const tempId = `gen-temp-${Date.now()}`;
             placeholderIds.push(tempId);
 
-            let nodeTitle = type === 'image' ? `图片生成 (${count}张)` : `视频生成 (${count}个)`;
+            let nodeTitle = type === 'image' ? `图像节点 (${count}张)` : `视频节点 (${count}个)`;
             let nodeType = type === 'image' ? NodeType.IMAGE_GENERATOR : NodeType.VIDEO_GENERATOR;
 
             placeholders.push({
@@ -325,7 +325,7 @@ export const useCanvasInteraction = ({
                          type: 'appNode',
                          position: nodePos,
                          data: {
-                             title: '歌词生成',
+                             title: '歌词节点',
                              type: NodeType.LYRICS_GENERATOR,
                              status: 'WORKING',
                              model: resolvedLyricsModel,
@@ -339,7 +339,7 @@ export const useCanvasInteraction = ({
                          type: 'appNode',
                          position: { x: nodePos.x + 460, y: nodePos.y },
                          data: {
-                             title: '音乐生成',
+                             title: '音乐节点',
                              type: NodeType.AUDIO_GENERATOR,
                              status: 'WORKING',
                              model: resolvedMusicModel,
@@ -378,11 +378,11 @@ export const useCanvasInteraction = ({
                  let nodeType = NodeType.AUDIO_GENERATOR;
 
                  if (type === 'audio') {
-                     nodeTitle = '音频生成';
+                     nodeTitle = '音频节点';
                      nodeType = NodeType.AUDIO_GENERATOR;
                  } else if (type === 'music') {
                      const modelType = shouldGenerateMusic ? 'music' : 'lyrics';
-                     nodeTitle = modelType === 'lyrics' ? '歌词生成' : '音乐生成';
+                     nodeTitle = modelType === 'lyrics' ? '歌词节点' : '音乐节点';
                      nodeType = modelType === 'lyrics' ? NodeType.LYRICS_GENERATOR : NodeType.AUDIO_GENERATOR;
                  }
 

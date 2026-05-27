@@ -192,5 +192,115 @@
             "max": 4
         },
         "enabled": true
+    },
+    "wan2.7-video": {
+        "name": "Wan 2.7",
+        "class": "backend.src.services.provider.dashscope.video.WanVideoService",
+        "args": [
+            "wan2.7-video"
+        ],
+        "capabilities": {
+            "supportsTextToVideo": true,
+            "supportsImageToVideo": true,
+            "supportsVideoToVideo": true,
+            "supportsFirstFrame": true,
+            "supportsLastFrame": false,
+            "supportsMultiImage": true,
+            "supportsMultiVideo": true,
+            "supportsAudio": true,
+            "supportsShotType": false,
+            "supportsNegativePrompt": true,
+            "supportsLora": false
+        },
+        "variants": {
+            "t2v": "wan2.7-t2v-2026-04-25",
+            "i2v": "wan2.7-i2v-2026-04-25",
+            "r2v": "wan2.7-r2v",
+            "v2v": "wan2.7-videoedit"
+        },
+        "resolutions": {
+            "720P": {
+                "16:9": "1280*720",
+                "9:16": "720*1280",
+                "1:1": "1280*1280",
+                "4:3": "1280*960",
+                "3:4": "960*1280"
+            },
+            "1080P": {
+                "16:9": "1920*1080",
+                "9:16": "1080*1920",
+                "1:1": "1920*1920",
+                "4:3": "1920*1440",
+                "3:4": "1440*1920"
+            }
+        },
+        "durations": {
+            "min": 2,
+            "max": 15
+        },
+        "counts": {
+            "min": 1,
+            "max": 4
+        },
+        "enabled": true
+    },
+    "happyhorse-video": {
+        "name": "HappyHorse",
+        "class": "backend.src.services.provider.dashscope.video_happyhorse.HappyHorseVideoService",
+        "args": [
+            "happyhorse-video"
+        ],
+        "capabilities": {
+            "supportsTextToVideo": true,
+            "supportsImageToVideo": true,
+            "supportsVideoToVideo": true,
+            "supportsFirstFrame": true,
+            "supportsLastFrame": false,
+            "supportsMultiImage": true,
+            "supportsMultiVideo": true,
+            "supportsAudio": false,
+            "supportsShotType": false,
+            "supportsNegativePrompt": false,
+            "supportsLora": false
+        },
+        "variants": {
+            "t2v": "happyhorse-1.0-t2v",
+            "i2v": "happyhorse-1.0-i2v",
+            "r2v": "happyhorse-1.0-r2v",
+            "v2v": "happyhorse-1.0-video-edit"
+        },
+        "resolutions": {
+            "720P": {
+                "16:9": "1280*720",
+                "9:16": "720*1280",
+                "1:1": "1280*1280",
+                "4:3": "1280*960",
+                "3:4": "960*1280",
+                "4:5": "1152*1440",
+                "5:4": "1440*1152",
+                "9:21": "720*1680",
+                "21:9": "1680*720"
+            },
+            "1080P": {
+                "16:9": "1920*1080",
+                "9:16": "1080*1920",
+                "1:1": "1920*1920",
+                "4:3": "1920*1440",
+                "3:4": "1440*1920",
+                "4:5": "1728*2160",
+                "5:4": "2160*1728",
+                "9:21": "1080*2520",
+                "21:9": "2520*1080"
+            }
+        },
+        "durations": {
+            "min": 3,
+            "max": 15
+        },
+        "counts": {
+            "min": 1,
+            "max": 1
+        },
+        "enabled": true
     }
 }

@@ -100,7 +100,7 @@ export function useResumeTaskPolling() {
                                 data: {
                                     ...n.data,
                                     status: NodeStatus.ERROR,
-                                    error: result.error || '图片生成失败',
+                                    error: result.error || '图像节点失败',
                                     taskId: undefined,
                                 },
                             } as AppNodeType;
@@ -134,7 +134,7 @@ export function useResumeTaskPolling() {
                                 data: {
                                     ...n.data,
                                     status: NodeStatus.ERROR,
-                                    error: result.error || '视频生成失败',
+                                    error: result.error || '视频节点失败',
                                     taskId: undefined,
                                 },
                             } as AppNodeType;
@@ -198,7 +198,7 @@ async function pollLyricsAndUpdate(
                             data: {
                                 ...n.data,
                                 status: NodeStatus.ERROR,
-                                error: taskData.error || '歌词生成失败',
+                                error: taskData.error || '歌词节点失败',
                                 taskId: undefined,
                             },
                         } as AppNodeType;
@@ -222,7 +222,7 @@ async function pollLyricsAndUpdate(
                 data: {
                     ...n.data,
                     status: NodeStatus.ERROR,
-                    error: '歌词生成超时',
+                    error: '歌词节点超时',
                     taskId: undefined,
                 },
             } as AppNodeType;
