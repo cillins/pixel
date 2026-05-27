@@ -34,7 +34,7 @@ async def get_dashboard_stats(
         return ResponseModel(data=stats.model_dump())
     except Exception as e:
         logger.error(f"Error getting dashboard stats: {e}")
-        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)
+        raise AppException(code=ErrorCode.UNKNOWN_ERROR, message=str(e), status_code=500)
 
 
 @router.get("/system", response_model=ResponseModel)
@@ -52,7 +52,7 @@ async def get_system_resources(
         return ResponseModel(data=resources.model_dump())
     except Exception as e:
         logger.error(f"Error getting system resources: {e}")
-        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)
+        raise AppException(code=ErrorCode.UNKNOWN_ERROR, message=str(e), status_code=500)
 
 
 @router.get("/activity", response_model=ResponseModel)
@@ -71,4 +71,4 @@ async def get_recent_activity(
         return ResponseModel(data=activity.model_dump())
     except Exception as e:
         logger.error(f"Error getting recent activity: {e}")
-        raise AppException(code=ErrorCode.INTERNAL_ERROR, message=str(e), status_code=500)
+        raise AppException(code=ErrorCode.UNKNOWN_ERROR, message=str(e), status_code=500)

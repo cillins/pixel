@@ -53,7 +53,7 @@ class ProjectManagementService:
                     query = query.where(ProjectDB.name.ilike(search))
 
             # Get total count
-            total = (await session.execute(select(func.count()).select_from(query.subquery()))).one()
+            total = (await session.execute(select(func.count()).select_from(query.subquery()))).scalar()
 
             # Apply sorting
             if sort_by == "created_at":

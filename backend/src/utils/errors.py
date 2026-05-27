@@ -33,6 +33,7 @@ class ErrorCode(str, Enum):
     CONFLICT = "1006"
     RATE_LIMIT_EXCEEDED = "1007"
     SERVICE_UNAVAILABLE = "1008"
+    INTERNAL_ERROR = "1009"
 
     # 业务错误 (2xxx)
     PROJECT_NOT_FOUND = "2001"

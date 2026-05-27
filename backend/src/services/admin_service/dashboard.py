@@ -36,25 +36,35 @@ class DashboardService:
     async def get_dashboard_stats(self) -> DashboardStatsResponse:
         """Get dashboard statistics"""
         async with get_async_session_context() as session:
-            # Single query for all counts
             from sqlalchemy import case
 
-            stats = (await session.execute(
-                select(
-                    func.count(UserDB.id).label("total_users"),
-                    func.count(ProjectDB.id).label("total_projects"),
-                    func.count(TaskDB.id).label("total_tasks"),
-                    func.count(case((TaskDB.status == "processing", 1))).label("active_tasks"),
-                    func.count(case((TaskDB.status == "pending", 1))).label("pending_tasks"),
-                    func.count(case((TaskDB.status == "failed", 1))).label("failed_tasks"),
-                    func.count(case((TaskDB.status == "success", 1))).label("completed_tasks"),
-                )
-                .select_from(UserDB)
-                .outerjoin(ProjectDB)
-                .outerjoin(TaskDB)
-            )).one()
+            total_users = (await session.execute(
+                select(func.count(UserDB.id))
+            )).scalar() or 0
 
-            total_users, total_projects, total_tasks, active_tasks, pending_tasks, failed_tasks, completed_tasks = stats
+            total_projects = (await session.execute(
+                select(func.count(ProjectDB.id))
+            )).scalar() or 0
+
+            total_tasks = (await session.execute(
+                select(func.count(TaskDB.id))
+            )).scalar() or 0
+
+            active_tasks = (await session.execute(
+                select(func.count(TaskDB.id)).where(TaskDB.status == "processing")
+            )).scalar() or 0
+
+            pending_tasks = (await session.execute(
+                select(func.count(TaskDB.id)).where(TaskDB.status == "pending")
+            )).scalar() or 0
+
+            failed_tasks = (await session.execute(
+                select(func.count(TaskDB.id)).where(TaskDB.status == "failed")
+            )).scalar() or 0
+
+            completed_tasks = (await session.execute(
+                select(func.count(TaskDB.id)).where(TaskDB.status == "success")
+            )).scalar() or 0
 
             return DashboardStatsResponse(
                 total_users=total_users,

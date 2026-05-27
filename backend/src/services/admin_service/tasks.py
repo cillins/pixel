@@ -60,7 +60,7 @@ class TaskManagementService:
             # Get total count
             total = (await session.execute(
                 select(func.count()).select_from(query.subquery())
-            )).one()
+            )).scalar()
 
             # Apply sorting
             if sort_by == "created_at":
@@ -219,7 +219,7 @@ class TaskManagementService:
             provider_counts = {p[0]: p[1] for p in providers}
 
             # Total count
-            total = (await session.execute(select(func.count()).select_from(TaskDB))).one()
+            total = (await session.execute(select(func.count()).select_from(TaskDB))).scalar()
 
             # Success rate
             success_count = status_counts.get("success", 0)
