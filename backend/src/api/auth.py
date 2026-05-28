@@ -10,13 +10,19 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Request, Response, UploadFile
 from PIL import Image
 from pydantic import BaseModel, EmailStr, Field
 
+from src.auth.cookie_utils import (
+    clear_auth_cookies,
+    get_refresh_token_from_request,
+    set_auth_cookies,
+)
 from src.auth.dependencies import UserAuth, get_current_user
 from src.auth.jwt import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
+    REFRESH_TOKEN_EXPIRE_DAYS,
     create_token_pair,
     verify_token,
 )
@@ -109,12 +115,13 @@ class UserInfoResponse(BaseModel):
 
 
 @router.post("/login", response_model=ResponseModel)
-async def login(request: LoginRequest, http_request: Request):
+async def login(request: LoginRequest, http_request: Request, response: Response):
     """
     用户登录
 
     支持使用用户名或邮箱登录。
     成功返回 access_token 和 refresh_token。
+    refresh token 同时设置到 HttpOnly cookie 中。
     """
     try:
         # 使用 authenticate_user 方法验证用户（包含密码验证）
@@ -152,6 +159,15 @@ async def login(request: LoginRequest, http_request: Request):
             user_agent=http_request.headers.get("user-agent"),
         )
 
+        # 设置认证 cookie（refresh_token HttpOnly + __pixel_session + __pixel_access）
+        set_auth_cookies(
+            response,
+            refresh_token=tokens.refresh_token,
+            access_token=tokens.access_token,
+            access_max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+            refresh_max_age=REFRESH_TOKEN_EXPIRE_DAYS * 86400,
+        )
+
         logger.info(f"User logged in: {user.username} ({user.id})")
 
         return ResponseModel(
@@ -173,11 +189,12 @@ async def login(request: LoginRequest, http_request: Request):
 
 
 @router.post("/register", response_model=ResponseModel)
-async def register(request: RegisterRequest, http_request: Request):
+async def register(request: RegisterRequest, http_request: Request, response: Response):
     """
     用户注册
 
     创建新用户账号，用户名和邮箱必须唯一。
+    refresh token 设置到 HttpOnly cookie 中。
     """
     try:
         # 检查用户名是否已存在
@@ -201,13 +218,22 @@ async def register(request: RegisterRequest, http_request: Request):
             session_id=session_id,
             session_family_id=session_family_id,
         )
-        session_service.create_session(
+        await session_service.create_session(
             user_id=user.id,
             refresh_token=tokens.refresh_token,
             session_id=session_id,
             session_family_id=session_family_id,
             ip_address=http_request.client.host if http_request.client else None,
             user_agent=http_request.headers.get("user-agent"),
+        )
+
+        # 设置认证 cookie
+        set_auth_cookies(
+            response,
+            refresh_token=tokens.refresh_token,
+            access_token=tokens.access_token,
+            access_max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+            refresh_max_age=REFRESH_TOKEN_EXPIRE_DAYS * 86400,
         )
 
         logger.info(f"User registered: {user.username} ({user.id})")
@@ -231,15 +257,34 @@ async def register(request: RegisterRequest, http_request: Request):
 
 
 @router.post("/refresh", response_model=ResponseModel)
-async def refresh_token(request: RefreshTokenRequest, http_request: Request):
+async def refresh_token(
+    http_request: Request,
+    response: Response,
+    request: Optional[RefreshTokenRequest] = None,
+):
     """
     刷新 access token
 
     使用 refresh token 获取新的 access token。
+    优先从 HttpOnly cookie 读取 refresh token，回退到请求体（向后兼容）。
     """
     try:
+        # 优先从 cookie 获取 refresh token，回退到请求体（向后兼容）
+        token_value = get_refresh_token_from_request(http_request)
+        if not token_value and request and request.refresh_token:
+            token_value = request.refresh_token
+            logger.debug("Refresh token provided via request body (legacy mode)")
+
+        if not token_value:
+            raise AppException(
+                code=ErrorCode.UNAUTHORIZED,
+                message="Refresh token is missing",
+                status_code=401,
+                details={"headers": {"WWW-Authenticate": "Bearer"}},
+            )
+
         # 验证 refresh token（检查黑名单）
-        payload = await verify_token(request.refresh_token, token_type="refresh")
+        payload = await verify_token(token_value, token_type="refresh")
         if not payload:
             raise AppException(
                 code=ErrorCode.UNAUTHORIZED,
@@ -275,9 +320,9 @@ async def refresh_token(request: RefreshTokenRequest, http_request: Request):
             session_family_id=payload.sfid,
         )
 
-        rotated_session = session_service.rotate_refresh_token(
+        rotated_session = await session_service.rotate_refresh_token(
             payload.sid,
-            request.refresh_token,
+            token_value,
             tokens.refresh_token,
             new_session_id=new_session_id,
             ip_address=http_request.client.host if http_request.client else None,
@@ -290,6 +335,15 @@ async def refresh_token(request: RefreshTokenRequest, http_request: Request):
                 status_code=401,
                 details={"headers": {"WWW-Authenticate": "Bearer"}},
             )
+
+        # 设置新的认证 cookie
+        set_auth_cookies(
+            response,
+            refresh_token=tokens.refresh_token,
+            access_token=tokens.access_token,
+            access_max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+            refresh_max_age=REFRESH_TOKEN_EXPIRE_DAYS * 86400,
+        )
 
         user_data = None
         if user:
@@ -343,7 +397,7 @@ async def get_current_session(
     session_data = None
 
     if payload and payload.sid:
-        session_db = session_service.get_session(payload.sid)
+        session_db = await session_service.get_session(payload.sid)
         if session_db and session_db.user_id == current_user.id:
             session_data = _serialize_session(session_db, current_session_id=payload.sid)
 
@@ -394,7 +448,7 @@ async def revoke_session(
     current_user: UserAuth = Depends(get_current_user),
 ):
     payload = await _get_access_payload(http_request)
-    revoked = session_service.revoke_user_session(
+    revoked = await session_service.revoke_user_session(
         current_user.id,
         session_id,
         reason="user_revoke",
@@ -429,13 +483,16 @@ async def revoke_session(
 
 @router.post("/logout", response_model=ResponseModel)
 async def logout(
-    request: RefreshTokenRequest, http_request: Request, current_user: UserAuth = Depends(get_current_user)
+    http_request: Request,
+    response: Response,
+    request: Optional[RefreshTokenRequest] = None,
+    current_user: UserAuth = Depends(get_current_user),
 ):
     """
     用户登出
 
     将当前 access token 和 refresh token 加入黑名单，使其失效。
-    客户端也需要清除本地存储的 token。
+    清除所有认证 cookie。
     """
     try:
         access_token = _extract_bearer_token(http_request)
@@ -446,14 +503,22 @@ async def logout(
                 reason="logout",
             )
 
-        # 撤销 refresh token（如果提供）
+        # 获取 refresh token：优先从 cookie，回退到请求体
+        refresh_token_value = get_refresh_token_from_request(http_request)
+        if not refresh_token_value and request and request.refresh_token:
+            refresh_token_value = request.refresh_token
+
+        # 撤销 refresh token（如果可用）
         revoked_refresh = False
-        if request.refresh_token:
-            refresh_payload = await verify_token(request.refresh_token, token_type="refresh")
+        if refresh_token_value:
+            refresh_payload = await verify_token(refresh_token_value, token_type="refresh")
             if refresh_payload and refresh_payload.sid:
-                session_service.revoke_session(refresh_payload.sid, reason="logout")
-            await get_token_blacklist_service().revoke_token(request.refresh_token, reason="logout")
+                await session_service.revoke_session(refresh_payload.sid, reason="logout")
+            await get_token_blacklist_service().revoke_token(refresh_token_value, reason="logout")
             revoked_refresh = True
+
+        # 清除所有认证 cookie
+        clear_auth_cookies(response)
 
         logger.info(f"User logged out: {current_user.username} ({current_user.id})")
 
@@ -468,7 +533,8 @@ async def logout(
         )
     except Exception as e:
         logger.error(f"Logout error: {e}")
-        # 即使撤销失败也返回成功，因为客户端应该清除本地 token
+        # 即使撤销失败也清除 cookie 并返回成功
+        clear_auth_cookies(response)
         return ResponseModel(message="Logged out successfully")
 
 
@@ -479,11 +545,16 @@ class LogoutAllRequest(BaseModel):
 
 
 @router.post("/logout-all", response_model=ResponseModel)
-async def logout_all_devices(request: LogoutAllRequest, current_user: UserAuth = Depends(get_current_user)):
+async def logout_all_devices(
+    response: Response,
+    request: LogoutAllRequest,
+    current_user: UserAuth = Depends(get_current_user),
+):
     """
     从所有设备登出
 
     撤销该用户的所有 Token，使用户在所有设备上登出。
+    清除当前设备的认证 cookie。
     """
     try:
         # 撤销该用户所有 token
@@ -492,6 +563,9 @@ async def logout_all_devices(request: LogoutAllRequest, current_user: UserAuth =
             current_user.id,
             reason="logout_all",
         )
+
+        # 清除当前设备的认证 cookie
+        clear_auth_cookies(response)
 
         logger.info(f"User logged out from all devices: {current_user.username} ({current_user.id})")
 

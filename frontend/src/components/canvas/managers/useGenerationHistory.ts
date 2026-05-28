@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useProjectStore } from '@lib/store/project';
 import { loadCanvasStateFromStorage } from '../services/storage';
-import { useCanvasStore } from '@lib/store/canvasStore';
+import { useCanvasStore } from '@lib/store/canvas';
 import { getHistoryKey } from './persistenceUtils';
 import { logger } from '@/lib/utils/logger';
 

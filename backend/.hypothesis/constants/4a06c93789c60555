@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/auth/models.py
+# hypothesis_version: 6.151.5
+
+['Access token 过期时间（秒）', 'JWT ID，用于 token 撤销', 'access', 'bearer', '会话 ID', '会话族 ID', '权限范围', '用户 ID', '签发时间戳', '过期时间戳']

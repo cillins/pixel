@@ -89,11 +89,6 @@ class AuthMiddleware(BaseHTTPMiddleware):
         if auth_header.startswith("Bearer "):
             return auth_header[7:]
 
-        # 从 query parameter (用于特殊场景，如直接链接分享)
-        token = request.query_params.get("token")
-        if token:
-            return token
-
         # 从 cookie
         token = request.cookies.get("access_token")
         if token:

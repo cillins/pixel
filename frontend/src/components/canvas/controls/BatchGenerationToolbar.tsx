@@ -11,7 +11,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { cn } from '@/utils';
-import { useCanvasStore } from '@/lib/store/canvasStore';
+import { useCanvasStore } from '@/lib/store/canvas';
 import { GenerationsService } from '@/lib/api';
 import { logger } from '@/lib/utils/logger';
 import { AppNodeType, NodeType } from '../types/node';

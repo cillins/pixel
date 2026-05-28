@@ -25,6 +25,9 @@ if os.path.exists(STORAGE_CONFIG_PATH):
 PY_PORT = int(os.getenv("PY_PORT", "8000"))
 NODE_ENV = os.getenv("NODE_ENV", "development")
 
+# Grace period (seconds) before resetting stuck projects on startup
+STUCK_PROJECT_GRACE_PERIOD = int(os.getenv("STUCK_PROJECT_GRACE_PERIOD", "300"))
+
 # CORS Configuration
 ALLOWED_ORIGINS = [o for o in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if o]
 DEV_ALLOWED_ORIGINS = [

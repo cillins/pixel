@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/middlewares/response_formatter.py
+# hypothesis_version: 6.151.5
+
+['/docs', '/health', '/metrics', '/openapi.json', '/redoc', 'application/json', 'code', 'content-encoding', 'content-length', 'content-type', 'message', 'metadata', 'request_id', 'timestamp']

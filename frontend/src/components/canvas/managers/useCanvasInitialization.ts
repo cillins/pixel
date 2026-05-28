@@ -5,7 +5,7 @@ import { useProjectStore } from '@/lib/store/project';
 import { useCanvasContext } from '../CanvasContext';
 import { loadCanvasStateFromStorage } from '../services/storage';
 import { useReactFlow, Edge } from '@xyflow/react';
-import { useCanvasStore } from '@/lib/store/canvasStore';
+import { useCanvasStore } from '@/lib/store/canvas';
 import { 
     useProjectCanvases, 
     useAssetCanvas, 

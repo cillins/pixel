@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/utils';
 import { TasksService } from '@/lib/api';
-import { useCanvasStore } from '@/lib/store/canvasStore';
+import { useCanvasStore } from '@/lib/store/canvas';
 import { logger } from '@/lib/utils/logger';
 
 interface GenerationTask {

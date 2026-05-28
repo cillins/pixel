@@ -7,7 +7,7 @@ import { zhCN } from 'date-fns/locale';
 import { CheckCircle2, Laptop, Loader2, RefreshCw, ShieldAlert, Smartphone, Trash2 } from 'lucide-react';
 
 import { listSessions, revokeSession, type SessionInfo } from '@/lib/api/auth';
-import { useAuthStore } from '@/store/authStore';
+import { useAuthStore } from '@/lib/store/authStore';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';

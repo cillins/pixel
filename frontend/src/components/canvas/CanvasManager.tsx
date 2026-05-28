@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { useReactFlow } from '@xyflow/react';
-import { useCanvasStore } from '@/lib/store/canvasStore';
+import { useCanvasStore } from '@/lib/store/canvas';
 import { useProjectStore } from '@/lib/store/project';
 import { CanvasContext, CanvasContextType } from './CanvasContext';
 import { useCanvasInitialization } from './managers/useCanvasInitialization';

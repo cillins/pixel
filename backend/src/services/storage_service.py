@@ -58,13 +58,17 @@ class LocalStorageProvider(StorageProvider):
         os.makedirs(self.root_dir, exist_ok=True)
 
     def _get_full_path(self, path: str) -> str:
+        # Reject empty or root-resolving paths
+        if not path or path in (".", "/"):
+            raise ValueError(f"Invalid storage path: {path!r}")
         # Remove leading slash if present to join correctly
         if path.startswith("/"):
             path = path[1:]
-        full_path = os.path.abspath(os.path.join(self.root_dir, path))
+        # Use realpath to resolve symlinks and prevent symlink-based escapes
+        full_path = os.path.realpath(os.path.join(self.root_dir, path))
         # Prevent path traversal attacks (e.g., ../../etc/passwd)
-        root = os.path.abspath(self.root_dir)
-        if not full_path.startswith(root + os.sep) and full_path != root:
+        root = os.path.realpath(self.root_dir)
+        if not full_path.startswith(root + os.sep):
             raise ValueError(f"Path traversal attempt detected: {path}")
         return full_path
 

@@ -42,17 +42,15 @@ class AgentScopeService:
             cls._instance = super(AgentScopeService, cls).__new__(cls)
         return cls._instance
 
-    def __init__(self, enable_skills: bool = True, user_id: Optional[str] = None):
+    def __init__(self, enable_skills: bool = True):
         """初始化 AgentScope 服务
 
         Args:
             enable_skills: 是否启用 skills（推荐开启）
-            user_id: 当前用户 ID，用于生成工具的 API key 获取
         """
         if not self._initialized:
             self.enable_skills = enable_skills
             self._model = None
-            self.user_id = user_id
 
             self.init_agentscope()
             self._initialized = True
@@ -91,10 +89,16 @@ class AgentScopeService:
         except Exception as e:
             logger.error(f"CRITICAL: Failed to initialize AgentScope: {e}", exc_info=True)
 
-    async def stream_chat(self, messages: List[Dict[str, Any]]) -> AsyncGenerator[str, None]:
+    async def stream_chat(
+        self, messages: List[Dict[str, Any]], user_id: Optional[str] = None
+    ) -> AsyncGenerator[str, None]:
         """流式对话处理
 
         使用单智能体 + skills 架构
+
+        Args:
+            messages: 对话消息列表
+            user_id: 当前用户 ID，用于获取用户的 API key
         """
         # Ensure initialization
         if not self._initialized:
@@ -113,10 +117,12 @@ class AgentScopeService:
             history_msgs.append(Msg(name=role, content=content, role=role))
 
         # Single ReActAgent + Skills
-        async for chunk in self._stream_chat_single_agent(history_msgs):
+        async for chunk in self._stream_chat_single_agent(history_msgs, user_id=user_id):
             yield chunk
 
-    async def _stream_chat_single_agent(self, history_msgs: List[Msg]) -> AsyncGenerator[str, None]:
+    async def _stream_chat_single_agent(
+        self, history_msgs: List[Msg], user_id: Optional[str] = None
+    ) -> AsyncGenerator[str, None]:
         """处理单智能体 + skills 模式的对话
 
         使用 AgentScope 官方推荐的单智能体 + Skills 架构：
@@ -137,7 +143,7 @@ class AgentScopeService:
 
         # 获取统一的 Toolkit（单例，包含所有工具和 Skills）
         # 符合 AgentScope 官方最佳实践
-        toolkit = ToolkitFactory.get_toolkit(skill_domains=["general"], user_id=self.user_id)
+        toolkit = ToolkitFactory.get_toolkit(skill_domains=["general"], user_id=user_id)
 
         # 构建系统提示词
         system_prompt = SYSTEM_PROMPT

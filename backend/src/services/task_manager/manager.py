@@ -482,8 +482,8 @@ class UnifiedTaskManager:
         # 获取任务配置
         config = self.task_configs.get(task_db.type, TaskConfig())
 
-        # 获取信号量（并发控制）
-        semaphore = self._semaphores.get(task_db.type, asyncio.Semaphore(5))
+        # 获取信号量（并发控制）— 使用 setdefault 确保信号量被持久化到 dict 中
+        semaphore = self._semaphores.setdefault(task_db.type, asyncio.Semaphore(config.max_concurrent))
 
         # 初始化重试历史（如果不存在）
         if not task_db.result:

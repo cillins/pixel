@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useCanvasStore } from '@/lib/store/canvasStore';
+import { useCanvasStore } from '@/lib/store/canvas';
 import { AppNodeData } from '../types/node';
 
 // Node types that support editing via bottom bar

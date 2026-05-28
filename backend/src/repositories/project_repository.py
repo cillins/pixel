@@ -1,4 +1,5 @@
 import logging
+import time
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -279,31 +280,50 @@ class ProjectRepository(BaseRepository[ProjectDB]):
         """Count projects by user ID."""
         return self.count(user_id=user_id)
 
-    def reset_stuck_status(self) -> int:
-        """重置s projects stuck in 'initializing' or 'processing' state to 'failed'.
-        Returns the number of projects reset.
+    def reset_stuck_status(self, grace_period_seconds: int = 300) -> List[Dict]:
+        """Reset projects stuck in 'initializing' or 'processing' state to 'failed'.
+
+        Only resets projects whose updated_at is older than grace_period_seconds,
+        to avoid killing recently-started long-running tasks.
+
+        Args:
+            grace_period_seconds: Minimum seconds a project must be stuck before resetting.
+
+        Returns:
+            List of dicts with info about reset projects (id, name, previous_status, stuck_seconds).
         """
+        cutoff = time.time() - grace_period_seconds
+        reset_info: List[Dict] = []
+
         with self._get_session() as session:
             statement = select(ProjectDB).where(
-                ProjectDB.status.in_(["initializing", "processing"]), ProjectDB.deleted_at.is_(None)
+                ProjectDB.status.in_(["initializing", "processing"]),
+                ProjectDB.deleted_at.is_(None),
+                ProjectDB.updated_at < cutoff,
             )
             projects = session.exec(statement).all()
-            count = 0
+
             for project in projects:
+                stuck_seconds = int(time.time() - project.updated_at)
+                reset_info.append({
+                    "id": project.id,
+                    "name": project.name,
+                    "previous_status": project.status,
+                    "stuck_seconds": stuck_seconds,
+                })
+
                 project.status = "failed"
-                # Append a note to description if not already present
                 note = "\n[System] Status reset to failed due to system restart."
                 if not project.description or note.strip() not in project.description:
                     project.description = (project.description or "") + note
 
                 session.add(project)
-                count += 1
 
-            if count > 0:
+            if reset_info:
                 session.commit()
-                logger.info(f"Reset {count} stuck projects to 'failed' status")
+                logger.info(f"Reset {len(reset_info)} stuck projects to 'failed' status")
 
-            return count
+            return reset_info
 
     def search_projects(self, query: str, limit: int = 50) -> List[ProjectData]:
         """搜索 projects by name or description using full-text search.

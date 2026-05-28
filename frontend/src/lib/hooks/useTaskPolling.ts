@@ -149,7 +149,7 @@ export function useTaskPolling(options: UseTaskPollingOptions = {}) {
       try {
         const response = await DefaultService.getTaskStatus(taskId);
         // BaseResponse structure: { code, message, data: { status, result, ... } }
-        const taskData = (response as any).data?.data;
+        const taskData = (response as { data?: { data?: { status?: string; result?: { urls?: string[] }; error?: string } } }).data?.data;
 
         if (!taskData) {
           throw new Error('No data returned');

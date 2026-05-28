@@ -2,7 +2,7 @@
 
 import React from 'react';
 import dynamic from 'next/dynamic';
-import { useUIStore } from '@/store/uiStore';
+import { useUIStore } from '@/lib/store/uiStore';
 import { LoadingState } from '@/components/ui/loading-state';
 
 // Lazy load SettingsModal to avoid SSR issues

@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { UserAvatar } from './UserAvatar';
 
 // Mock the auth store
-vi.mock('@/store/authStore', () => ({
+vi.mock('@/lib/store/authStore', () => ({
   useAuthStore: vi.fn(),
 }));
 
@@ -13,7 +13,7 @@ vi.mock('@/lib/api/auth', () => ({
   uploadAvatar: vi.fn(),
 }));
 
-import { useAuthStore } from '@/store/authStore';
+import { useAuthStore } from '@/lib/store/authStore';
 
 describe('UserAvatar', () => {
   it('renders login button when not authenticated', () => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useCanvasStore } from '@lib/store/canvasStore';
+import { useCanvasStore } from '@lib/store/canvas';
 import { useProjectStore } from '@lib/store/project';
 
 interface UseCanvasKeyboardProps {

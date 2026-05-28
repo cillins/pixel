@@ -53,13 +53,13 @@ import { LoadingState } from '@/components/ui/loading-state';
 import { useCanvasPersistence } from './managers/useCanvasPersistence';
 import { useGenerationHistory } from './managers/useGenerationHistory';
 import { useCanvasInteraction } from './managers/useCanvasInteraction';
-import { useCanvasStore } from '@lib/store/canvasStore';
+import { useCanvasStore } from '@lib/store/canvas';
 import { useAutoWorkflow } from './hooks/useAutoWorkflow';
 import { SaveFeedback } from './SaveFeedback';
 import { CanvasHeader } from './CanvasHeader';
 import { UserAvatar } from './UserAvatar';
 import { useModelStore } from '@lib/store/modelStore';
-import { useUIStore } from '@/store/uiStore';
+import { useUIStore } from '@/lib/store/uiStore';
 import { logger } from '@/lib/utils/logger';
 
 const log = logger.namespace('Canvas');

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
-import { useCanvasStore } from '@lib/store/canvasStore';
+import { useCanvasStore } from '@lib/store/canvas';
 
 export function useCanvasSelection() {
   const selectedNodeIds = useCanvasStore((state) => state.selectedNodeIds);

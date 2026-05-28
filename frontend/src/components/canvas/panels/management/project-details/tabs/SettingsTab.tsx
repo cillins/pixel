@@ -4,7 +4,7 @@ import { Save } from 'lucide-react';
 import { useProjectStore } from '@/lib/store/project';
 import { SelectControl, ModelSelectControl } from '@components/canvas/panels/shared/FormControls';
 import { useStyles, useModels, useUserApiKeys } from '@lib/hooks/useConfig';
-import { useAuthStore } from '@/store/authStore';
+import { useAuthStore } from '@/lib/store/authStore';
 import { Button } from '@/components/ui/button';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { DefaultService } from '@/lib/api';

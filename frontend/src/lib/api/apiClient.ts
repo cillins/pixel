@@ -1,31 +1,29 @@
 /**
- * API Client wrapper for admin pages
- * Provides axios instance compatible with the existing API pattern
+ * API Client wrapper
  *
  * Features:
  * - Automatic snake_case to camelCase conversion for responses
- * - JWT token injection from localStorage auth store
+ * - JWT token injection from memory
+ * - 401 auto-refresh with promise deduplication (on global axios)
+ * - credentials: include for cookie-based refresh token
  */
 
 import axios from 'axios';
 import {
   clearStoredSession,
   getAccessToken,
-  getStoredSession,
-  setStoredSession,
 } from '@/lib/auth/tokenManager';
+import { getRefreshPromise, shouldSkipRefresh } from '@/lib/auth/refreshManager';
+import { useAuthStore } from '@/lib/store/authStore';
 
 const baseURL = process.env.NEXT_PUBLIC_API_URL ?? '';
-const REFRESH_ENDPOINT = '/api/v1/auth/refresh';
-const LOGIN_ENDPOINT = '/api/v1/auth/login';
-const REGISTER_ENDPOINT = '/api/v1/auth/register';
-const LOGOUT_ENDPOINT = '/api/v1/auth/logout';
-
-let refreshPromise: Promise<string | null> | null = null;
 
 declare module 'axios' {
   interface InternalAxiosRequestConfig {
     _retry?: boolean;
+    skipAuthRefresh?: boolean;
+  }
+  interface AxiosRequestConfig {
     skipAuthRefresh?: boolean;
   }
 }
@@ -40,7 +38,7 @@ function toCamelCase(str: string): string {
 /**
  * Recursively convert object keys from snake_case to camelCase
  */
-function convertToCamelCase<T>(obj: unknown): T {
+export function convertToCamelCase<T>(obj: unknown): T {
   if (obj === null || obj === undefined) {
     return obj as T;
   }
@@ -66,9 +64,13 @@ export const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  // 发送 cookie 以支持 HttpOnly refresh token
+  withCredentials: true,
 });
 
-// Request interceptor: inject JWT token
+// ============================================================
+// Request interceptor: inject JWT token from memory
+// ============================================================
 api.interceptors.request.use(
   (config) => {
     const token = getAccessToken();
@@ -80,58 +82,27 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-async function refreshAccessToken(): Promise<string | null> {
-  const session = getStoredSession();
-  if (!session.refreshToken) {
-    return null;
-  }
-
-  const response = await axios.post(
-    `${baseURL}${REFRESH_ENDPOINT}`,
-    { refreshToken: session.refreshToken },
-    {
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    }
-  );
-
-  const payload = convertToCamelCase<{
-    data?: {
-      accessToken?: string;
-      refreshToken?: string;
-      expiresIn?: number;
-    };
-    accessToken?: string;
-    refreshToken?: string;
-    expiresIn?: number;
-  }>(response.data);
-  const sessionData = payload.data ?? payload;
-  const accessToken = sessionData.accessToken ?? null;
-
-  if (!accessToken) {
-    return null;
-  }
-
-  setStoredSession({
-    accessToken,
-    refreshToken: sessionData.refreshToken ?? session.refreshToken,
-    expiresAt: sessionData.expiresIn ? Date.now() + sessionData.expiresIn * 1000 : session.expiresAt,
-  });
-
-  return accessToken;
-}
-
-function shouldSkipRefresh(url?: string): boolean {
-  if (!url) {
-    return false;
-  }
-
-  return [REFRESH_ENDPOINT, LOGIN_ENDPOINT, REGISTER_ENDPOINT, LOGOUT_ENDPOINT].some((path) => url.includes(path));
-}
+// ============================================================
+// 401 处理：在 global axios 上注册拦截器
+// 这样手写的 api 实例和生成的 OpenAPI 服务都能受益
+// ============================================================
 
 async function handleUnauthorizedRedirect(): Promise<void> {
+  // 直接清除本地状态，不调用 store.logout()（避免用失效 token 请求服务端）
   clearStoredSession();
+
+  // 重置 Zustand 状态为 anonymous（不调用 logout action）
+  useAuthStore.setState({
+    user: null,
+    session: null,
+    accessToken: null,
+    refreshToken: null,
+    expiresAt: null,
+    isAuthenticated: false,
+    isLoading: false,
+    error: null,
+    status: 'anonymous',
+  });
 
   if (typeof window === 'undefined') {
     return;
@@ -142,19 +113,13 @@ async function handleUnauthorizedRedirect(): Promise<void> {
   }
 }
 
-// Response interceptor: convert snake_case to camelCase
-api.interceptors.response.use(
-  (response) => {
-    if (response.data) {
-      response.data = convertToCamelCase(response.data);
-    }
-    return response;
-  },
+/**
+ * 全局 axios 响应拦截器：处理 401 自动刷新。
+ * 注册在 axios.defaults 上，所有 axios 实例（包括生成的 OpenAPI 客户端）都会生效。
+ */
+axios.interceptors.response.use(
+  undefined, // 成功不处理
   async (error) => {
-    if (error.response?.data) {
-      error.response.data = convertToCamelCase(error.response.data);
-    }
-
     const originalRequest = error.config;
     const isUnauthorized = error.response?.status === 401;
 
@@ -168,24 +133,87 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // hydrate 尚未完成认证判定时，不处理 401 —— 让 hydrate() 来决定认证状态。
+    // status 为 'idle' 表示 hydrate 正在工作中（已设 hasHydrated=true 但还没完成刷新）。
+    // 只有 status 为 'authenticated' 时才处理 401（说明之前已确认过认证，token 刚刚失效）。
+    const { status: authStatus } = useAuthStore.getState();
+    if (authStatus !== 'authenticated') {
+      return Promise.reject(error);
+    }
+
     originalRequest._retry = true;
 
     try {
-      refreshPromise ??= refreshAccessToken().finally(() => {
-        refreshPromise = null;
-      });
-
-      const refreshedAccessToken = await refreshPromise;
+      const refreshedAccessToken = await getRefreshPromise();
       if (!refreshedAccessToken) {
         await handleUnauthorizedRedirect();
         return Promise.reject(error);
       }
 
       originalRequest.headers.Authorization = `Bearer ${refreshedAccessToken}`;
-      return api(originalRequest);
+      return axios(originalRequest);
     } catch (refreshError) {
       await handleUnauthorizedRedirect();
       return Promise.reject(refreshError);
     }
+  }
+);
+
+// ============================================================
+// api 实例 401 自动刷新拦截器
+// 注意：axios.create() 实例不继承 axios.interceptors，必须单独注册。
+// 此拦截器必须在 camelCase 拦截器之前注册（FIFO 顺序）。
+// ============================================================
+api.interceptors.response.use(
+  undefined,
+  async (error) => {
+    const originalRequest = error.config;
+    const isUnauthorized = error.response?.status === 401;
+
+    if (
+      !isUnauthorized ||
+      !originalRequest ||
+      originalRequest._retry ||
+      originalRequest.skipAuthRefresh ||
+      shouldSkipRefresh(originalRequest.url)
+    ) {
+      return Promise.reject(error);
+    }
+
+    const { status: authStatus } = useAuthStore.getState();
+    if (authStatus !== 'authenticated') {
+      return Promise.reject(error);
+    }
+
+    originalRequest._retry = true;
+
+    try {
+      const refreshedAccessToken = await getRefreshPromise();
+      if (!refreshedAccessToken) {
+        return Promise.reject(error);
+      }
+      originalRequest.headers.Authorization = `Bearer ${refreshedAccessToken}`;
+      return api(originalRequest);
+    } catch (refreshError) {
+      return Promise.reject(refreshError);
+    }
+  }
+);
+
+// ============================================================
+// api 实例专属拦截器：camelCase 转换
+// ============================================================
+api.interceptors.response.use(
+  (response) => {
+    if (response.data) {
+      response.data = convertToCamelCase(response.data);
+    }
+    return response;
+  },
+  (error) => {
+    if (error.response?.data) {
+      error.response.data = convertToCamelCase(error.response.data);
+    }
+    return Promise.reject(error);
   }
 );

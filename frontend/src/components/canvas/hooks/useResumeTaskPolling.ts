@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useCanvasStore } from '@/lib/store/canvasStore';
+import { useCanvasStore } from '@/lib/store/canvas';
 import { GenerationService } from '@/lib/services/generationService';
 import { DefaultService } from '@/lib/api';
 import { AppNodeType, NodeType, NodeStatus } from '../types/node';
@@ -18,6 +18,19 @@ export function useResumeTaskPolling() {
     const nodes = useCanvasStore((s) => s.nodes);
     const setNodes = useCanvasStore((s) => s.setNodes);
     const pollingTaskIdsRef = useRef<Set<string>>(new Set());
+    const mountedRef = useRef(true);
+    const abortRef = useRef<AbortController | null>(null);
+
+    // Cleanup on unmount
+    useEffect(() => {
+        mountedRef.current = true;
+        abortRef.current = new AbortController();
+        return () => {
+            mountedRef.current = false;
+            abortRef.current?.abort();
+            pollingTaskIdsRef.current.clear();
+        };
+    }, []);
 
     useEffect(() => {
         const working = nodes.filter(
@@ -38,7 +51,7 @@ export function useResumeTaskPolling() {
             const model = (node.data as { model?: string }).model;
 
             if (type === NodeType.LYRICS_GENERATOR) {
-                pollLyricsAndUpdate(taskId, nodeId, setNodes, pollingTaskIdsRef).catch(() => {});
+                pollLyricsAndUpdate(taskId, nodeId, setNodes, pollingTaskIdsRef, abortRef.current?.signal).catch(() => {});
                 return;
             }
 
@@ -46,6 +59,7 @@ export function useResumeTaskPolling() {
                 const taskType = generationType === 'music' ? 'music' : 'audio';
                 GenerationService.pollTask(taskId, taskType, model, 120).then((result) => {
                     pollingTaskIdsRef.current.delete(taskId);
+                    if (!mountedRef.current) return;
                     setNodes((nds) =>
                         nds.map((n) => {
                             if (n.id !== nodeId || n.type !== 'appNode') return n;
@@ -79,6 +93,7 @@ export function useResumeTaskPolling() {
             if (type === NodeType.IMAGE_GENERATOR) {
                 GenerationService.pollTask(taskId, 'image', model, 120).then((result) => {
                     pollingTaskIdsRef.current.delete(taskId);
+                    if (!mountedRef.current) return;
                     setNodes((nds) =>
                         nds.map((n) => {
                             if (n.id !== nodeId || n.type !== 'appNode') return n;
@@ -113,6 +128,7 @@ export function useResumeTaskPolling() {
             if (type === NodeType.VIDEO_GENERATOR) {
                 GenerationService.pollTask(taskId, 'video', model, 120).then((result) => {
                     pollingTaskIdsRef.current.delete(taskId);
+                    if (!mountedRef.current) return;
                     setNodes((nds) =>
                         nds.map((n) => {
                             if (n.id !== nodeId || n.type !== 'appNode') return n;
@@ -150,15 +166,17 @@ async function pollLyricsAndUpdate(
     taskId: string,
     nodeId: string,
     setNodes: (updater: (prev: AppNodeType[]) => AppNodeType[]) => void,
-    pollingTaskIdsRef: React.MutableRefObject<Set<string>>
+    pollingTaskIdsRef: React.MutableRefObject<Set<string>>,
+    signal?: AbortSignal
 ) {
     const maxAttempts = 120;
     const interval = 2000;
     let attempts = 0;
 
-    while (attempts < maxAttempts) {
+    while (attempts < maxAttempts && !signal?.aborted) {
         try {
             const taskResponse = await DefaultService.getTaskStatus(taskId);
+            if (signal?.aborted) return;
             const taskData = (taskResponse as any).data || {};
             const rawStatus = String(taskData.status || '').toLowerCase();
             const status = rawStatus === 'succeeded' ? 'success' : rawStatus;
@@ -168,6 +186,7 @@ async function pollLyricsAndUpdate(
                 const lyrics = (result.lyrics || '').toString();
                 if (lyrics.trim()) {
                     pollingTaskIdsRef.current.delete(taskId);
+                    if (signal?.aborted) return;
                     setNodes((nds) =>
                         nds.map((n) => {
                             if (n.id !== nodeId || n.type !== 'appNode') return n;
@@ -190,6 +209,7 @@ async function pollLyricsAndUpdate(
 
             if (status === 'failed' || status === 'cancelled' || status === 'canceled') {
                 pollingTaskIdsRef.current.delete(taskId);
+                if (signal?.aborted) return;
                 setNodes((nds) =>
                     nds.map((n) => {
                         if (n.id !== nodeId || n.type !== 'appNode') return n;
@@ -213,6 +233,7 @@ async function pollLyricsAndUpdate(
         attempts += 1;
     }
 
+    if (signal?.aborted) return;
     pollingTaskIdsRef.current.delete(taskId);
     setNodes((nds) =>
         nds.map((n) => {

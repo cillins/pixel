@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useCanvasStore } from '@/lib/store/canvasStore';
+import { useCanvasStore } from '@/lib/store/canvas';
 import { AppNodeData, AppNodeType } from '../types/node';
 
 export function useNodeData(id: string) {

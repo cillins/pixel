@@ -43,9 +43,13 @@ class TokenPair(BaseModel):
 
 
 class RefreshTokenRequest(BaseModel):
-    """刷新 Token 请求"""
+    """刷新 Token 请求
 
-    refresh_token: str
+    refresh_token 为可选字段：优先从 HttpOnly cookie 读取，
+    如果 cookie 不存在则回退到请求体（向后兼容）。
+    """
+
+    refresh_token: Optional[str] = None
 
 
 class UserAuth(BaseModel):

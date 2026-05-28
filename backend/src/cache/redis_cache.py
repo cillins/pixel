@@ -4,11 +4,13 @@ Redis 缓存实现
 提供缓存装饰器和缓存管理功能。
 """
 
+import base64
 import functools
 import hashlib
+import json
 import logging
-import pickle
-from datetime import timedelta
+from datetime import date, datetime, timedelta
+from decimal import Decimal
 from typing import Any, Callable, Optional, Union
 
 import redis.asyncio as redis
@@ -17,6 +19,22 @@ from redis.asyncio.client import Redis
 from src.config.settings import REDIS_ENABLED, REDIS_URL
 
 logger = logging.getLogger(__name__)
+
+# Prefix marker to distinguish JSON data from legacy pickle data
+_JSON_MARKER = b"j:"
+
+
+def _json_default(obj: Any) -> Any:
+    """JSON serializer for objects not serializable by default json code."""
+    if isinstance(obj, (datetime, date)):
+        return obj.isoformat()
+    if isinstance(obj, set):
+        return list(obj)
+    if isinstance(obj, bytes):
+        return base64.b64encode(obj).decode("ascii")
+    if isinstance(obj, Decimal):
+        return float(obj)
+    return str(obj)
 
 
 class RedisCache:
@@ -107,8 +125,14 @@ class RedisCache:
 
         try:
             data = await self._redis.get(key)
-            if data:
-                return pickle.loads(data)
+            if data is None:
+                return None
+            # Check for JSON marker to distinguish from legacy pickle data
+            if isinstance(data, bytes) and data.startswith(_JSON_MARKER):
+                return json.loads(data[len(_JSON_MARKER):].decode("utf-8"))
+            # Legacy pickle data — treat as cache miss and clean up
+            logger.warning(f"Discarding legacy pickle cache entry: {key}")
+            await self._redis.delete(key)
             return None
         except Exception as e:
             logger.error(f"Cache get error: {e}")
@@ -136,7 +160,8 @@ class RedisCache:
             elif isinstance(ttl, int):
                 expire = ttl
 
-            data = pickle.dumps(value)
+            json_bytes = json.dumps(value, default=_json_default).encode("utf-8")
+            data = _JSON_MARKER + json_bytes
             await self._redis.set(key, data, ex=expire)
             return True
         except Exception as e:

@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { CanvasContext, CanvasActionContext, CanvasContextType } from './CanvasContext';
-import { useCanvasStore } from '@/lib/store/canvasStore';
+import { useCanvasStore } from '@/lib/store/canvas';
 import { CanvasManager } from './CanvasManager';
 
 interface CanvasProvidersProps extends CanvasContextType {

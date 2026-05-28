@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from src.config.database import init_db
-from src.config.settings import DB_PATH
+from src.config.settings import DB_PATH, STUCK_PROJECT_GRACE_PERIOD
 from src.models.schemas import ProjectData
 from src.repositories.project_repository import ProjectRepository
 from src.services.storage_service import storage_manager
@@ -211,11 +211,21 @@ class ProjectManager:
     def cleanup_stuck_projects(self):
         """
         Resets projects stuck in 'initializing' or 'processing' state to 'failed' on startup.
+        Only resets projects stuck for longer than STUCK_PROJECT_GRACE_PERIOD seconds.
         """
         try:
-            count = self.repo.reset_stuck_status()
-            if count > 0:
-                logger.info(f"Cleanup: Reset {count} stuck projects to 'failed' status.")
+            reset_info = self.repo.reset_stuck_status(grace_period_seconds=STUCK_PROJECT_GRACE_PERIOD)
+            if reset_info:
+                for info in reset_info:
+                    logger.info(
+                        f"Cleanup: Reset project '{info['name']}' (id={info['id']}) "
+                        f"from '{info['previous_status']}' — stuck for {info['stuck_seconds']}s"
+                    )
+                logger.info(
+                    f"Cleanup: Reset {len(reset_info)} stuck projects (grace period: {STUCK_PROJECT_GRACE_PERIOD}s)"
+                )
+            else:
+                logger.debug("Cleanup: No stuck projects found beyond grace period.")
         except Exception as e:
             logger.error(f"Failed to cleanup stuck projects: {e}")
 

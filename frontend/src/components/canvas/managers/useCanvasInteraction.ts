@@ -5,7 +5,7 @@ import { NodeType, AppNodeType, NodeStatus, InputAsset } from '../types/node';
 import { generateImage, generateVideo, generateAudio, generateMusic, generateLyrics } from '../services/canvasService';
 import { useAssetSaver } from '../hooks/useAssetSaver';
 import { useModelStore } from '@lib/store/modelStore';
-import { useCanvasStore } from '@lib/store/canvasStore';
+import { useCanvasStore } from '@lib/store/canvas';
 import { getNodeNameCN } from '../utils';
 
 interface UseCanvasInteractionProps {

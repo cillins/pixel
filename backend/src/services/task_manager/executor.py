@@ -48,18 +48,22 @@ async def call_provider(task_db: TaskDB, user_id: str | None = None) -> Dict[str
     # 检查是否是异步任务（需要轮询）
     if hasattr(response, "status") and response.status in [TaskStatus.PENDING, TaskStatus.QUEUED]:
         if hasattr(response, "task_id") and response.task_id:
-            logger.info(f"Task {task_db.id} is async, provider task_id: {response.task_id}, status: {response.status}")
-            task_db.provider_task_id = response.task_id
+            provider_tid = str(response.task_id).strip()
+            if not provider_tid:
+                logger.warning(f"Provider returned invalid task_id: {response.task_id!r} for task {task_db.id}")
+            else:
+                logger.info(f"Task {task_db.id} is async, provider task_id: {provider_tid}, status: {response.status}")
+                task_db.provider_task_id = provider_tid
 
-            poll_interval, poll_attempts = _get_poll_config(service, task_db)
-            response = await poll_provider_task(
-                service,
-                response.task_id,
-                task_db.type,
-                max_attempts=poll_attempts,
-                interval=poll_interval,
-                user_id=task_db.user_id,
-            )
+                poll_interval, poll_attempts = _get_poll_config(service, task_db)
+                response = await poll_provider_task(
+                    service,
+                    provider_tid,
+                    task_db.type,
+                    max_attempts=poll_attempts,
+                    interval=poll_interval,
+                    user_id=task_db.user_id,
+                )
 
     result = extract_result(response, task_db.type)
 

@@ -25,7 +25,7 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # JWT 配置
 JWT_ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
 REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7"))
 
 # 密钥配置（生产环境必须从环境变量获取）
@@ -245,9 +245,9 @@ async def verify_token(token: str, token_type: str = "access", check_blacklist: 
                     logger.warning(f"Token has been revoked: {payload.get('jti')}")
                     return None
             except Exception as e:
-                # Fail-secure: 黑名单不可用时拒绝 token，防止已撤销的 token 被使用
-                logger.error(f"Failed to check token blacklist, rejecting token: {e}")
-                return None
+                # Fail-open: 黑名单不可用时依赖 JWT 签名验证和过期时间
+                # Access Token 有效期 15 分钟，已撤销 Token 最多在 Redis 宕机期间继续使用
+                logger.warning(f"Token blacklist unavailable, skipping revocation check: {e}")
 
         return TokenPayload(**payload)
 

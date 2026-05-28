@@ -463,11 +463,21 @@ async def security_headers_middleware(request: Request, call_next: Callable) -> 
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
 
     # CSP - Restrict resource loading
-    # 注意: Adjust this based on your frontend requirements
+    from src.config.settings import NODE_ENV
+
+    is_production = NODE_ENV == "production"
+
+    # Build CSP directives based on environment
+    # Production uses strict policy; development allows unsafe-inline/eval for HMR
+    if is_production and not request.url.path.startswith("/admin"):
+        script_src = "script-src 'self'"
+    else:
+        script_src = "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+
     csp_directives = [
         "default-src 'self'",
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval'",  # Allow inline scripts for development
-        "style-src 'self' 'unsafe-inline'",  # Allow inline styles
+        script_src,
+        "style-src 'self' 'unsafe-inline'",  # Tailwind/Radix require inline styles
         "img-src 'self' data: https:",  # Allow images from self, data URIs, and HTTPS
         "font-src 'self' data:",
         "connect-src 'self' https:",  # Allow API calls to self and HTTPS endpoints
@@ -475,6 +485,8 @@ async def security_headers_middleware(request: Request, call_next: Callable) -> 
         "base-uri 'self'",
         "form-action 'self'",
     ]
+    if is_production:
+        csp_directives.append("upgrade-insecure-requests")
     response.headers["Content-Security-Policy"] = "; ".join(csp_directives)
 
     # X-Frame-Options - Prevent clickjacking

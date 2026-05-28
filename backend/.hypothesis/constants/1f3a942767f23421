@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/utils/circuit_breaker.py
+# hypothesis_version: 6.151.5
+
+[60.0, 'T', 'closed', 'failure_count', 'failure_threshold', 'half_open', 'open', 'provider_id', 'recovery_timeout', 'state', 'success_count']

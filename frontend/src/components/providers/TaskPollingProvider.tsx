@@ -2,8 +2,8 @@
 
 import { createContext, useContext, ReactNode, useCallback, useRef, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { useTaskPolling, PollingTask, TaskState } from '@/hooks/useTaskPolling';
-import { useAuthStore } from '@/store/authStore';
+import { useTaskPolling, PollingTask, TaskState } from '@/lib/hooks/useTaskPolling';
+import { useAuthStore } from '@/lib/store/authStore';
 import { logger } from '@/lib/utils/logger';
 
 interface TaskPollingContextType {

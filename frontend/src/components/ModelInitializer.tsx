@@ -3,7 +3,8 @@
 import { useEffect, useRef, useMemo } from 'react';
 import { useModelStore } from '@lib/store/modelStore';
 import { useModels, useUserApiKeys, CONFIG_KEYS } from '@lib/hooks/useConfig';
-import { useAuthStore } from '@/store/authStore';
+import { useAuthStore } from '@/lib/store/authStore';
+import { initProactiveRefresh } from '@/lib/auth/refreshManager';
 import { useQueryClient } from '@tanstack/react-query';
 import { logger } from '@/lib/utils/logger';
 
@@ -13,12 +14,25 @@ export function ModelInitializer() {
     const setModels = useModelStore((state) => state.setModels);
     const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
     const hydrate = useAuthStore((s) => s.hydrate);
+    const initCrossTabSync = useAuthStore((s) => s.initCrossTabSync);
     const queryClient = useQueryClient();
 
     // Hydrate auth state on mount
     useEffect(() => {
         hydrate();
     }, [hydrate]);
+
+    // Initialize cross-tab auth sync on mount
+    useEffect(() => {
+        const cleanup = initCrossTabSync();
+        return cleanup;
+    }, [initCrossTabSync]);
+
+    // Initialize proactive token refresh (timer + visibility API)
+    useEffect(() => {
+        const cleanup = initProactiveRefresh();
+        return cleanup;
+    }, []);
     // useModels auto-fetches on mount (enabled: true by default). No manual refetch needed.
     const { data, isLoading, error } = useModels();
     const { data: apiKeys } = useUserApiKeys(isAuthenticated);

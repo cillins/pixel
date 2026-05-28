@@ -65,19 +65,23 @@ class ResponseFormatterMiddleware(BaseHTTPMiddleware):
                     if "request_id" not in data["metadata"]:
                         data["metadata"]["request_id"] = request.state.request_id
 
-                # 创建新的响应 - 排除 content-length 让框架重新计算
-                new_headers = {
-                    k: v for k, v in response.headers.items() if k.lower() not in ("content-length", "content-encoding")
-                }
-                return JSONResponse(content=data, status_code=response.status_code, headers=new_headers)
+                # 创建新的响应，使用 headers.append 保留多值 headers（如多个 Set-Cookie）
+                new_response = JSONResponse(content=data, status_code=response.status_code)
+                for key, value in response.headers.items():
+                    if key.lower() in ("content-length", "content-encoding", "content-type"):
+                        continue
+                    new_response.headers.append(key, value)
+                return new_response
 
             # 如果不是 BaseResponse 格式,不做修改
-            new_headers = {
-                k: v for k, v in response.headers.items() if k.lower() not in ("content-length", "content-encoding")
-            }
-            return Response(
-                content=body, status_code=response.status_code, headers=new_headers, media_type=response.media_type
+            new_response = Response(
+                content=body, status_code=response.status_code, media_type=response.media_type
             )
+            for key, value in response.headers.items():
+                if key.lower() in ("content-length", "content-encoding", "content-type"):
+                    continue
+                new_response.headers.append(key, value)
+            return new_response
 
         except Exception as e:
             # 如果处理失败,返回原始响应

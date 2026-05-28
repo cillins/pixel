@@ -4,6 +4,7 @@
 提供 JWT Token 认证、OAuth2 集成和 HTTP 轮询状态查询。
 """
 
+from src.auth.cookie_utils import clear_auth_cookies, get_refresh_token_from_request, set_auth_cookies
 from src.auth.dependencies import (
     get_current_active_user,
     get_current_user,
@@ -34,6 +35,10 @@ __all__ = [
     "require_permissions",
     # Middleware
     "AuthMiddleware",
+    # Cookie utilities
+    "set_auth_cookies",
+    "clear_auth_cookies",
+    "get_refresh_token_from_request",
     # Models
     "UserAuth",
     "TokenData",

@@ -12,6 +12,11 @@ const clientLogger = logger.namespace('client');
  */
 OpenAPI.BASE = process.env.NEXT_PUBLIC_API_URL ?? '';
 
+/**
+ * 发送 cookie 以支持 HttpOnly refresh token
+ */
+OpenAPI.WITH_CREDENTIALS = true;
+
 clientLogger.debug('OpenAPI.BASE configured');
 
 /**

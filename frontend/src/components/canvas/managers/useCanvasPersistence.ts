@@ -4,7 +4,7 @@ import { saveCanvasStateToStorage } from '../services/storage';
 import { AppNodeType } from '../types/node';
 import { Edge } from '@xyflow/react';
 import { getStorageKey, getHistoryKey } from './persistenceUtils';
-import { useCanvasStore } from '@/lib/store/canvasStore';
+import { useCanvasStore } from '@/lib/store/canvas';
 import { useMutation } from '@tanstack/react-query';
 import { CanvasMetadata } from '@/types';
 import { logger } from '@/lib/utils/logger';

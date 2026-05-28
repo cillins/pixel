@@ -7,12 +7,12 @@ vi.mock('@/lib/api/auth', () => ({
   revokeSession: vi.fn(),
 }));
 
-vi.mock('@/store/authStore', () => ({
+vi.mock('@/lib/store/authStore', () => ({
   useAuthStore: vi.fn(),
 }));
 
 import { listSessions } from '@/lib/api/auth';
-import { useAuthStore } from '@/store/authStore';
+import { useAuthStore } from '@/lib/store/authStore';
 import { SessionsTab } from './SessionsTab';
 
 describe('SessionsTab', () => {

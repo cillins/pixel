@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/middlewares/security.py
+# hypothesis_version: 6.151.5
+
+[0.2, 300, 1800, 3600, 5000, 6000, 10000, ',', '/admin', '1; mode=block', '; ', 'DENY', 'PATCH', 'POST', 'PUT', 'Permissions-Policy', 'Referrer-Policy', 'X-Forwarded-For', 'X-Frame-Options', 'X-XSS-Protection', "base-uri 'self'", 'blocked', "default-src 'self'", 'details', 'error', 'error_code', 'failed_attempts', "form-action 'self'", 'http', 'identifier', 'ip_address', 'message', 'nosniff', 'path', 'production', 'reason', 'requests_per_minute', "script-src 'self'", 'threshold', 'unknown']

@@ -158,22 +158,6 @@ class ModelRegistry:
             return cls._defaults.get(model_type)
 
     @classmethod
-    def get_config(cls, name: str) -> Optional[Dict[str, Any]]:
-        """Get the configuration dictionary for a specific model service."""
-        with cls._lock:
-            resolved_name = cls._resolve_name(name)
-            if not resolved_name:
-                return None
-
-            factory = cls._factories.get(resolved_name)
-            if factory:
-                config = factory.config
-                if hasattr(config, "model_dump"):
-                    return config.model_dump()
-                return config
-            return None
-
-    @classmethod
     def get_all_configs(cls) -> Dict[str, Dict[str, Any]]:
         """Get all registered service configurations."""
         configs = {}

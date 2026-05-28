@@ -46,8 +46,11 @@ async def chat_completions(request: ChatCompletionRequest, current_user: UserAut
     messages_payload = [m.model_dump() for m in request.messages]
 
     try:
-        agent_service = AgentScopeService(user_id=current_user.id)
-        return StreamingResponse(agent_service.stream_chat(messages_payload), media_type="text/event-stream")
+        agent_service = AgentScopeService()
+        return StreamingResponse(
+            agent_service.stream_chat(messages_payload, user_id=current_user.id),
+            media_type="text/event-stream",
+        )
     except Exception as e:
         logger.error(f"AgentScope service error: {e}", exc_info=True)
         raise BusinessException(ErrorCode.GENERATION_FAILED, "Chat completion failed", {"reason": str(e)})

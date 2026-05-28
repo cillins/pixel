@@ -61,13 +61,16 @@ else:
 @event.listens_for(engine, "before_cursor_execute")
 def before_cursor_execute(conn, cursor, statement, parameters, context, executemany):
     """记录 query start time."""
-    conn.info.setdefault("query_start_time", []).append(time.time())
+    conn.info["query_start_time"] = time.time()
 
 
 @event.listens_for(engine, "after_cursor_execute")
 def after_cursor_execute(conn, cursor, statement, parameters, context, executemany):
     """日志 slow queries."""
-    total_time = time.time() - conn.info["query_start_time"].pop()
+    start = conn.info.pop("query_start_time", None)
+    if start is None:
+        return  # Mismatched event pair (e.g. exception before before_cursor_execute)
+    total_time = time.time() - start
 
     if total_time > SLOW_QUERY_THRESHOLD:
         logger.warning(
@@ -78,6 +81,14 @@ def after_cursor_execute(conn, cursor, statement, parameters, context, executema
                 "parameters": str(parameters)[:200] if parameters else None,
             },
         )
+
+
+@event.listens_for(engine, "handle_error")
+def handle_error(exception_context):
+    """清理慢查询计时器，防止异常后栈不平衡。"""
+    conn = exception_context.connection
+    if conn is not None:
+        conn.info.pop("query_start_time", None)
 
 
 def init_db():

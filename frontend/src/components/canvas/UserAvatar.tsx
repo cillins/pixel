@@ -14,13 +14,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Progress } from '@/components/ui/progress';
-import { useAuthStore } from '@/store/authStore';
+import { useAuthStore } from '@/lib/store/authStore';
 import { getAccessToken } from '@/lib/auth/tokenManager';
-import { useUpload } from '@/hooks/useUpload';
+import { useUpload } from '@/lib/hooks/useUpload';
 import { getAvatarUploadUrl } from '@/lib/api/urls';
 import { toast } from 'sonner';
 import { logger } from '@/lib/utils/logger';
-import { useUIStore } from '@/store/uiStore';
+import { useUIStore } from '@/lib/store/uiStore';
 
 export function UserAvatar() {
   const router = useRouter();

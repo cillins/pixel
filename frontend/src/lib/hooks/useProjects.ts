@@ -2,7 +2,7 @@
  * Projects Hook
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ProjectsService } from '@/lib/api/services/ProjectsService';
 import { ProjectData } from '@/types';
 
@@ -14,6 +14,12 @@ interface ApiResponse<T> {
 
 interface ProjectListResponse {
   items: ProjectData[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 export const projectKeys = {
@@ -25,23 +31,34 @@ export const projectKeys = {
 };
 
 export const useProjectListInfinite = (limit: number = 20) => {
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey: projectKeys.lists(),
-    queryFn: async () => {
-      const response = await ProjectsService.listProjects();
-      // API returns { data: { items: [...] }, meta: {...} }
-      // After camelCase conversion, response.data.items contains the projects
+    queryFn: async ({ pageParam = 1 }) => {
+      const response = await ProjectsService.listProjects(pageParam, limit);
       const listData = (response as ApiResponse<ProjectListResponse>).data;
-      return listData?.items || [];
+      return {
+        items: listData?.items || [],
+        totalPages: listData?.pagination?.totalPages || 1,
+        page: listData?.pagination?.page || pageParam,
+      };
+    },
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      if (lastPage.page < lastPage.totalPages) {
+        return lastPage.page + 1;
+      }
+      return undefined;
     },
   });
 
-  // Return expected structure for page component
+  // Flatten all pages into a single array
+  const projects = query.data?.pages.flatMap((page) => page.items) || [];
+
   return {
-    projects: query.data || [],
-    hasNextPage: false,
-    fetchNextPage: () => {},
-    isFetchingNextPage: query.isFetching,
+    projects,
+    hasNextPage: query.hasNextPage ?? false,
+    fetchNextPage: query.fetchNextPage,
+    isFetchingNextPage: query.isFetchingNextPage,
     isLoading: query.isLoading,
     refetch: query.refetch,
   };

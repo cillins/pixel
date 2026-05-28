@@ -1,0 +1,4 @@
+# file: /Users/cillin/Code/pixel/backend/src/config/settings.py
+# hypothesis_version: 6.151.5
+
+[',', '..', '0', '1', '300', '8000', 'ALLOW_DEV_ORIGINS', 'CORS_ALLOWED_ORIGINS', 'DASHSCOPE_API_KEY', 'DATABASE_URL', 'DATA_DIR', 'DB_PATH', 'GOOGLE_API_KEY', 'JWT_SECRET_KEY', 'KLING_ACCESS_KEY', 'KLING_API_BASE', 'KLING_SECRET_KEY', 'MIDJOURNEY_API_KEY', 'MIDJOURNEY_PROXY_URL', 'MINIMAX_API_KEY', 'MINIMAX_GROUP_ID', 'MODELSCOPE_API_TOKEN', 'NODE_ENV', 'OPENAI_API_KEY', 'OPENAI_BASE_URL', 'OSS_BUCKET', 'OSS_ENDPOINT', 'OSS_REGION', 'OTLP_ENDPOINT', 'PY_PORT', 'REDIS_ENABLED', 'REDIS_URL', 'SENTRY_DSN', 'STORAGE_TYPE', 'TRACING_ENABLED', 'VOLCENGINE_API_KEY', 'YOUCHUAN_APP_ID', 'YOUCHUAN_SECRET_KEY', 'canvas', 'change-me', 'data', 'development', 'local', 'oss-cn-shanghai', 'pixel.db', 'production', 'projects', 'r', 'storage.json', 'uploads', 'your-secret-key-here']
