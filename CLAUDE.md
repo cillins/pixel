@@ -29,9 +29,9 @@ pytest tests/test_models.py                # Single test file
 pytest -k "test_name"                      # Single test by name
 pytest --cov=src                           # With coverage
 
-# Code quality
-black src/ && isort src/                   # Format
-flake8 src/ && mypy src/                   # Lint
+# Code quality (ruff handles format + import-sort + lint; see pyproject.toml)
+ruff format src/                           # Format
+ruff check src/ --fix                      # Lint + auto-fix (incl. isort)
 ```
 
 ### Frontend
@@ -86,9 +86,9 @@ The `ModelRegistry.get()` method creates fresh instances each call (factory patt
 
 The `UnifiedTaskManager` (`src/services/task_manager/`) handles async generation tasks with priority queues, concurrency control, exponential backoff retries, and Prometheus metrics. Tasks are persisted in `TaskDB` with statuses: pending, processing, success, failed, timeout, retrying.
 
-### Agent Engine
+### Script Analysis Pipeline
 
-`src/services/agent_engine/` contains an AgentScope-based multi-agent system for script analysis and creative workflows. Skills are organized under `skills/` with film production (storyboarding, cinematography, screenwriting, sound design) and general (canvas workflow, project management, creative generation) categories.
+`src/services/script/pipeline/` contains the script analysis pipeline that uses LLM calls (via `openai.AsyncOpenAI`) for novel summarization, character/scene/prop extraction, deduplication, storyboard generation, and screenplay adaptation. The `LLMClient` class handles structured output via function calling with JSON mode fallback.
 
 ### Frontend Architecture
 
@@ -125,9 +125,9 @@ Applied in order: error handler → request tracking → response formatter → 
 - Soft delete pattern: `deleted_at` field, not physical deletion
 - Codebase has Chinese comments throughout (bilingual)
 - Redis is optional — gates rate limiting and security monitoring features
-- The chat router is mounted at root (not `/api/v1`) for OpenAI-compatible `/chat/completions` access
-- An admin UI is available via `sqladmin` at the `/admin` path
+- An admin UI is available via `sqladmin` at the `/admin` path; backend admin endpoints live under `src/api/admin/` (dashboard, projects, settings, tasks, users)
 - The frontend API client has two layers: auto-generated services (`src/lib/api/`) and a hand-written axios wrapper (`src/lib/api/apiClient.ts`) that handles JWT injection and token refresh — do not hand-edit the generated files
+- Sentry is wired in both ends: `sentry-sdk[fastapi]` in backend (`SENTRY_DSN` env), `@sentry/nextjs` in frontend (`sentry.{client,server,edge}.config.ts`)
 
 ## Documentation
 
