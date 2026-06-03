@@ -66,13 +66,11 @@ from src.api import (
     auth,
     canvas,
     canvas_metadata,
-    chat,
     config,
     generations,
     health,
     projects,
     prompt_templates,
-    skills,
     storage,
     storage_admin,
     tasks,
@@ -355,7 +353,6 @@ app.include_router(generations.router, prefix="/api/v1", tags=["generations"])
 app.include_router(canvas.router, prefix="/api/v1", tags=["canvas"])
 app.include_router(canvas_metadata.router, prefix="/api/v1", tags=["canvas-metadata"])
 app.include_router(tasks.router, prefix="/api/v1", tags=["tasks"])
-app.include_router(skills.router, prefix="/api/v1", tags=["skills"])
 app.include_router(auth.router, prefix="/api/v1", tags=["auth"])
 app.include_router(user_api_keys.router, prefix="/api/v1", tags=["user-api-keys"])
 app.include_router(admin.router, prefix="/api/v1", tags=["admin"])
@@ -363,17 +360,12 @@ app.include_router(prompt_templates.router, prefix="/api/v1", tags=["prompt-temp
 app.include_router(audit_logs.router, prefix="/api/v1", tags=["audit-logs"])
 app.include_router(storage_admin.router, prefix="/api/v1", tags=["admin-storage"])
 
-# 存储 and chat routers have their own prefixes, so we add /api/v1 before them
-# This results in /api/v1/storage/* and /api/v1/chat/*
+# 存储 router has its own prefix, so we add /api/v1 before it
+# This results in /api/v1/storage/*
 app.include_router(storage.router, prefix="/api/v1")
-app.include_router(chat.router, prefix="/api/v1")
 
 # 健康检查 routes (no prefix, used for k8s probes and monitoring)
 app.include_router(health.router)
-
-# Chat 同时挂载到根路径：兼容 OpenAI 客户端直连 /chat/completions（无 /api/v1 前缀）
-# 与 /api/v1/chat/* 共用同一 router，仅路径不同
-app.include_router(chat.router, include_in_schema=False)
 
 # --- API Endpoints ---
 # 注意: Health check and metrics endpoints are now in health.py controller

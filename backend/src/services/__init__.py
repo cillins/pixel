@@ -2,7 +2,6 @@
 Services Package
 
 包含所有业务逻辑服务模块：
-- agent_engine: Agent 引擎服务
 - task_manager: 统一任务管理器
 - admin_service: 管理后台服务
 - provider: AI 模型提供商

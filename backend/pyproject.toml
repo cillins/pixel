@@ -1,7 +1,7 @@
 [project]
 name = "backend"
 version = "0.1.0"
-description = "Pixel AI platform backend — multi-agent comic/video generation with multi-provider support"
+description = "Pixel AI platform backend — AI-powered comic/video generation with multi-provider support"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -21,7 +21,9 @@ dependencies = [
     "google-generativeai>=0.8.4",
     "sqlmodel>=0.0.31",
     "alembic>=1.17.2",
-    "agentscope>=1.0.11",
+    "dashscope>=1.14.0",
+    "openai>=1.50.0",
+    "json-repair>=0.55.0",
     "redis>=5.0.0",
     "prometheus-client>=0.20.0",
     "opentelemetry-api>=1.25.0",

@@ -4,13 +4,8 @@ import logging
 from typing import Any, Dict, List, Optional
 
 import json_repair
-from agentscope.agent import ReActAgent
-from agentscope.formatter import OpenAIChatFormatter
-from agentscope.message import Msg
-from tenacity import retry, stop_after_attempt, wait_exponential
 
 from src.constants.common import CAMERA_MOVEMENTS, CHARACTER_GENDERS, CHARACTER_ROLES, SHOT_TYPES, TRANSITIONS
-from src.services.provider.agentscope_adapter import PixelAgentScopeModel
 from src.services.provider.registry import ModelRegistry, ModelType
 
 from ..models import (
@@ -45,6 +40,7 @@ from ..prompts import (
 )
 from ..utils import build_context, clean_json_string
 from .config import GENERATION_OPTIONS
+from .llm_client import LLMClient, LLMResponse
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +59,7 @@ class ScriptAnalysisPipeline:
         self.model_name = model_name or "qwen-plus"
         self.provider = provider
 
-        # Resolve provider and model_name for PixelAgentScopeModel(provider, model_name)
+        # Resolve provider and model_name for LLMClient
         if "/" in self.model_name:
             self.provider, self.model_name = self.model_name.split("/", 1)
         else:
@@ -85,49 +81,51 @@ class ScriptAnalysisPipeline:
 
         self._base_url = base_url
         self._api_key = api_key
-        # 延迟初始化 model_config，避免启动时需要 API Key
-        self._model_config = None
+        # 延迟初始化 LLMClient，避免启动时需要 API Key
+        self._client: Optional[LLMClient] = None
 
     @property
-    def model_config(self):
-        """延迟初始化模型配置"""
-        if self._model_config is None:
-            overrides = {}
-            if self._base_url:
-                overrides["base_url"] = self._base_url
-            if self._api_key:
-                overrides["api_key"] = self._api_key
-
-            self._model_config = PixelAgentScopeModel(provider=self.provider, model_name=self.model_name, **overrides)
-        return self._model_config
+    def client(self) -> LLMClient:
+        """延迟初始化 LLM 客户端"""
+        if self._client is None:
+            self._client = LLMClient(
+                provider=self.provider,
+                model_name=self.model_name,
+                base_url=self._base_url,
+                api_key=self._api_key,
+            )
+        return self._client
 
     def set_api_key(self, api_key: str):
         """动态设置 API Key（用于纯用户密钥模式）"""
         self._api_key = api_key
-        if self._model_config is not None:
-            self._model_config.set_api_key(api_key)
+        if self._client is not None:
+            self._client.set_api_key(api_key)
 
-    def _create_agent(self, name: str, sys_prompt: str) -> ReActAgent:
-        return ReActAgent(
-            name=name,
-            sys_prompt=sys_prompt,
-            model=self.model_config,
-            formatter=OpenAIChatFormatter(),
-        )
+    async def _call_llm(
+        self, system_prompt: str, user_message: str, response_model: Any = None
+    ) -> LLMResponse:
+        """Send a chat request via LLMClient with optional structured output."""
+        return await self.client.chat(system_prompt, user_message, response_model=response_model)
 
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10))
-    async def _call_agent_with_retry(self, agent, msg, structured_model=None):
-        return await agent(msg, structured_model=structured_model)
+    def _parse_llm_response(self, response: LLMResponse, response_model: Any) -> Any:
+        """Parse LLM response, preferring pre-parsed structured output."""
+        # LLMClient already parsed the structured output if response_model was provided
+        if response.parsed is not None:
+            return response.parsed
 
-    def _salvage_novel_summary_from_response(self, response: Msg) -> tuple:
+        # Fallback: parse raw content
+        content = response.content
+        try:
+            return json_repair.loads(content)
+        except Exception as e:
+            logger.warning(f"json_repair failed, trying standard cleanup: {e}")
+            cleaned = clean_json_string(content)
+            return json.loads(cleaned)
+
+    def _salvage_novel_summary_from_response(self, response: LLMResponse) -> tuple:
         """从 response 的 content 中尝试提取标题和摘要（用于 generate_response 参数为空时的兜底）。"""
         content = response.content
-        if isinstance(content, list):
-            text_content = ""
-            for item in content:
-                if isinstance(item, dict) and item.get("type") == "text":
-                    text_content += item.get("text", "")
-            content = text_content
         if not content or not isinstance(content, str):
             return "", ""
         content = content.strip()
@@ -141,29 +139,6 @@ class ScriptAnalysisPipeline:
             return "未命名", lines[0]
         return lines[0], "\n".join(lines[1:])
 
-    async def _parse_agent_response(self, response: Msg, response_model: Any) -> Any:
-        """辅助函数 to parse structured output from agent response."""
-        # Check if metadata contains the parsed object
-        if hasattr(response, "metadata") and response.metadata:
-            if hasattr(response.metadata, "model_dump"):
-                return response.metadata.model_dump()
-            return response.metadata
-
-        # Fallback: Parse content manually
-        content = response.content
-        if isinstance(content, list):
-            text_content = ""
-            for item in content:
-                if isinstance(item, dict) and item.get("type") == "text":
-                    text_content += item.get("text", "")
-            content = text_content
-
-        try:
-            return json_repair.loads(content)
-        except Exception as e:
-            logger.warning(f"json_repair failed, trying standard cleanup: {e}")
-            cleaned = clean_json_string(content)
-            return json.loads(cleaned)
 
     def _normalize_extraction_result(self, result: Any, list_key: str) -> Dict[str, Any]:
         """Normalize agent response to dict with list_key, is_complete, continuation_context.
@@ -222,11 +197,9 @@ class ScriptAnalysisPipeline:
             )
 
         prompt = SUMMARIZER_PROMPT.format(language=language, context_instruction=context_instruction)
-        agent = self._create_agent("Summarizer", prompt)
 
-        msg = Msg(name="user", content=novel_text, role="user")
-        response = await self._call_agent_with_retry(agent, msg, structured_model=NovelSummary)
-        result = await self._parse_agent_response(response, NovelSummary)
+        response = await self._call_llm(prompt, novel_text, response_model=NovelSummary)
+        result = self._parse_llm_response(response, NovelSummary)
         # 防御：模型有时会调用 generate_response 但传空参数 {}，导致校验失败；此处对缺失字段做兜底
         if not isinstance(result, dict) or not result.get("title") or not result.get("summary"):
             fallback_title, fallback_summary = self._salvage_novel_summary_from_response(response)
@@ -266,7 +239,7 @@ class ScriptAnalysisPipeline:
     async def _run_iterative_character_extraction(
         self, text: str, summary: str, language: str, known_characters: List = None, max_iterations: int = 10
     ) -> List[Dict]:
-        """Iteratively extract characters with ReAct Agent."""
+        """Iteratively extract characters with LLM."""
         all_characters = []
         current_text = text
         iteration = 0
@@ -296,9 +269,6 @@ class ScriptAnalysisPipeline:
                 emotion_en=emotion_en,
             )
 
-            # 创建 agent
-            agent = self._create_agent(f"CharacterExtractor_Iter{iteration}", prompt_char)
-
             # Prepare message
             if iteration == 1:
                 msg_content = text
@@ -324,11 +294,9 @@ class ScriptAnalysisPipeline:
 {text}
 """
 
-            msg = Msg(name="user", content=msg_content, role="user")
-
             try:
-                response = await self._call_agent_with_retry(agent, msg, structured_model=CharacterList)
-                raw_result = await self._parse_agent_response(response, CharacterList)
+                response = await self._call_llm(prompt_char, msg_content, response_model=CharacterList)
+                raw_result = self._parse_llm_response(response, CharacterList)
                 result = self._normalize_extraction_result(raw_result, "characters")
 
                 iteration_characters = result.get("characters", [])
@@ -370,7 +338,7 @@ class ScriptAnalysisPipeline:
     async def _run_iterative_scene_extraction(
         self, text: str, summary: str, language: str, known_scenes: List = None, max_iterations: int = 10
     ) -> List[Dict]:
-        """Iteratively extract scenes with ReAct Agent."""
+        """Iteratively extract scenes with LLM."""
         all_scenes = []
         current_text = text
         iteration = 0
@@ -401,8 +369,6 @@ class ScriptAnalysisPipeline:
                 weather_en=weather_en,
             )
 
-            agent = self._create_agent(f"SceneExtractor_Iter{iteration}", prompt_scene)
-
             if iteration == 1:
                 msg_content = text
             else:
@@ -427,11 +393,9 @@ class ScriptAnalysisPipeline:
 {text}
 """
 
-            msg = Msg(name="user", content=msg_content, role="user")
-
             try:
-                response = await self._call_agent_with_retry(agent, msg, structured_model=SceneList)
-                raw_result = await self._parse_agent_response(response, SceneList)
+                response = await self._call_llm(prompt_scene, msg_content, response_model=SceneList)
+                raw_result = self._parse_llm_response(response, SceneList)
                 result = self._normalize_extraction_result(raw_result, "scenes")
 
                 iteration_scenes = result.get("scenes", [])
@@ -472,7 +436,7 @@ class ScriptAnalysisPipeline:
     async def _run_iterative_prop_extraction(
         self, text: str, summary: str, language: str, known_props: List = None, max_iterations: int = 10
     ) -> List[Dict]:
-        """Iteratively extract props with ReAct Agent."""
+        """Iteratively extract props with LLM."""
         all_props = []
         current_text = text
         iteration = 0
@@ -485,8 +449,6 @@ class ScriptAnalysisPipeline:
 
             context_prop = build_context(summary, known_props=known_props)
             prompt_prop = PROP_EXTRACTOR_PROMPT.format(language=language, context_instruction=context_prop)
-
-            agent = self._create_agent(f"PropExtractor_Iter{iteration}", prompt_prop)
 
             if iteration == 1:
                 msg_content = text
@@ -512,11 +474,9 @@ class ScriptAnalysisPipeline:
 {text}
 """
 
-            msg = Msg(name="user", content=msg_content, role="user")
-
             try:
-                response = await self._call_agent_with_retry(agent, msg, structured_model=PropList)
-                raw_result = await self._parse_agent_response(response, PropList)
+                response = await self._call_llm(prompt_prop, msg_content, response_model=PropList)
+                raw_result = self._parse_llm_response(response, PropList)
                 result = self._normalize_extraction_result(raw_result, "props")
 
                 iteration_props = result.get("props", [])
@@ -559,12 +519,9 @@ class ScriptAnalysisPipeline:
 
         items_str = json.dumps(assets, ensure_ascii=False, indent=2)
         prompt = DEDUPLICATOR_PROMPT.format(asset_type=asset_type, language=language)
-        agent = self._create_agent(f"Deduplicator_{asset_type}", prompt)
 
-        msg = Msg(name="user", content=items_str, role="user")
-        response = await self._call_agent_with_retry(agent, msg, structured_model=DeduplicationResult)
-
-        res_data = await self._parse_agent_response(response, DeduplicationResult)
+        response = await self._call_llm(prompt, items_str, response_model=DeduplicationResult)
+        res_data = self._parse_llm_response(response, DeduplicationResult)
 
         final_assets = []
         id_mapping = {}
@@ -589,21 +546,8 @@ class ScriptAnalysisPipeline:
     ) -> str:
         """Optimize prompt."""
         system_prompt = self._get_optimization_prompt(target_type, template, language)
-        agent = self._create_agent("PromptOptimizer", system_prompt)
-
-        msg = Msg(name="user", content=prompt, role="user")
-        response = await self._call_agent_with_retry(agent, msg)
-
-        # 清理 up response content if it's a list (AgentScope change)
-        content = response.content
-        if isinstance(content, list):
-            text_content = ""
-            for item in content:
-                if isinstance(item, dict) and item.get("type") == "text":
-                    text_content += item.get("text", "")
-            content = text_content
-
-        return content
+        response = await self._call_llm(system_prompt, prompt)
+        return response.content
 
     async def run_style_recommendation(self, novel_text: str, available_styles: List[str]) -> Dict[str, Any]:
         """Recommend an art style based on novel text.
@@ -631,13 +575,10 @@ Respond in JSON format:
 }}
 """.format(styles="\n".join([f"- {s}" for s in available_styles]))
 
-        agent = self._create_agent("StyleRecommender", system_prompt)
-
-        msg = Msg(name="user", content=f"Novel text:\n{novel_text[:5000]}", role="user")
-        response = await self._call_agent_with_retry(agent, msg)
+        response = await self._call_llm(system_prompt, f"Novel text:\n{novel_text[:5000]}")
 
         try:
-            result = await self._parse_agent_response(response, dict)
+            result = json_repair.loads(response.content)
             return {"style_name": result.get("style_name", ""), "reasoning": result.get("reasoning", "")}
         except Exception as e:
             logger.error(f"Failed to parse style recommendation: {e}")
@@ -648,10 +589,10 @@ Respond in JSON format:
 
     async def run_script_discussion(self, novel_text: str, language: str = "Chinese") -> Dict[str, Any]:
         """Generate adaptation guidance before screenplay drafting."""
-        agent = self._create_agent("ScriptDiscussionLead", SCRIPT_DISCUSSION_PROMPT.format(language=language))
-        msg = Msg(name="user", content=novel_text[:20000], role="user")
-        response = await self._call_agent_with_retry(agent, msg, structured_model=ScriptDiscussion)
-        result = await self._parse_agent_response(response, ScriptDiscussion)
+        response = await self._call_llm(
+            SCRIPT_DISCUSSION_PROMPT.format(language=language), novel_text[:20000], response_model=ScriptDiscussion
+        )
+        result = self._parse_llm_response(response, ScriptDiscussion)
         if isinstance(result, dict):
             return result
         return {
@@ -676,10 +617,8 @@ Respond in JSON format:
             dialogue_guidelines="\n".join(f"- {item}" for item in (dialogue_guidelines or [])) or "- 保持对白自然。",
             language=language,
         )
-        agent = self._create_agent("ScreenplayWriter", system_prompt)
-        msg = Msg(name="user", content=source_text[:20000], role="user")
-        response = await self._call_agent_with_retry(agent, msg, structured_model=ScreenplayDraft)
-        result = await self._parse_agent_response(response, ScreenplayDraft)
+        response = await self._call_llm(system_prompt, source_text[:20000], response_model=ScreenplayDraft)
+        result = self._parse_llm_response(response, ScreenplayDraft)
         if isinstance(result, dict):
             return result
         return {
@@ -846,6 +785,7 @@ Respond in JSON format:
         all_storyboards = []
         current_text = novel_text
         iteration = 0
+        is_complete = True
 
         logger.info(f"Starting iterative storyboard generation for text of length {len(novel_text)}")
 
@@ -854,9 +794,6 @@ Respond in JSON format:
             logger.info(
                 f"Storyboard generation iteration {iteration}/{max_iterations}, processing text length: {len(current_text)}"
             )
-
-            # 创建 agent for this iteration
-            agent = self._create_agent(f"StoryboardArtist_Iter{iteration}", system_prompt)
 
             # Prepare message with continuation context if this is not the first iteration
             if iteration == 1:
@@ -880,11 +817,9 @@ Respond in JSON format:
 {current_text}
 """
 
-            msg = Msg(name="user", content=msg_content, role="user")
-
             try:
-                response = await self._call_agent_with_retry(agent, msg, structured_model=StoryboardList)
-                result = await self._parse_agent_response(response, StoryboardList)
+                response = await self._call_llm(system_prompt, msg_content, response_model=StoryboardList)
+                result = self._parse_llm_response(response, StoryboardList)
 
                 # 提取 storyboards from this iteration
                 iteration_storyboards = result.get("storyboards", [])
@@ -953,15 +888,12 @@ Respond in JSON format:
         }
 
     async def run_chapter_splitting(self, novel_text: str, language: str = "Chinese") -> Dict[str, Any]:
-        """Split novel text into chapters using agent."""
+        """Split novel text into chapters using LLM."""
         prompt = CHAPTER_SPLITTER_PROMPT.format(language=language, context_instruction="")
-        agent = self._create_agent("ChapterSplitter", prompt)
 
         # Truncate if too long (simple safety, ideally should chunk)
-        # 假设这是用于较短文本或模型处理长上下文的情况
-        msg = Msg(name="user", content=novel_text, role="user")
-        response = await self._call_agent_with_retry(agent, msg, structured_model=ChapterList)
-        return await self._parse_agent_response(response, ChapterList)
+        response = await self._call_llm(prompt, novel_text, response_model=ChapterList)
+        return self._parse_llm_response(response, ChapterList)
 
     def _get_optimization_prompt(self, target_type, template, language):
         """获取 optimization system prompt based on target type and template."""
@@ -985,4 +917,4 @@ Respond in JSON format:
             system_prompt = OPTIMIZATION_PROMPT_DEFAULT
 
         return system_prompt.format(language=language)
-        return system_prompt.format(language=language)
+

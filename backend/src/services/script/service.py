@@ -5,7 +5,6 @@ import uuid
 from typing import Any, Dict, List, Optional
 
 from src.models.schemas import ScriptResponse, Storyboard
-from src.services.agent_engine import AgentScopeService
 from src.services.provider.registry import ModelRegistry
 from src.services.user_api_key_service import user_api_key_service
 
@@ -17,12 +16,6 @@ logger = logging.getLogger(__name__)
 
 class ScriptService:
     def __init__(self):
-        # Ensure AgentScope is initialized via the main service
-        try:
-            AgentScopeService().init_agentscope()
-        except Exception as e:
-            logger.warning(f"Failed to trigger AgentScopeService init: {e}")
-
         # 延迟初始化 pipeline，避免启动时需要 API Key
         self._pipeline = None
 
