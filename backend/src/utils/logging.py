@@ -176,7 +176,6 @@ def setup_logging(level: str = "INFO", use_json: bool = True, log_file: str = No
     logging.getLogger("openai").setLevel(logging.WARNING)  # Suppress OpenAI SDK debug logs
     logging.getLogger("httpcore").setLevel(logging.WARNING)  # Suppress HTTP connection pool logs
     logging.getLogger("urllib3").setLevel(logging.WARNING)  # Suppress urllib3 debug logs
-    logging.getLogger("agentscope").setLevel(logging.INFO)  # AgentScope info only
 
     root_logger.info(
         "Logging configured", extra={"extra_fields": {"level": level, "json_format": use_json, "log_file": log_file}}

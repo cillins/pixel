@@ -54,11 +54,6 @@ if ! uv run python -c "import fastapi" 2>/dev/null; then
     MISSING_DEPS=true
 fi
 
-if ! uv run python -c "import agentscope" 2>/dev/null; then
-    echo -e "${RED}❌ agentscope 缺失${NC}"
-    MISSING_DEPS=true
-fi
-
 if [ "$MISSING_DEPS" = true ]; then
     echo ""
     echo -e "${YELLOW}⚠️  检测到缺失依赖，正在同步...${NC}"
