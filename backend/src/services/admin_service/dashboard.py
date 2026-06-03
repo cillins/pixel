@@ -36,7 +36,6 @@ class DashboardService:
     async def get_dashboard_stats(self) -> DashboardStatsResponse:
         """Get dashboard statistics"""
         async with get_async_session_context() as session:
-            from sqlalchemy import case
 
             total_users = (await session.execute(
                 select(func.count(UserDB.id))

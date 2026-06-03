@@ -14,7 +14,7 @@ import logging
 import threading
 import time
 from collections import defaultdict
-from typing import Callable, Dict, Optional, Set
+from typing import Callable, Dict, Optional
 
 from fastapi import Request, Response, status
 from fastapi.responses import JSONResponse

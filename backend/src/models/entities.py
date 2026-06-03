@@ -2,9 +2,9 @@ import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
+from pydantic import field_validator
 from sqlalchemy import Index
 from sqlmodel import JSON, Column, Field, Relationship, SQLModel
-from pydantic import field_validator
 
 # We use TEXT for JSON fields in SQLite because SQLite doesn't have a native JSON type
 # but SQLAlchemy can handle the serialization if we assume it's JSON.
