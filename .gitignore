@@ -46,6 +46,7 @@ test-results/
 backend/data/
 backend/.dev_jwt_secret
 
-# Claude Code
+# AI Coding Tools
 .omc/
 .claude/
+.qoder/
