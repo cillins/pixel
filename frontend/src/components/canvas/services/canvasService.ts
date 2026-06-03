@@ -10,7 +10,6 @@ import { useModelStore } from '@lib/store/modelStore';
 import { DefaultService } from '@lib/api';
 import { ImageGenerationService, VideoGenerationService, AudioGenerationService, MusicGenerationService, LyricsGenerationService } from '@lib/services/generationService';
 import { AnalysisService } from '@lib/services/analysisService';
-import { ChatService } from '@lib/services/chatService';
 import { urlToBase64 as utilsUrlToBase64, extractLastFrame as utilsExtractLastFrame } from '@/utils/mediaUtils';
 import { logger } from '@/lib/utils/logger';
 
@@ -270,28 +269,7 @@ export const transcribeAudio = async (audioData: string): Promise<string> => {
     return await AudioGenerationService.transcribe(audioData);
 };
 
-export const connectLiveSession = async (
-    onAudioData: (base64: string) => void,
-    onClose: () => void
-): Promise<any> => {
-    return await ChatService.connectLiveSession(onAudioData, onClose);
-};
-
-
 // --- Stubs for Assistant/Analysis (until backend supports them) ---
-
-export const sendChatMessage = async (
-    history: { role: 'user' | 'model', parts: { text: string }[] }[], 
-    newMessage: string,
-    options?: { 
-        isThinkingMode?: boolean, 
-        isStoryboard?: boolean, 
-        isHelpMeWrite?: boolean,
-        onChunk?: (text: string) => void
-    }
-): Promise<string> => {
-    return await ChatService.sendChatMessage(history, newMessage, options);
-};
 
 export const analyzeVideo = async (videoData: string, prompt: string, model?: string): Promise<string> => {
     return await AnalysisService.analyzeVideo(videoData, prompt, model);

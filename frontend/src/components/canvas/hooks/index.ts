@@ -25,7 +25,6 @@ export { useUndoRedo } from './useUndoRedo';
 export { useAssetSaver } from './useAssetSaver';
 export { useAutoWorkflow } from './useAutoWorkflow';
 export { useCanvasContext } from '../CanvasContext';
-export { useAgentCanvasActions } from './useAgentCanvasActions';
 export { useInteractionDefaults } from './useInteractionDefaults';
 export { useInteractionEditMode } from './useInteractionEditMode';
 export { useResumeTaskPolling } from './useResumeTaskPolling';

@@ -92,10 +92,6 @@ const nextConfig = {
                 destination: `${API_URL}/storage/:path*`,
             },
             {
-                source: '/chat/:path*',
-                destination: `${API_URL}/chat/:path*`,
-            },
-            {
                 source: '/health',
                 destination: `${API_URL}/health`,
             }
