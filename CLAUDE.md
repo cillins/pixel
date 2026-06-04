@@ -9,6 +9,7 @@ Pixel is an AI-powered platform for creating comics and videos from scripts. It 
 ## Repository Structure
 
 - `backend/` — FastAPI (Python 3.12+), SQLModel/SQLAlchemy, Alembic migrations, AgentScope agents
+- `backend-nest/` — NestJS 11 (TypeScript) port-in-progress, see `feat/nestjs-migration` branch. Shares Postgres + Redis with the Python backend during cutover.
 - `frontend/` — Next.js 15 (App Router), React 19, Tailwind CSS, Zustand, @xyflow/react (canvas), TanStack Query
 
 ## Common Commands
@@ -54,6 +55,32 @@ pnpm e2e                  # Playwright E2E tests
 # Regenerate API types after backend changes (requires backend running at localhost:8000)
 pnpm gen:api
 ```
+
+### Backend-Nest (NestJS port — `feat/nestjs-migration`)
+
+```bash
+cd backend-nest
+pnpm install                                # Install deps
+pnpm run start:dev                          # Dev server with watch (localhost:8001)
+pnpm run build && node dist/src/main.js     # Production-style run
+pnpm prisma:generate                        # Refresh Prisma client after schema edits
+pnpm prisma:db:pull                         # Introspect an external DB (used during Phase 0)
+
+# Local Postgres (Phase 1+ dev DB — Prisma SQLite cannot represent JSON columns)
+brew install postgresql@16
+/opt/homebrew/opt/postgresql@16/bin/pg_ctl -D /opt/homebrew/var/postgresql@16 -l /tmp/pg.log start
+/opt/homebrew/opt/postgresql@16/bin/psql -d postgres -c "CREATE USER pixel WITH SUPERUSER PASSWORD 'pixel';"
+/opt/homebrew/opt/postgresql@16/bin/psql -d postgres -c "CREATE DATABASE pixeldb OWNER pixel;"
+npx prisma db push                          # Apply schema to local pixeldb
+
+# Verify JSON column round-trip
+npx tsx prisma/round-trip-test.ts
+
+# Tests
+pnpm test                                   # Jest
+```
+
+**Why Postgres for dev:** Prisma's SQLite provider does not support native `Json` columns (it emits `Unsupported("json")?` for them). Postgres' `jsonb` maps cleanly to Prisma's `Json?` with full TS typing. See `.qoder/specs/Phase_0_Progress.md` Phase 0.6.
 
 ### Docker
 
