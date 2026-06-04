@@ -1,0 +1,293 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model alembic_version {
+  version_num String @id
+}
+
+model assets {
+  id           String               @id
+  project_id   String
+  type         String
+  name         String
+  desc         String
+  tags         Json?
+  image_url    String?
+  image_urls   Json?
+  video_urls   Json?
+  deleted_at   Float?
+  image_prompt String?
+  extra_data   Json?
+  generations  Json?
+  projects     projects             @relation(fields: [project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([project_id, deleted_at], map: "idx_assets_project_deleted")
+  @@index([project_id, type], map: "idx_assets_project_type")
+  @@index([project_id], map: "ix_assets_project_id")
+}
+
+model audit_logs {
+  id            String               @id
+  user_id       String?
+  username      String?
+  action        String
+  resource_type String?
+  resource_id   String?
+  ip_address    String?
+  user_agent    String?
+  details       Json?
+  created_at    Float
+
+  @@index([resource_type], map: "ix_audit_logs_resource_type")
+  @@index([user_id], map: "ix_audit_logs_user_id")
+  @@index([action], map: "ix_audit_logs_action")
+}
+
+model canvas_metadata {
+  id                  String               @id
+  project_id          String
+  canvas_type         String
+  related_entity_type String?
+  related_entity_id   String?
+  name                String
+  description         String?
+  order_index         Int
+  is_pinned           Boolean
+  tags                Json?
+  node_count          Int
+  last_accessed_at    Float?
+  access_count        Int
+  created_at          Float
+  updated_at          Float
+  deleted_at          Float?
+  projects            projects             @relation(fields: [project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([canvas_type, related_entity_id, deleted_at], map: "idx_canvas_entity_deleted")
+  @@index([project_id, canvas_type, deleted_at], map: "idx_canvas_project_type_deleted")
+  @@index([project_id], map: "ix_canvas_metadata_project_id")
+  @@index([canvas_type], map: "ix_canvas_metadata_canvas_type")
+  @@index([related_entity_id], map: "ix_canvas_metadata_related_entity_id")
+}
+
+model canvases {
+  id            String               @id
+  project_id    String?
+  nodes         Json?
+  connections   Json?
+  groups        Json?
+  history       Json?
+  history_index Int
+  updated_at    Float
+
+  @@index([project_id], map: "ix_canvases_project_id")
+}
+
+model episodes {
+  id          String        @id
+  project_id  String
+  order_index Int
+  title       String
+  desc        String?
+  content     String?
+  status      String
+  deleted_at  Float?
+  projects    projects      @relation(fields: [project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  storyboards storyboards[]
+
+  @@index([project_id, order_index], map: "idx_episodes_project_order")
+  @@index([project_id], map: "ix_episodes_project_id")
+}
+
+model projects {
+  id              String               @id
+  name            String
+  description     String?
+  type            String
+  status          String
+  created_at      Float
+  updated_at      Float
+  deleted_at      Float?
+  user_id         String?
+  resolution      String?
+  ratio           String?
+  style_id        String?
+  style_params    Json?
+  chapters        Json?
+  progress        Json?
+  error           Json?
+  assets          assets[]
+  canvas_metadata canvas_metadata[]
+  episodes        episodes[]
+  users           users?               @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  storyboards     storyboards[]
+
+  @@index([deleted_at, status], map: "idx_projects_deleted_status")
+  @@index([user_id, deleted_at, updated_at], map: "idx_projects_user_deleted_updated")
+  @@index([user_id], map: "ix_projects_user_id")
+}
+
+model prompt_template_favorites {
+  id               String           @id
+  user_id          String
+  template_id      String
+  created_at       DateTime
+  prompt_templates prompt_templates @relation(fields: [template_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model prompt_templates {
+  name                      String
+  description               String?
+  content                   String
+  category                  String
+  tags                      String?
+  target_type               String
+  is_public                 Boolean
+  usage_count               Int
+  id                        String                      @id
+  user_id                   String?
+  created_at                DateTime
+  updated_at                DateTime
+  prompt_template_favorites prompt_template_favorites[]
+}
+
+model storyboards {
+  id                 String               @id
+  project_id         String
+  episode_id         String
+  order_index        Int
+  shot               String
+  desc               String
+  duration           String
+  type               String
+  scene_id           String?
+  character_ids      Json?
+  prop_ids           Json?
+  voiceover          String?
+  audio_desc         String?
+  audio_url          String?
+  camera_movement    String?
+  transition         String?
+  camera_angle       String?
+  lens               String?
+  focus              String?
+  lighting           String?
+  color_style        String?
+  location           String?
+  time               String?
+  original_text      String?
+  merge_image_prompt String?
+  video_prompt       String?
+  image_urls         Json?
+  video_urls         Json?
+  generations        Json?
+  deleted_at         Float?
+  episodes           episodes             @relation(fields: [episode_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  projects           projects             @relation(fields: [project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([project_id, deleted_at], map: "idx_storyboards_project_deleted")
+  @@index([episode_id, order_index], map: "idx_storyboards_episode_order")
+  @@index([episode_id], map: "ix_storyboards_episode_id")
+  @@index([project_id], map: "ix_storyboards_project_id")
+}
+
+model tasks {
+  id               String               @id
+  type             String
+  status           String
+  created_at       Float
+  updated_at       Float
+  model            String?
+  provider         String?
+  params           Json?
+  provider_task_id String?
+  result           Json?
+  error            String?
+  retry_count      Int
+  max_retries      Int
+  started_at       Float?
+  completed_at     Float?
+  user_id          String?
+  project_id       String?
+  deleted_at       Float?
+
+  @@index([project_id, status], map: "idx_tasks_project_status")
+  @@index([status, updated_at], map: "idx_tasks_status_updated")
+  @@index([type, status], map: "idx_tasks_type_status")
+  @@index([user_id, created_at], map: "idx_tasks_user_created")
+  @@index([status, created_at], map: "idx_tasks_status_created")
+  @@index([created_at], map: "ix_tasks_created_at")
+  @@index([status], map: "ix_tasks_status")
+  @@index([project_id], map: "ix_tasks_project_id")
+  @@index([type], map: "ix_tasks_type")
+  @@index([user_id], map: "ix_tasks_user_id")
+  @@index([provider], map: "ix_tasks_provider")
+}
+
+model user_api_keys {
+  id            String               @id
+  user_id       String
+  provider      String
+  encrypted_key String
+  name          String?
+  is_active     Boolean
+  created_at    Float
+  updated_at    Float
+  last_used_at  Float?
+  usage_count   Int
+  extra_config  Json?
+  users         users                @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([user_id, provider], map: "idx_apikeys_user_provider")
+  @@index([user_id], map: "ix_user_api_keys_user_id")
+  @@index([provider], map: "ix_user_api_keys_provider")
+}
+
+model user_sessions {
+  id                     String  @id
+  user_id                String
+  session_family_id      String
+  refresh_token_hash     String
+  status                 String
+  created_at             Float
+  updated_at             Float
+  expires_at             Float
+  last_used_at           Float?
+  revoked_at             Float?
+  revoked_reason         String?
+  replaced_by_session_id String?
+  ip_address             String?
+  user_agent             String?
+  device_name            String?
+  users                  users   @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([user_id], map: "ix_user_sessions_user_id")
+  @@index([session_family_id], map: "ix_user_sessions_session_family_id")
+  @@index([status], map: "ix_user_sessions_status")
+  @@index([refresh_token_hash], map: "ix_user_sessions_refresh_token_hash")
+  @@index([revoked_at], map: "ix_user_sessions_revoked_at")
+}
+
+model users {
+  id            String               @id
+  username      String               @unique(map: "ix_users_username")
+  email         String?              @unique(map: "ix_users_email")
+  password_hash String
+  is_active     Boolean
+  is_superuser  Boolean
+  permissions   Json?
+  roles         Json?
+  avatar_url    String?
+  created_at    Float
+  updated_at    Float
+  last_login    Float?
+  projects      projects[]
+  user_api_keys user_api_keys[]
+  user_sessions user_sessions[]
+}
