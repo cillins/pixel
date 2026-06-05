@@ -15,6 +15,7 @@ import { TasksModule } from './modules/tasks/tasks.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { ProvidersModule } from './modules/providers/providers.module';
 import { UserApiKeysModule } from './modules/user-api-keys/user-api-keys.module';
+import { ConfigModule } from './modules/config/config.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { UserApiKeysModule } from './modules/user-api-keys/user-api-keys.module'
     StorageModule,
     ProvidersModule,
     UserApiKeysModule,
+    ConfigModule,
     TasksModule,
   ],
   providers: [

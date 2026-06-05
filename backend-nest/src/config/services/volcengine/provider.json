@@ -1,0 +1,16 @@
+{
+    "id": "volcengine",
+    "name": "火山引擎",
+    "description": "豆包大模型",
+    "dashboard_url": "https://console.volcengine.com/ark/",
+    "helpUrl": "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey",
+    "fields": [
+        {
+            "name": "apiKey",
+            "label": "API Key",
+            "placeholder": "...",
+            "required": true,
+            "type": "password"
+        }
+    ]
+}

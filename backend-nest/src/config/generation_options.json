@@ -1,0 +1,465 @@
+{
+  "image": {
+    "aspectRatios": {
+      "label": "比例",
+      "options": [
+        { "value": "1:1", "label": "1:1 (正方形)" },
+        { "value": "3:4", "label": "3:4 (竖版)" },
+        { "value": "4:3", "label": "4:3 (横版)" },
+        { "value": "9:16", "label": "9:16 (手机竖版)" },
+        { "value": "16:9", "label": "16:9 (宽屏)" }
+      ],
+      "default": "16:9"
+    },
+    "resolutions": {
+      "label": "分辨率",
+      "options": [
+        { "value": "1K", "label": "1K (标准)", "description": "1280x720 或 1024x1024" },
+        { "value": "2K", "label": "2K (高清)", "description": "2560x1440 或 2048x2048" },
+        { "value": "4K", "label": "4K (超高清)", "description": "3840x2160 或 4096x4096" }
+      ],
+      "default": "1K"
+    },
+    "counts": {
+      "label": "生成数量",
+      "options": [
+        { "value": 1, "label": "1张" },
+        { "value": 2, "label": "2张" },
+        { "value": 3, "label": "3张" },
+        { "value": 4, "label": "4张" }
+      ],
+      "default": 1,
+      "min": 1,
+      "max": 4
+    },
+    "templates": {
+      "label": "模板类型",
+      "options": [
+        { "value": "general", "label": "通用", "description": "通用图片生成" },
+        { "value": "character_white_bg", "label": "角色白底图", "description": "角色图片，白色背景" },
+        { "value": "character_three_view", "label": "角色三视图", "description": "角色正面、侧面、背面视图" },
+        { "value": "storyboard_integrated", "label": "分镜出图", "description": "基于分镜生成图片" }
+      ],
+      "default": "general"
+    }
+  },
+  "video": {
+    "aspectRatios": {
+      "label": "比例",
+      "options": [
+        { "value": "1:1", "label": "1:1 (正方形)" },
+        { "value": "3:4", "label": "3:4 (竖版)" },
+        { "value": "4:3", "label": "4:3 (横版)" },
+        { "value": "9:16", "label": "9:16 (手机竖版)" },
+        { "value": "16:9", "label": "16:9 (宽屏)" }
+      ],
+      "default": "16:9"
+    },
+    "resolutions": {
+      "label": "分辨率",
+      "options": [
+        { "value": "720p", "label": "720P (1280x720)", "width": 1280, "height": 720 },
+        { "value": "1080p", "label": "1080P (1920x1080)", "width": 1920, "height": 1080 }
+      ],
+      "default": "1080p"
+    },
+    "durations": {
+      "label": "时长",
+      "options": [
+        { "value": "2s", "label": "2秒" },
+        { "value": "3s", "label": "3秒" },
+        { "value": "4s", "label": "4秒" },
+        { "value": "5s", "label": "5秒" },
+        { "value": "6s", "label": "6秒" },
+        { "value": "7s", "label": "7秒" },
+        { "value": "8s", "label": "8秒" },
+        { "value": "10s", "label": "10秒" }
+      ],
+      "default": "5s",
+      "description": "视频时长（秒）"
+    },
+    "counts": {
+      "label": "生成数量",
+      "options": [
+        { "value": 1, "label": "1个" },
+        { "value": 2, "label": "2个" },
+        { "value": 3, "label": "3个" },
+        { "value": 4, "label": "4个" }
+      ],
+      "default": 1,
+      "min": 1,
+      "max": 4
+    }
+  },
+  "audio": {
+    "durations": {
+      "label": "时长",
+      "options": [
+        { "value": "5s", "label": "5秒" },
+        { "value": "10s", "label": "10秒" },
+        { "value": "30s", "label": "30秒" },
+        { "value": "60s", "label": "1分钟" }
+      ],
+      "default": "10s"
+    },
+    "formats": {
+      "label": "音频格式",
+      "options": [
+        { "value": "mp3", "label": "MP3" },
+        { "value": "wav", "label": "WAV" }
+      ],
+      "default": "mp3"
+    }
+  },
+  "music": {
+    "formats": {
+      "label": "音频格式",
+      "options": [
+        { "value": "mp3", "label": "MP3" },
+        { "value": "wav", "label": "WAV" },
+        { "value": "pcm", "label": "PCM" }
+      ],
+      "default": "mp3"
+    },
+    "sampleRates": {
+      "label": "采样率",
+      "options": [
+        { "value": 16000, "label": "16kHz" },
+        { "value": 24000, "label": "24kHz" },
+        { "value": 32000, "label": "32kHz" },
+        { "value": 44100, "label": "44.1kHz" }
+      ],
+      "default": 44100
+    },
+    "bitrates": {
+      "label": "码率",
+      "options": [
+        { "value": 32000, "label": "32kbps" },
+        { "value": 64000, "label": "64kbps" },
+        { "value": 128000, "label": "128kbps" },
+        { "value": 256000, "label": "256kbps" }
+      ],
+      "default": 256000
+    },
+    "outputFormats": {
+      "label": "返回格式",
+      "options": [
+        { "value": "url", "label": "URL (24小时有效)" },
+        { "value": "hex", "label": "HEX" }
+      ],
+      "default": "url"
+    }
+  },
+  "script": {
+    "movieTones": {
+      "label": "整体基调",
+      "options": [
+        { "value": "悬疑/惊悚", "label": "悬疑/惊悚 (Suspense/Thriller)", "en": "Suspense/Thriller" },
+        { "value": "古装/权谋", "label": "古装/权谋 (Historical/Political)", "en": "Historical/Political" },
+        { "value": "现代/都市", "label": "现代/都市 (Modern/Urban)", "en": "Modern/Urban" },
+        { "value": "科幻/未来", "label": "科幻/未来 (Sci-Fi/Future)", "en": "Sci-Fi/Future" },
+        { "value": "喜剧/荒诞", "label": "喜剧/荒诞 (Comedy/Absurd)", "en": "Comedy/Absurd" },
+        { "value": "动作/犯罪", "label": "动作/犯罪 (Action/Crime)", "en": "Action/Crime" },
+        { "value": "爱情/治愈", "label": "爱情/治愈 (Romance/Healing)", "en": "Romance/Healing" },
+        { "value": "奇幻/仙侠", "label": "奇幻/仙侠 (Fantasy/Xianxia)", "en": "Fantasy/Xianxia" },
+        { "value": "现实/人文", "label": "现实/人文 (Realistic/Humanistic)", "en": "Realistic/Humanistic" }
+      ],
+      "default": "现代/都市"
+    },
+    "targetAudiences": {
+      "label": "目标受众",
+      "options": [
+        { "value": "全年龄段", "label": "全年龄段 (All Ages)", "en": "All Ages" },
+        { "value": "青少年", "label": "青少年 (Teenagers)", "en": "Teenagers" },
+        { "value": "年轻女性", "label": "年轻女性 (Young Women)", "en": "Young Women" },
+        { "value": "年轻男性", "label": "年轻男性 (Young Men)", "en": "Young Men" },
+        { "value": "成年观众", "label": "成年观众 (Adults)", "en": "Adults" },
+        { "value": "家庭观众", "label": "家庭观众 (Family)", "en": "Family" },
+        { "value": "资深影迷", "label": "资深影迷 (Cinephiles)", "en": "Cinephiles" }
+      ],
+      "default": "全年龄段"
+    }
+  },
+  "director": {
+    "narrativeStyles": {
+      "label": "叙事手法",
+      "options": [
+        { "value": "线性叙事", "label": "线性叙事 (Linear)", "en": "Linear Narrative" },
+        { "value": "非线性/插叙", "label": "非线性/插叙 (Non-linear)", "en": "Non-linear Narrative" },
+        { "value": "多线并行", "label": "多线并行 (Multi-line)", "en": "Multi-line Narrative" },
+        { "value": "倒叙", "label": "倒叙 (Flashback)", "en": "Flashback" },
+        { "value": "意识流", "label": "意识流 (Stream of Consciousness)", "en": "Stream of Consciousness" },
+        { "value": "伪纪录片", "label": "伪纪录片 (Mockumentary)", "en": "Mockumentary" }
+      ],
+      "default": "线性叙事"
+    },
+    "editingPaces": {
+      "label": "剪辑节奏",
+      "options": [
+        { "value": "缓慢/沉浸", "label": "缓慢/沉浸 (Slow/Immersive)", "en": "Slow/Immersive" },
+        { "value": "明快/流畅", "label": "明快/流畅 (Brisk/Fluid)", "en": "Brisk/Fluid" },
+        { "value": "快速/凌厉", "label": "快速/凌厉 (Fast/Sharp)", "en": "Fast/Sharp" },
+        { "value": "极速/碎片化", "label": "极速/碎片化 (Rapid/Fragmented)", "en": "Rapid/Fragmented" },
+        { "value": "舒缓/诗意", "label": "舒缓/诗意 (Soothing/Poetic)", "en": "Soothing/Poetic" }
+      ],
+      "default": "明快/流畅"
+    },
+    "styles": {
+      "label": "导演风格",
+      "options": [
+        { "value": "孔笙 (Kong Sheng)", "label": "孔笙 (厚重/写实/山海情)", "en": "Kong Sheng Style" },
+        { "value": "郑晓龙 (Zheng Xiaolong)", "label": "郑晓龙 (宫廷/传奇/甄嬛传)", "en": "Zheng Xiaolong Style" },
+        { "value": "张黎 (Zhang Li)", "label": "张黎 (历史/权谋/大明王朝)", "en": "Zhang Li Style" },
+        { "value": "辛爽 (Xin Shuang)", "label": "辛爽 (悬疑/美学/漫长的季节)", "en": "Xin Shuang Style" },
+        { "value": "王家卫 (Wong Kar-wai)", "label": "王家卫 (繁花/光影/霓虹)", "en": "Wong Kar-wai Style" },
+        { "value": "李路 (Li Lu)", "label": "李路 (史诗/人世间/人民的名义)", "en": "Li Lu Style" },
+        { "value": "曹盾 (Cao Dun)", "label": "曹盾 (视觉/长镜头/长安十二时辰)", "en": "Cao Dun Style" },
+        { "value": "王伟 (Wang Wei)", "label": "王伟 (硬汉/刑侦/白夜追凶)", "en": "Wang Wei Style" },
+        { "value": "汪俊 (Wang Jun)", "label": "汪俊 (都市/细腻/小欢喜)", "en": "Wang Jun Style" },
+        { "value": "徐纪周 (Xu Jizhou)", "label": "徐纪周 (群像/狂飙/快节奏)", "en": "Xu Jizhou Style" },
+        { "value": "吕行 (Lu Xing)", "label": "吕行 (犯罪/人性/无证之罪)", "en": "Lu Xing Style" },
+        { "value": "丁黑 (Ding Hei)", "label": "丁黑 (警察荣誉/那年花开)", "en": "Ding Hei Style" }
+      ],
+      "default": "孔笙 (Kong Sheng)"
+    }
+  },
+  "character": {
+    "genders": {
+      "label": "性别",
+      "options": [
+        { "value": "男", "label": "男" },
+        { "value": "女", "label": "女" },
+        { "value": "未知", "label": "未知" }
+      ],
+      "default": "未知"
+    },
+    "costumeStyles": {
+      "label": "服装风格",
+      "options": [
+        { "value": "现代日常", "label": "现代日常 (Modern Daily)", "en": "Modern Daily" },
+        { "value": "古装汉服", "label": "古装汉服 (Ancient Hanfu)", "en": "Ancient Hanfu" },
+        { "value": "民国风情", "label": "民国风情 (Republic Era)", "en": "Republic Era" },
+        { "value": "赛博科幻", "label": "赛博科幻 (Cyberpunk Sci-Fi)", "en": "Cyberpunk Sci-Fi" },
+        { "value": "职业制服", "label": "职业制服 (Professional Uniform)", "en": "Professional Uniform" },
+        { "value": "街头潮流", "label": "街头潮流 (Streetwear)", "en": "Streetwear" },
+        { "value": "极简森系", "label": "极简森系 (Minimalist Mori)", "en": "Minimalist Mori" },
+        { "value": "奢华礼服", "label": "奢华礼服 (Luxury/Formal)", "en": "Luxury/Formal" }
+      ],
+      "default": "现代日常"
+    },
+    "roles": {
+      "label": "角色定位",
+      "options": [
+        { "value": "主角", "label": "主角" },
+        { "value": "配角", "label": "配角" },
+        { "value": "反派", "label": "反派" },
+        { "value": "龙套", "label": "龙套" },
+        { "value": "群演", "label": "群演" }
+      ],
+      "default": "配角"
+    },
+    "emotions": {
+      "label": "情绪基调",
+      "options": [
+        { "value": "平静", "label": "平静 (Neutral)", "en": "Neutral/Calm" },
+        { "value": "喜悦", "label": "喜悦 (Happy)", "en": "Happy/Joyful" },
+        { "value": "悲伤", "label": "悲伤 (Sad)", "en": "Sad/Sorrowful" },
+        { "value": "愤怒", "label": "愤怒 (Angry)", "en": "Angry/Furious" },
+        { "value": "恐惧", "label": "恐惧 (Fearful)", "en": "Fearful/Scared" },
+        { "value": "惊讶", "label": "惊讶 (Surprised)", "en": "Surprised/Shocked" },
+        { "value": "自信", "label": "自信 (Confident)", "en": "Confident/Bold" },
+        { "value": "思索", "label": "思索 (Thinking)", "en": "Thinking/Pensive" }
+      ],
+      "default": "平静"
+    }
+  },
+  "storyboard": {
+    "shotTypes": {
+      "label": "镜头类型",
+      "options": [
+        { "value": "大远景 (ELS)", "label": "大远景 (ELS)", "en": "Extreme Long Shot (ELS)" },
+        { "value": "远景 (LS)", "label": "远景 (LS)", "en": "Long Shot (LS)" },
+        { "value": "全景 (FS)", "label": "全景 (FS)", "en": "Full Shot (FS)" },
+        { "value": "中远景 (MLS)", "label": "中远景 (MLS)", "en": "Medium Long Shot (MLS)" },
+        { "value": "中景 (MS)", "label": "中景 (MS)", "en": "Medium Shot (MS)" },
+        { "value": "中特写 (MCU)", "label": "中特写 (MCU)", "en": "Medium Close-Up (MCU)" },
+        { "value": "特写 (CU)", "label": "特写 (CU)", "en": "Close-Up (CU)" },
+        { "value": "大特写 (ECU)", "label": "大特写 (ECU)", "en": "Extreme Close-Up (ECU)" },
+        { "value": "建立镜头", "label": "建立镜头", "en": "Establishing Shot" },
+        { "value": "主观镜头 (POV)", "label": "主观镜头 (POV)", "en": "Point of View (POV)" },
+        { "value": "过肩镜头 (OTS)", "label": "过肩镜头 (OTS)", "en": "Over the Shoulder (OTS)" }
+      ],
+      "default": "中景 (MS)"
+    },
+    "cameraMovements": {
+      "label": "运镜方式",
+      "options": [
+        { "value": "固定镜头 (Static)", "label": "固定镜头 (Static)", "en": "Static" },
+        { "value": "左摇 (Pan Left)", "label": "左摇 (Pan Left)", "en": "Pan Left" },
+        { "value": "右摇 (Pan Right)", "label": "右摇 (Pan Right)", "en": "Pan Right" },
+        { "value": "上仰 (Tilt Up)", "label": "上仰 (Tilt Up)", "en": "Tilt Up" },
+        { "value": "下俯 (Tilt Down)", "label": "下俯 (Tilt Down)", "en": "Tilt Down" },
+        { "value": "推镜头 (Zoom In)", "label": "推镜头 (Zoom In)", "en": "Zoom In" },
+        { "value": "拉镜头 (Zoom Out)", "label": "拉镜头 (Zoom Out)", "en": "Zoom Out" },
+        { "value": "前移 (Dolly In)", "label": "前移 (Dolly In)", "en": "Dolly In" },
+        { "value": "后移 (Dolly Out)", "label": "后移 (Dolly Out)", "en": "Dolly Out" },
+        { "value": "跟随 (Tracking)", "label": "跟随 (Tracking)", "en": "Tracking" },
+        { "value": "环绕 (Arc)", "label": "环绕 (Arc)", "en": "Arc" },
+        { "value": "手持 (Handheld)", "label": "手持 (Handheld)", "en": "Handheld" }
+      ],
+      "default": "固定镜头 (Static)"
+    },
+    "transitions": {
+      "label": "转场效果",
+      "options": [
+        { "value": "切 (Cut)", "label": "切 (Cut)", "en": "Cut" },
+        { "value": "叠化 (Dissolve)", "label": "叠化 (Dissolve)", "en": "Dissolve" },
+        { "value": "淡入 (Fade In)", "label": "淡入 (Fade In)", "en": "Fade In" },
+        { "value": "淡出 (Fade Out)", "label": "淡出 (Fade Out)", "en": "Fade Out" },
+        { "value": "划像 (Wipe)", "label": "划像 (Wipe)", "en": "Wipe" },
+        { "value": "圈入 (Iris In)", "label": "圈入 (Iris In)", "en": "Iris In" },
+        { "value": "圈出 (Iris Out)", "label": "圈出 (Iris Out)", "en": "Iris Out" },
+        { "value": "匹配剪辑 (Match Cut)", "label": "匹配剪辑 (Match Cut)", "en": "Match Cut" },
+        { "value": "跳接 (Jump Cut)", "label": "跳接 (Jump Cut)", "en": "Jump Cut" }
+      ],
+      "default": "切 (Cut)"
+    },
+    "compositions": {
+      "label": "构图方式",
+      "options": [
+        { "value": "三分法 (Rule of Thirds)", "label": "三分法 (Rule of Thirds)", "en": "Rule of Thirds" },
+        { "value": "中心构图 (Center Framed)", "label": "中心构图 (Center Framed)", "en": "Center Framed" },
+        { "value": "对称构图 (Symmetrical)", "label": "对称构图 (Symmetrical)", "en": "Symmetrical" },
+        { "value": "引导线 (Leading Lines)", "label": "引导线 (Leading Lines)", "en": "Leading Lines" },
+        { "value": "对角线 (Diagonal)", "label": "对角线 (Diagonal)", "en": "Diagonal" },
+        { "value": "框架构图 (Framing)", "label": "框架构图 (Framing)", "en": "Framing" },
+        { "value": "极简留白 (Minimalist/Negative Space)", "label": "极简留白 (Minimalist/Negative Space)", "en": "Minimalist/Negative Space" },
+        { "value": "黄金螺旋 (Golden Spiral)", "label": "黄金螺旋 (Golden Spiral)", "en": "Golden Spiral" }
+      ],
+      "default": "三分法 (Rule of Thirds)"
+    }
+  },
+  "scene": {
+    "timesOfDay": {
+      "label": "拍摄时段",
+      "options": [
+        { "value": "清晨", "label": "清晨 (Dawn)", "en": "Dawn" },
+        { "value": "早晨", "label": "早晨 (Morning)", "en": "Morning" },
+        { "value": "正午", "label": "正午 (Noon)", "en": "Noon" },
+        { "value": "下午", "label": "下午 (Afternoon)", "en": "Afternoon" },
+        { "value": "黄金时刻", "label": "黄金时刻 (Golden Hour)", "en": "Golden Hour" },
+        { "value": "傍晚", "label": "傍晚 (Dusk)", "en": "Dusk" },
+        { "value": "蓝调时刻", "label": "蓝调时刻 (Blue Hour)", "en": "Blue Hour" },
+        { "value": "夜晚", "label": "夜晚 (Night)", "en": "Night" },
+        { "value": "深夜", "label": "深夜 (Late Night)", "en": "Late Night" }
+      ],
+      "default": "早晨"
+    },
+    "environmentTypes": {
+      "label": "空间类型",
+      "options": [
+        { "value": "室内", "label": "室内 (Interior)", "en": "Interior" },
+        { "value": "室外", "label": "室外 (Exterior)", "en": "Exterior" },
+        { "value": "半室外", "label": "半室外 (Semi-Exterior)", "en": "Semi-Exterior" }
+      ],
+      "default": "室内"
+    },
+    "weather": {
+      "label": "天气环境",
+      "options": [
+        { "value": "晴朗", "label": "晴朗 (Clear)", "en": "Clear/Sunny" },
+        { "value": "多云", "label": "多云 (Cloudy)", "en": "Partly Cloudy" },
+        { "value": "阴天", "label": "阴天 (Overcast)", "en": "Overcast" },
+        { "value": "小雨", "label": "小雨 (Rainy)", "en": "Light Rain" },
+        { "value": "大雨", "label": "大雨 (Heavy Rain)", "en": "Heavy Rain" },
+        { "value": "暴风雨", "label": "暴风雨 (Storm)", "en": "Storm" },
+        { "value": "小雪", "label": "小雪 (Snowy)", "en": "Light Snow" },
+        { "value": "大雪", "label": "大雪 (Heavy Snow)", "en": "Heavy Snow" },
+        { "value": "大雾", "label": "大雾 (Foggy)", "en": "Dense Fog" },
+        { "value": "沙尘", "label": "沙尘 (Dusty)", "en": "Dusty/Sandstorm" }
+      ],
+      "default": "晴朗"
+    }
+  },
+  "cinematic": {
+    "visualStyles": {
+      "label": "视觉画风",
+      "options": [
+        { "value": "现实主义/纪录片感", "label": "现实主义/纪录片感 (Realistic/Documentary)", "en": "Realistic/Documentary" },
+        { "value": "电影质感/胶片风", "label": "电影质感/胶片风 (Cinematic/Film)", "en": "Cinematic/Film" },
+        { "value": "赛博朋克/霓虹", "label": "赛博朋克/霓虹 (Cyberpunk/Neon)", "en": "Cyberpunk/Neon" },
+        { "value": "古风/水墨", "label": "古风/水墨 (Ancient/Ink Wash)", "en": "Ancient/Ink Wash" },
+        { "value": "极简主义/冷淡", "label": "极简主义/冷淡 (Minimalist/Cold)", "en": "Minimalist/Cold" },
+        { "value": "唯美/梦幻", "label": "唯美/梦幻 (Aesthetic/Dreamy)", "en": "Aesthetic/Dreamy" },
+        { "value": "暗黑/哥特", "label": "暗黑/哥特 (Dark/Gothic)", "en": "Dark/Gothic" },
+        { "value": "动画/二次元", "label": "动画/二次元 (Anime/2D)", "en": "Anime/2D" }
+      ],
+      "default": "电影质感/胶片风"
+    },
+    "cameraAngles": {
+      "label": "镜头角度",
+      "options": [
+        { "value": "平视", "label": "平视 (Eye Level)", "en": "Eye Level" },
+        { "value": "俯拍", "label": "俯拍 (High Angle)", "en": "High Angle" },
+        { "value": "仰拍", "label": "仰拍 (Low Angle)", "en": "Low Angle" },
+        { "value": "顶拍", "label": "顶拍 (Top Down)", "en": "Top Down/Bird's Eye" },
+        { "value": "底拍", "label": "底拍 (Worm's Eye)", "en": "Worm's Eye View" },
+        { "value": "斜角镜头", "label": "斜角镜头 (Dutch Angle)", "en": "Dutch Angle" }
+      ],
+      "default": "平视"
+    },
+    "lighting": {
+      "label": "灯光风格",
+      "options": [
+        { "value": "电影感光效", "label": "电影感 (Cinematic)", "en": "Cinematic Lighting" },
+        { "value": "自然光", "label": "自然光 (Natural)", "en": "Natural Lighting" },
+        { "value": "柔光", "label": "柔光 (Soft)", "en": "Soft Lighting" },
+        { "value": "强反差/明暗对照", "label": "强反差 (High Contrast)", "en": "Chiaroscuro/High Contrast" },
+        { "value": "轮廓光", "label": "轮廓光 (Rim Lighting)", "en": "Rim Lighting" },
+        { "value": "三点式亮光", "label": "三点式亮光 (Three-point Lighting)", "en": "Three-point Lighting" },
+        { "value": "工作室光效", "label": "工作室 (Studio)", "en": "Studio Lighting" }
+      ],
+      "default": "电影感光效"
+    },
+    "colorStyle": {
+      "label": "色调氛围",
+      "options": [
+        { "value": "电影感", "label": "电影感 (Cinematic)", "en": "Cinematic" },
+        { "value": "暖色调", "label": "暖色调 (Warm Tones)", "en": "Warm Tones" },
+        { "value": "冷色调", "label": "冷色调 (Cold Tones)", "en": "Cold Tones" },
+        { "value": "黑白", "label": "黑白 (Black and White)", "en": "Black and White" },
+        { "value": "复古/胶片感", "label": "复古/胶片 (Vintage)", "en": "Vintage Film" },
+        { "value": "赛博朋克", "label": "赛博朋克 (Cyberpunk)", "en": "Cyberpunk" },
+        { "value": "高饱和", "label": "高饱和 (Vibrant)", "en": "Vibrant" },
+        { "value": "低饱和/灰色调", "label": "低饱和 (Muted)", "en": "Muted/Desaturated" }
+      ],
+      "default": "电影感"
+    },
+    "lenses": {
+      "label": "镜头焦距",
+      "options": [
+        { "value": "广角镜头", "label": "超广角 (14-24mm)", "en": "Ultra Wide Lens" },
+        { "value": "标准广角", "label": "广角 (35mm)", "en": "Wide Angle Lens" },
+        { "value": "标准镜头", "label": "标准 (50mm)", "en": "Standard/Nifty Fifty" },
+        { "value": "人像镜头", "label": "长焦 (85mm)", "en": "Portrait/Short Telephoto" },
+        { "value": "远摄镜头", "label": "超长焦 (200mm+)", "en": "Telephoto Lens" },
+        { "value": "鱼眼镜头", "label": "鱼眼 (Fisheye)", "en": "Fisheye Lens" },
+        { "value": "变焦镜头", "label": "变焦 (Anamorphic)", "en": "Anamorphic Lens" }
+      ],
+      "default": "标准镜头"
+    },
+    "focus": {
+      "label": "焦点控制",
+      "options": [
+        { "value": "自动对焦", "label": "自动对焦 (Auto)", "en": "Auto Focus" },
+        { "value": "浅景深/虚化", "label": "浅景深 (Shallow Bokeh)", "en": "Shallow Depth of Field" },
+        { "value": "大深景", "label": "大深景 (Deep Focus)", "en": "Deep Depth of Field" },
+        { "value": "焦点转移", "label": "变焦对焦 (Rack Focus)", "en": "Rack Focus" },
+        { "value": "微距焦点", "label": "微距 (Macro)", "en": "Macro Focus" },
+        { "value": "移轴效果", "label": "移轴 (Tilt-Shift)", "en": "Tilt-Shift" }
+      ],
+      "default": "自动对焦"
+    }
+  }
+  
+}

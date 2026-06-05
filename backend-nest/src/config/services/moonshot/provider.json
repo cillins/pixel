@@ -1,0 +1,16 @@
+{
+    "id": "moonshot",
+    "name": "月之暗面",
+    "description": "Kimi 大模型",
+    "dashboard_url": "https://platform.moonshot.cn/",
+    "helpUrl": "https://platform.moonshot.cn/",
+    "fields": [
+        {
+            "name": "apiKey",
+            "label": "API Key",
+            "placeholder": "sk-...",
+            "required": true,
+            "type": "password"
+        }
+    ]
+}

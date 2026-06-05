@@ -72,4 +72,35 @@ export class StorageService {
       return null;
     }
   }
+
+  /**
+   * Mirror of `POST /storage/sign-url` from the Python backend: download
+   * a remote URL and re-host it under our own storage so the browser can
+   * fetch it without CORS / hotlink issues. The result is a permanent
+   * local URL on the local provider, or the original URL if the provider
+   * is OSS and we don't want to re-host.
+   */
+  async proxyUrl(url: string): Promise<{ data: { url: string } }> {
+    if (!url) return { data: { url } };
+    if (url.startsWith('/')) return { data: { url } };
+    // Hash the URL into a stable key so the same image isn't re-fetched.
+    const crypto = await import('crypto');
+    const hash = crypto.createHash('sha1').update(url).digest('hex').slice(0, 16);
+    const ext = guessExt(url);
+    const key = `proxy/${hash}.${ext}`;
+    const stored = await this.saveFromUrl(url, key);
+    return { data: { url: stored ?? url } };
+  }
+}
+
+function guessExt(url: string): string {
+  const u = url.split('?')[0]!;
+  if (u.endsWith('.png')) return 'png';
+  if (u.endsWith('.jpg') || u.endsWith('.jpeg')) return 'jpg';
+  if (u.endsWith('.webp')) return 'webp';
+  if (u.endsWith('.gif')) return 'gif';
+  if (u.endsWith('.mp4')) return 'mp4';
+  if (u.endsWith('.mp3')) return 'mp3';
+  if (u.endsWith('.wav')) return 'wav';
+  return 'bin';
 }

@@ -1,0 +1,8 @@
+{
+  "videoenhan": {
+    "name": "阿里巴巴图像超分",
+    "class": "backend.src.services.post_process.super_resolution.SuperResolutionService",
+    "args": [],
+    "enabled": true
+  }
+}

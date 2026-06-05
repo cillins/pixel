@@ -1,0 +1,251 @@
+{
+    "z-image": {
+        "name": "Z-Image",
+        "class": "backend.src.services.provider.dashscope.image.ZImageService",
+        "args": [
+            "z-image"
+        ],
+        "capabilities": {
+            "supportsRefImage": false,
+            "supportsLora": false
+        },
+        "variants": {
+            "t2i": "z-image-turbo"
+        },
+        "resolutions": {
+            "1K": {
+                "16:9": "1536*864",
+                "9:16": "864*1536",
+                "1:1": "1280*1280",
+                "4:3": "1280*960",
+                "3:4": "960*1280",
+                "21:9": "1680*720",
+                "9:21": "720*1680"
+            },
+            "2K": {
+                "16:9": "2048*1152",
+                "9:16": "1152*2048",
+                "21:9": "2016*864",
+                "9:21": "864*2016"
+            }
+        },
+        "counts": {
+            "min": 1,
+            "max": 4
+        },
+        "enabled": true
+    },
+    "wan2.6-image": {
+        "name": "Wan 2.6",
+        "class": "backend.src.services.provider.dashscope.image.WanImageService",
+        "args": [
+            "wan2.6-image"
+        ],
+        "capabilities": {
+            "supportsRefImage": true,
+            "supportsLora": false
+        },
+        "variants": {
+            "t2i": "wan2.6-t2i",
+            "i2i": "wan2.6-image"
+        },
+        "resolutions": {
+            "1K": {
+                "16:9": "1280*720",
+                "9:16": "720*1280",
+                "1:1": "1280*1280",
+                "4:3": "1280*960",
+                "3:4": "960*1280"
+            },
+            "2K": {
+                "16:9": "2560*1440",
+                "9:16": "1440*2560",
+                "1:1": "2048*2048",
+                "4:3": "2560*1920",
+                "3:4": "1920*2560"
+            }
+        },
+        "counts": {
+            "min": 1,
+            "max": 4
+        },
+        "enabled": true
+    },
+    "wan2.5-image": {
+        "name": "Wan 2.5",
+        "class": "backend.src.services.provider.dashscope.image.WanImageService",
+        "args": [
+            "wan2.5-image"
+        ],
+        "capabilities": {
+            "supportsRefImage": true,
+            "supportsLora": false
+        },
+        "variants": {
+            "t2i": "wan2.5-t2i-preview",
+            "i2i": "wan2.5-i2i-preview"
+        },
+        "resolutions": {
+            "1K": {
+                "16:9": "1280*720",
+                "9:16": "720*1280",
+                "1:1": "1280*1280",
+                "4:3": "1280*960",
+                "3:4": "960*1280"
+            },
+            "2K": {
+                "16:9": "2560*1440",
+                "9:16": "1440*2560",
+                "1:1": "2048*2048",
+                "4:3": "2560*1920",
+                "3:4": "1920*2560"
+            }
+        },
+        "counts": {
+            "min": 1,
+            "max": 4
+        },
+        "enabled": true
+    },
+    "qwen-image": {
+        "name": "Qwen Image",
+        "class": "backend.src.services.provider.dashscope.image.QwenImageService",
+        "args": [
+            "qwen-image"
+        ],
+        "capabilities": {
+            "supportsRefImage": true,
+            "supportsLora": false
+        },
+        "variants": {
+            "t2i": "qwen-image-plus",
+            "i2i": "qwen-image-edit-plus"
+        },
+        "resolutions": {
+            "1K": {
+                "16:9": "1664*928",
+                "9:16": "928*1664",
+                "1:1": "1328*1328",
+                "4:3": "1472*1140",
+                "3:4": "1140*1472"
+            },
+            "2K": {
+                "16:9": "2560*1440",
+                "9:16": "1440*2560",
+                "1:1": "2048*2048",
+                "4:3": "2560*1920",
+                "3:4": "1920*2560"
+            }
+        },
+        "counts": {"min": 1, "max": 4},
+        "enabled": true
+    },
+    "wan2.7-image": {
+        "name": "Wan 2.7",
+        "class": "backend.src.services.provider.dashscope.image.WanImageService",
+        "args": [
+            "wan2.7-image"
+        ],
+        "capabilities": {
+            "supportsRefImage": true,
+            "supportsLora": false
+        },
+        "variants": {
+            "t2i": "wan2.7-t2i",
+            "i2i": "wan2.7-i2i"
+        },
+        "resolutions": {
+            "720P": {
+                "16:9": "1280*720",
+                "9:16": "720*1280",
+                "1:1": "1280*1280",
+                "4:3": "1280*960",
+                "3:4": "960*1280"
+            },
+            "1080P": {
+                "16:9": "1920*1080",
+                "9:16": "1080*1920",
+                "1:1": "1920*1920",
+                "4:3": "1920*1440",
+                "3:4": "1440*1920"
+            }
+        },
+        "counts": {
+            "min": 1,
+            "max": 4
+        },
+        "enabled": true
+    },
+    "qwen-image-2.0-pro": {
+        "name": "Qwen Image 2.0 Pro",
+        "class": "backend.src.services.provider.dashscope.image.QwenImageService",
+        "args": [
+            "qwen-image-2.0-pro"
+        ],
+        "capabilities": {
+            "supportsRefImage": true,
+            "supportsLora": false
+        },
+        "variants": {
+            "t2i": "qwen-image-2.0-pro",
+            "i2i": "qwen-image-2.0-pro"
+        },
+        "resolutions": {
+            "1K": {
+                "16:9": "1664*928",
+                "9:16": "928*1664",
+                "1:1": "1328*1328",
+                "4:3": "1472*1104",
+                "3:4": "1104*1472"
+            },
+            "2K": {
+                "16:9": "2688*1536",
+                "9:16": "1536*2688",
+                "1:1": "2048*2048",
+                "4:3": "2368*1728",
+                "3:4": "1728*2368"
+            }
+        },
+        "counts": {
+            "min": 1,
+            "max": 6
+        },
+        "enabled": true
+    },
+    "qwen-image-2.0": {
+        "name": "Qwen Image 2.0",
+        "class": "backend.src.services.provider.dashscope.image.QwenImageService",
+        "args": [
+            "qwen-image-2.0"
+        ],
+        "capabilities": {
+            "supportsRefImage": true,
+            "supportsLora": false
+        },
+        "variants": {
+            "t2i": "qwen-image-2.0",
+            "i2i": "qwen-image-2.0"
+        },
+        "resolutions": {
+            "1K": {
+                "16:9": "1664*928",
+                "9:16": "928*1664",
+                "1:1": "1328*1328",
+                "4:3": "1472*1104",
+                "3:4": "1104*1472"
+            },
+            "2K": {
+                "16:9": "2688*1536",
+                "9:16": "1536*2688",
+                "1:1": "2048*2048",
+                "4:3": "2368*1728",
+                "3:4": "1728*2368"
+            }
+        },
+        "counts": {
+            "min": 1,
+            "max": 6
+        },
+        "enabled": true
+    }
+}

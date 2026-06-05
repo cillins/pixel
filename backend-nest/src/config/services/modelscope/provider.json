@@ -1,0 +1,16 @@
+{
+    "id": "modelscope",
+    "name": "ModelScope",
+    "description": "开源模型平台",
+    "dashboard_url": "https://modelscope.cn/",
+    "helpUrl": "https://www.modelscope.cn/my/myaccesstoken",
+    "fields": [
+        {
+            "name": "apiKey",
+            "label": "API Token",
+            "placeholder": "ms-...",
+            "required": true,
+            "type": "password"
+        }
+    ]
+}

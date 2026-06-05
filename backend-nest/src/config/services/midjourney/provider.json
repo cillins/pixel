@@ -1,0 +1,23 @@
+{
+    "id": "midjourney",
+    "name": "Midjourney（悠船）",
+    "description": "悠船 API - 需要 App ID 和 Secret Key",
+    "dashboard_url": "https://ali.youchuan.cn/",
+    "helpUrl": "https://ali.youchuan.cn/",
+    "fields": [
+        {
+            "name": "apiKey",
+            "label": "App ID",
+            "placeholder": "应用 ID",
+            "required": true,
+            "type": "text"
+        },
+        {
+            "name": "apiSecret",
+            "label": "Secret Key",
+            "placeholder": "密钥",
+            "required": true,
+            "type": "password"
+        }
+    ]
+}

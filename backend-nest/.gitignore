@@ -9,3 +9,9 @@ coverage/
 
 # Local storage (dev)
 uploads/
+
+# Runtime config data — created on first boot, mutated by API calls.
+# The seed data (e.g. provider services, generation options) lives under
+# src/config/services/ and src/config/generation_options.json and IS tracked.
+src/config/styles.json
+src/config/user_config.json

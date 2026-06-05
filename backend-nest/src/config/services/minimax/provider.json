@@ -1,0 +1,23 @@
+{
+    "id": "minimax",
+    "name": "MiniMax",
+    "description": "海螺AI",
+    "dashboard_url": "https://platform.minimaxi.com/",
+    "helpUrl": "https://platform.minimaxi.com/user-center/basic-information/interface-key",
+    "fields": [
+        {
+            "name": "apiKey",
+            "label": "API Key",
+            "placeholder": "sk-api-...",
+            "required": true,
+            "type": "password"
+        },
+        {
+            "name": "groupId",
+            "label": "Group ID (可选)",
+            "placeholder": "分组 ID",
+            "required": false,
+            "type": "text"
+        }
+    ]
+}

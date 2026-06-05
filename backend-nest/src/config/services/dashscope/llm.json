@@ -1,0 +1,39 @@
+{
+    "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "qwen-plus": {
+        "name": "Qwen Plus",
+        "class": "backend.src.services.provider.openai_service.OpenAIService",
+        "args": ["qwen-plus"],
+        "enabled": true
+    },
+    "qwen3-max": {
+        "name": "Qwen Max",
+        "class": "backend.src.services.provider.openai_service.OpenAIService",
+        "args": ["qwen3-max"],
+        "enabled": true
+    },
+    "qwen-flash": {
+        "name": "Qwen Flash",
+        "class": "backend.src.services.provider.openai_service.OpenAIService",
+        "args": ["qwen-flash"],
+        "enabled": true
+    },
+    "deepseek": {
+        "name": "Deepseek",
+        "class": "backend.src.services.provider.openai_service.OpenAIService",
+        "args": ["deepseek-v3.2"],
+        "enabled": true
+    },
+    "kimi-k2.5": {
+        "name": "Kimi K2.5",
+        "class": "backend.src.services.provider.openai_service.OpenAIService",
+        "args": ["kimi-k2.5"],
+        "enabled": true
+    },
+    "MiniMax-M2.1": {
+        "name": "MiniMax M2.1",
+        "class": "backend.src.services.provider.openai_service.OpenAIService",
+        "args": ["MiniMax-M2.1"],
+        "enabled": true
+    }
+}
