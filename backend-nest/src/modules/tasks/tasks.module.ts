@@ -13,6 +13,6 @@ import { TasksQueueService } from './tasks.queue';
   imports: [AuthModule, StorageModule],
   controllers: [TasksController],
   providers: [TasksService, TasksRepository, TasksQueueService],
-  exports: [TasksRepository, TasksQueueService],
+  exports: [TasksService, TasksRepository, TasksQueueService],
 })
 export class TasksModule {}

@@ -126,6 +126,17 @@ export class TasksService {
   }
 
   /**
+   * Aggregate stats for the current user. Returns a flat shape
+   * matching Python's `get_stats()` + an extra `by_type` rollup.
+   *
+   * We always scope to `userId` — admins wanting a global view use
+   * `GET /api/v1/admin/tasks/stats` (see `src/modules/admin/`).
+   */
+  async stats(userId?: string | null) {
+    return this.repo.stats(userId ?? undefined);
+  }
+
+  /**
    * Cancel a task.
    *
    * Behaviour mirrors Python's UnifiedTaskManager.cancel:

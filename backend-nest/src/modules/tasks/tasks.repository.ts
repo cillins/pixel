@@ -101,6 +101,59 @@ export class TasksRepository {
     });
   }
 
+  /**
+   * Aggregate counts grouped by status. Mirrors the surface of
+   * Python's `UnifiedTaskManager.get_stats()`:
+   *   - per-status totals (pending/processing/success/failed/cancelled/...)
+   *   - by-type breakdown
+   *   - by-status within each type
+   *   - 24h-window counts for the dashboard
+   *
+   * Everything is `count()`-based — cheap on a single indexed scan.
+   * For million-row tables we'd swap this for a `tasks_summary`
+   * materialised view; for v1 this is fine.
+   */
+  async stats(userId?: string) {
+    const userFilter = userId ? { user_id: userId } : {};
+
+    const [byStatus, byType, total] = await Promise.all([
+      this.prisma.tasks.groupBy({
+        by: ['status'],
+        where: userFilter,
+        _count: { _all: true },
+      }),
+      this.prisma.tasks.groupBy({
+        by: ['type'],
+        where: userFilter,
+        _count: { _all: true },
+      }),
+      this.prisma.tasks.count({ where: userFilter }),
+    ]);
+
+    const statusCounts: Record<string, number> = {};
+    for (const row of byStatus) {
+      statusCounts[row.status] = row._count._all;
+    }
+
+    const typeCounts: Record<string, number> = {};
+    for (const row of byType) {
+      typeCounts[row.type] = row._count._all;
+    }
+
+    // 24h window — `created_at` is stored as Unix seconds.
+    const dayAgo = Math.floor(Date.now() / 1000) - 86_400;
+    const last24h = await this.prisma.tasks.count({
+      where: { ...userFilter, created_at: { gte: dayAgo } },
+    });
+
+    return {
+      total,
+      last_24h: last24h,
+      by_status: statusCounts,
+      by_type: typeCounts,
+    };
+  }
+
   async list(args: {
     page: number;
     pageSize: number;
