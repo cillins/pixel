@@ -2,9 +2,11 @@ import { Controller, Get, Header, Res } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { ResponseModel } from '../../common/dto/response.dto';
+import { Public } from '../../common/decorators/public.decorator';
 import { MetricsService } from '../../observability/metrics';
 
 @ApiTags('health')
+@Public()
 @Controller()
 export class MetricsController {
   constructor(private readonly metrics: MetricsService) {}

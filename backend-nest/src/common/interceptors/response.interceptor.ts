@@ -25,41 +25,78 @@ export interface ResponseEnvelope<T> {
 }
 
 @Injectable()
-export class ResponseInterceptor<T> implements NestInterceptor<T, ResponseEnvelope<T>> {
-  intercept(context: ExecutionContext, next: CallHandler<T>): Observable<ResponseEnvelope<T>> {
+export class ResponseInterceptor<T>
+  implements NestInterceptor<T, ResponseEnvelope<T>>
+{
+  intercept(
+    context: ExecutionContext,
+    next: CallHandler<T>,
+  ): Observable<ResponseEnvelope<T>> {
     const req = context.switchToHttp().getRequest<Request>();
     const requestId =
       (req.headers['x-request-id'] as string | undefined) ?? randomUUID();
     const timestamp = new Date().toISOString();
 
     return next.handle().pipe(
-      map((data: T | ResponseEnvelope<T>) => {
-        // Allow controllers to opt out by returning an already-enveloped response
-        if (
-          data &&
-          typeof data === 'object' &&
-          'code' in data &&
-          'message' in data &&
-          'meta' in data
-        ) {
-          return data as ResponseEnvelope<T>;
+      map((raw: unknown) => {
+        const baseMeta = {
+          request_id: requestId,
+          timestamp,
+          api_version: 'v1',
+          page: null as number | null,
+          page_size: null as number | null,
+          total: null as number | null,
+          total_pages: null as number | null,
+        };
+
+        // 1) Fully enveloped — controller already returned the final shape.
+        if (this.isFullEnvelope(raw)) {
+          return raw as ResponseEnvelope<T>;
         }
 
+        // 2) Partial envelope: list endpoints return { data: items, meta: {page,...} }.
+        //    Lift the data out and merge pagination meta into the envelope meta.
+        if (this.isPartialEnvelope(raw)) {
+          const partial = raw as {
+            data: T;
+            meta?: Record<string, unknown>;
+          };
+          return {
+            code: '0000',
+            message: 'success',
+            data: (partial.data ?? null) as T | null,
+            meta: { ...baseMeta, ...(partial.meta ?? {}) },
+          };
+        }
+
+        // 3) Bare payload — wrap as `data`.
         return {
           code: '0000',
           message: 'success',
-          data: (data ?? null) as T | null,
-          meta: {
-            request_id: requestId,
-            timestamp,
-            api_version: 'v1',
-            page: null,
-            page_size: null,
-            total: null,
-            total_pages: null,
-          },
+          data: (raw ?? null) as T | null,
+          meta: baseMeta,
         };
       }),
+    );
+  }
+
+  private isFullEnvelope(d: unknown): boolean {
+    return (
+      d !== null &&
+      typeof d === 'object' &&
+      'code' in d &&
+      'message' in d &&
+      'meta' in d
+    );
+  }
+
+  private isPartialEnvelope(d: unknown): boolean {
+    return (
+      d !== null &&
+      typeof d === 'object' &&
+      'data' in d &&
+      !('code' in d) &&
+      !('message' in d)
     );
   }
 }
