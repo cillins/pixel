@@ -1,0 +1,92 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma, PrismaClient } from '@prisma/client';
+
+@Injectable()
+export class UsersRepository {
+  private readonly prisma = new PrismaClient();
+
+  async findByUsername(username: string) {
+    return this.prisma.users.findUnique({ where: { username } });
+  }
+
+  async findByEmail(email: string) {
+    return this.prisma.users.findUnique({ where: { email } });
+  }
+
+  async findById(id: string) {
+    return this.prisma.users.findUnique({ where: { id } });
+  }
+
+  async create(args: {
+    username: string;
+    email?: string | null;
+    passwordHash: string;
+    isSuperuser?: boolean;
+    roles?: string[];
+    permissions?: string[];
+  }) {
+    const now = Date.now() / 1000;
+    return this.prisma.users.create({
+      data: {
+        id: `user-${crypto.randomUUID()}`,
+        username: args.username,
+        email: args.email ?? null,
+        password_hash: args.passwordHash,
+        is_active: true,
+        is_superuser: args.isSuperuser ?? false,
+        roles: (args.roles ?? []) as Prisma.InputJsonValue,
+        permissions: (args.permissions ?? []) as Prisma.InputJsonValue,
+        created_at: now,
+        updated_at: now,
+      },
+    });
+  }
+
+  async updateLastLogin(id: string): Promise<void> {
+    await this.prisma.users.update({
+      where: { id },
+      data: { last_login: Date.now() / 1000, updated_at: Date.now() / 1000 },
+    });
+  }
+
+  async storeSession(args: {
+    userId: string;
+    sessionFamilyId: string;
+    expiresAt: number;
+  }) {
+    const now = Date.now() / 1000;
+    const id = `sess-${crypto.randomUUID()}`;
+    await this.prisma.user_sessions.create({
+      data: {
+        id,
+        user_id: args.userId,
+        session_family_id: args.sessionFamilyId,
+        refresh_token_hash: 'unused', // legacy field — kept for schema compat
+        status: 'active',
+        created_at: now,
+        updated_at: now,
+        expires_at: args.expiresAt,
+      },
+    });
+    return { id, sessionFamilyId: args.sessionFamilyId };
+  }
+
+  async findSessionById(id: string) {
+    return this.prisma.user_sessions.findUnique({ where: { id } });
+  }
+
+  async revokeSessionById(id: string): Promise<void> {
+    await this.prisma.user_sessions
+      .update({
+        where: { id },
+        data: { status: 'revoked', revoked_at: Date.now() / 1000 },
+      })
+      .catch(() => {
+        // Already gone.
+      });
+  }
+
+  async disconnect(): Promise<void> {
+    await this.prisma.$disconnect();
+  }
+}
