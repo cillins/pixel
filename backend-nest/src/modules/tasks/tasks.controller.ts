@@ -124,18 +124,6 @@ export class TasksController {
     };
   }
 
-  /**
-   * GET /tasks/stats — declared BEFORE the `:id` parametrised route
-   * so Nest doesn't try to match `stats` as a task id. Same caveat
-   * as Python's `backend/src/api/tasks.py:22`.
-   */
-  @Get('stats')
-  @ApiOperation({ operationId: 'get_task_stats', summary: 'Aggregate task counts for the caller' })
-  @ApiOkResponse({ type: ResponseModel, description: 'Successful Response' })
-  async stats(@CurrentUser() claims: JwtClaims | null) {
-    return { data: await this.tasks.stats(claims?.sub ?? null) };
-  }
-
   // === mapping helpers ===
 
   private toDto(task: NonNullable<Awaited<ReturnType<TasksRepository['findById']>>>): TaskResponseDto {
