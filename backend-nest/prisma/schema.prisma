@@ -157,6 +157,16 @@ model prompt_templates {
   prompt_template_favorites prompt_template_favorites[]
 }
 
+model system_config {
+  setting_key  String  @id
+  setting_value Json?
+  description  String?
+  updated_by   String?
+  updated_at   Float
+
+  @@map("system_config")
+}
+
 model storyboards {
   id                 String               @id
   project_id         String
