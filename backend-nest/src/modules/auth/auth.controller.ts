@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -11,6 +12,7 @@ import { ResponseModel } from '../../common/dto/response.dto';
 import { Public } from '../../common/decorators/public.decorator';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './current-user.decorator';
+import { PasswordResetService } from './password-reset.service';
 import {
   AuthTokensDto,
   LoginDto,
@@ -21,12 +23,26 @@ import {
   RegisterSchema,
   UserPayloadDto,
 } from './dto/auth.dto';
+import {
+  ForgotPasswordDto,
+  ForgotPasswordResponseDto,
+  ForgotPasswordSchema,
+  ResetPasswordDto,
+  ResetPasswordResponseDto,
+  ResetPasswordSchema,
+  VerifyResetTokenDto,
+  VerifyResetTokenResponseDto,
+  VerifyResetTokenSchema,
+} from './dto/password-reset.dto';
 import { JwtClaims } from './auth.service';
 
 @ApiTags('auth')
 @Controller('v1/auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly passwordReset: PasswordResetService,
+  ) {}
 
   @Public()
   @Post('register')
@@ -82,5 +98,58 @@ export class AuthController {
       return { data: null };
     }
     return { data: await this.auth.getUserById(claims.sub) };
+  }
+
+  // ===== password reset (1:1 with backend/src/api/auth_password_reset.py) =====
+
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(200)
+  @ApiOperation({ operationId: 'forgot_password', summary: 'Request a password-reset email' })
+  @ApiOkResponse({ type: ForgotPasswordResponseDto, description: 'Successful Response' })
+  async forgotPassword(
+    @Body(new ZodValidationPipe(ForgotPasswordSchema)) dto: ForgotPasswordDto,
+  ) {
+    // Always return the same generic message — never leak whether the
+    // email is registered. The actual `sent` flag is internal.
+    await this.passwordReset.requestReset(dto.email);
+    return {
+      data: { message: 'If the email exists, a reset link has been sent' },
+    };
+  }
+
+  @Public()
+  @Post('verify-reset-token')
+  @HttpCode(200)
+  @ApiOperation({ operationId: 'verify_reset_token', summary: 'Check if a reset token is still valid' })
+  @ApiOkResponse({ type: VerifyResetTokenResponseDto, description: 'Successful Response' })
+  async verifyResetToken(
+    @Body(new ZodValidationPipe(VerifyResetTokenSchema)) dto: VerifyResetTokenDto,
+  ) {
+    // Python returns 400 on bad token; we mirror that with a 4xx.
+    const result = await this.passwordReset.verifyToken(dto.token);
+    if (!result) {
+      throw new BadRequestException({
+        code: '4000',
+        message: 'Invalid or expired reset token',
+      });
+    }
+    return {
+      data: { valid: true, user_id: result.userId, email: result.email },
+    };
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(200)
+  @ApiOperation({ operationId: 'reset_password', summary: 'Apply a new password using a valid token' })
+  @ApiOkResponse({ type: ResetPasswordResponseDto, description: 'Successful Response' })
+  async resetPassword(
+    @Body(new ZodValidationPipe(ResetPasswordSchema)) dto: ResetPasswordDto,
+  ) {
+    const result = await this.passwordReset.reset(dto.token, dto.new_password);
+    return {
+      data: { user_id: result.userId, email: result.email },
+    };
   }
 }

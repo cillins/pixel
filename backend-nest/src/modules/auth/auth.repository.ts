@@ -86,6 +86,37 @@ export class UsersRepository {
       });
   }
 
+  /**
+   * Revoke every active session for a user — used by the password-reset
+   * flow to force re-login on all devices. Best-effort: an empty result
+   * (no sessions) is a no-op.
+   */
+  async revokeAllSessionsForUser(userId: string): Promise<void> {
+    await this.prisma.user_sessions
+      .updateMany({
+        where: { user_id: userId, status: 'active' },
+        data: { status: 'revoked', revoked_at: Date.now() / 1000 },
+      })
+      .catch(() => {
+        // ignore — same semantics as the per-id revoke
+      });
+  }
+
+  /**
+   * Bcrypt-hash the new password and stamp `updated_at`. Returns the
+   * refreshed user row, or null if the id no longer exists.
+   */
+  async updatePassword(id: string, passwordHash: string) {
+    try {
+      return await this.prisma.users.update({
+        where: { id },
+        data: { password_hash: passwordHash, updated_at: Date.now() / 1000 },
+      });
+    } catch {
+      return null;
+    }
+  }
+
   async disconnect(): Promise<void> {
     await this.prisma.$disconnect();
   }
