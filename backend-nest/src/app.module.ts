@@ -17,6 +17,7 @@ import { ProvidersModule } from './modules/providers/providers.module';
 import { UserApiKeysModule } from './modules/user-api-keys/user-api-keys.module';
 import { ConfigModule } from './modules/config/config.module';
 import { GenerationsModule } from './modules/generations/generations.module';
+import { PromptTemplatesModule } from './modules/prompt-templates/prompt-templates.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { GenerationsModule } from './modules/generations/generations.module';
     ConfigModule,
     GenerationsModule,
     TasksModule,
+    PromptTemplatesModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
