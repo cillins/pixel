@@ -31,6 +31,29 @@ export class CanvasMetadataRepository {
     });
   }
 
+  /**
+   * Mirror of Python's `create_general_canvas` side-effect: every canvas
+   * row needs a paired empty row in the `canvases` content table (see
+   * `services/canvas_metadata_service.py:131-141`). Nest callers
+   * previously skipped this — adding it back so the UI doesn't render
+   * a canvas that 404s on its first save.
+   */
+  async createContentRow(args: { canvasId: string; projectId: string }) {
+    const now = Date.now() / 1000;
+    return this.prisma.canvases.create({
+      data: {
+        id: args.canvasId,
+        project_id: args.projectId,
+        nodes: [] as Prisma.InputJsonValue,
+        connections: [] as Prisma.InputJsonValue,
+        groups: [] as Prisma.InputJsonValue,
+        history: [] as Prisma.InputJsonValue,
+        history_index: -1,
+        updated_at: now,
+      },
+    });
+  }
+
   async findById(id: string, includeDeleted = false) {
     return this.prisma.canvas_metadata.findFirst({
       where: { id, ...(includeDeleted ? {} : { deleted_at: null }) },
@@ -65,6 +88,35 @@ export class CanvasMetadataRepository {
     });
   }
 
+  /**
+   * Lookup helpers for `get_or_create_*_canvas`. Both raw Prisma lookups
+   * — the entities module/repository doesn't have a public findById yet,
+   * and we only need 2 fields (project_id, name/shot) for canvas
+   * bootstrap, so the wrapper would be overkill.
+   */
+  async findAssetById(id: string) {
+    return this.prisma.assets.findFirst({
+      where: { id, deleted_at: null },
+      select: { id: true, project_id: true, name: true },
+    });
+  }
+
+  async findStoryboardById(id: string) {
+    return this.prisma.storyboards.findFirst({
+      where: { id },
+      select: { id: true, project_id: true, shot: true },
+    });
+  }
+
+  async getMaxOrderIndex(projectId: string, canvasType: string): Promise<number> {
+    const row = await this.prisma.canvas_metadata.findFirst({
+      where: { project_id: projectId, canvas_type: canvasType, deleted_at: null },
+      orderBy: { order_index: 'desc' },
+      select: { order_index: true },
+    });
+    return row?.order_index ?? -1;
+  }
+
   async update(id: string, data: Prisma.canvas_metadataUpdateInput) {
     const now = Date.now() / 1000;
     return this.prisma.canvas_metadata.update({
@@ -90,6 +142,19 @@ export class CanvasMetadataRepository {
       where: { id },
       data: { deleted_at: now, updated_at: now },
     });
+  }
+
+  /**
+   * Mirror of Python's `delete_canvas(..., hard_delete=True)` at
+   * `services/canvas_metadata_service.py:330-339` — drops the metadata
+   * row AND the paired content row in the same transaction so we never
+   * leave a dangling content row.
+   */
+  async hardDelete(id: string): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.canvases.deleteMany({ where: { id } }),
+      this.prisma.canvas_metadata.delete({ where: { id } }),
+    ]);
   }
 
   async disconnect(): Promise<void> {

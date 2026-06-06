@@ -13,8 +13,6 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { ResponseModel } from '../../common/dto/response.dto';
-import { JwtClaims } from '../auth/auth.service';
-import { CurrentUser } from '../auth/current-user.decorator';
 import { CanvasMetadataService } from './canvas-metadata.service';
 import {
   CanvasMetadataResponseDto,
@@ -38,13 +36,11 @@ export class CanvasMetadataController {
     @Param('projectId') projectId: string,
     @Query('canvas_type') canvasType?: string,
     @Query('include_deleted') includeDeleted?: string,
-    @CurrentUser() claims?: JwtClaims | null,
   ) {
     const items = await this.service.listForProject({
       projectId,
       canvasType,
       includeDeleted: includeDeleted === 'true',
-      userId: claims?.sub ?? null,
     });
     return { data: items.map((c) => this.toDto(c)) };
   }
@@ -58,18 +54,18 @@ export class CanvasMetadataController {
   }
 
   @Get('assets/:assetId/canvas')
-  @ApiOperation({ operationId: 'get_asset_canvas', summary: 'Get canvas for an asset' })
+  @ApiOperation({ operationId: 'get_asset_canvas', summary: 'Get or create canvas for an asset' })
   @ApiOkResponse({ type: CanvasMetadataResponseDto, description: 'Successful Response' })
   async getByAsset(@Param('assetId') assetId: string) {
-    const c = await this.service.getByRelatedEntity('asset', assetId);
+    const c = await this.service.getOrCreateByRelatedEntity('asset', assetId);
     return { data: this.toDto(c) };
   }
 
   @Get('storyboards/:storyboardId/canvas')
-  @ApiOperation({ operationId: 'get_storyboard_canvas', summary: 'Get canvas for a storyboard' })
+  @ApiOperation({ operationId: 'get_storyboard_canvas', summary: 'Get or create canvas for a storyboard' })
   @ApiOkResponse({ type: CanvasMetadataResponseDto, description: 'Successful Response' })
   async getByStoryboard(@Param('storyboardId') storyboardId: string) {
-    const c = await this.service.getByRelatedEntity('storyboard', storyboardId);
+    const c = await this.service.getOrCreateByRelatedEntity('storyboard', storyboardId);
     return { data: this.toDto(c) };
   }
 
@@ -81,9 +77,8 @@ export class CanvasMetadataController {
     @Param('projectId') projectId: string,
     @Body(new ZodValidationPipe(CreateCanvasMetadataSchema))
     dto: CreateCanvasMetadataDto,
-    @CurrentUser() claims: JwtClaims | null,
   ) {
-    const c = await this.service.create(projectId, dto, claims?.sub ?? null);
+    const c = await this.service.create(projectId, dto);
     return { data: this.toDto(c) };
   }
 
@@ -105,18 +100,20 @@ export class CanvasMetadataController {
   async reorder(
     @Param('projectId') projectId: string,
     @Body(new ZodValidationPipe(ReorderCanvasSchema)) dto: ReorderCanvasDto,
-    @CurrentUser() claims: JwtClaims | null,
   ) {
-    const r = await this.service.reorder(projectId, dto, claims?.sub ?? null);
+    const r = await this.service.reorder(projectId, dto);
     return { data: r };
   }
 
   @Delete('canvases/:canvasId')
-  @ApiOperation({ operationId: 'delete_canvas', summary: 'Delete a canvas (soft)' })
+  @ApiOperation({ operationId: 'delete_canvas', summary: 'Delete a canvas (soft by default; pass hard_delete=true to remove permanently)' })
   @ApiOkResponse({ type: ResponseModel, description: 'Successful Response' })
-  async remove(@Param('canvasId') canvasId: string) {
-    await this.service.remove(canvasId);
-    return { data: { id: canvasId, deleted: true } };
+  async remove(
+    @Param('canvasId') canvasId: string,
+    @Query('hard_delete') hardDelete?: string,
+  ) {
+    await this.service.remove(canvasId, hardDelete === 'true');
+    return { data: { deleted: true } };
   }
 
   private toDto(c: {
