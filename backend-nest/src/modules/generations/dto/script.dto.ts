@@ -3,117 +3,104 @@ import { createZodDto } from 'nestjs-zod';
 import { ApiProperty } from '@nestjs/swagger';
 
 /**
- * 9 script-analysis endpoints, all LLM-bound. They share a common
- * shape: a script / prompt / text payload, optional context (project,
- * style, characters), and an `extra_params` bag.
+ * Script-analysis DTOs — field names mirror the Python backend
+ * (`backend/src/models/schemas/script.py`) so the frontend's
+ * auto-generated API client works with either backend.
  *
- * The Python originals live in
- * `backend/src/api/generations/script.py`. They all share the same
- * underlying pipeline (`src/services/script/pipeline/`), just with
- * different LLM "stages" and output schemas. v1 of the NestJS port
- * is a stub — see `ScriptService` for the placeholder behaviour.
+ * snake_case is used intentionally to match the OpenAPI spec from
+ * the Python FastAPI backend.
  */
 
-const baseScriptInput = {
-  script: z.string().max(200_000).optional().nullable(),
-  text: z.string().max(200_000).optional().nullable(),
-  prompt: z.string().max(8000).optional().nullable(),
-  projectId: z.string().min(1).max(64).optional().nullable(),
-  storyboardId: z.string().min(1).max(64).optional().nullable(),
-  style: z.string().min(1).max(50).optional().nullable(),
-  characters: z.array(z.string()).max(50).optional(),
+// ─── Common base ───
+const baseLLMInput = {
+  project_id: z.string().min(1).max(64).optional().nullable(),
+  provider: z.string().max(100).optional().nullable(),
+  model: z.string().max(200).optional().nullable(),
+  language: z.string().max(50).optional().default('Chinese'),
   extraParams: z.record(z.string(), z.unknown()).optional().nullable(),
 };
 
-// /script/analyze — full pipeline (summary + characters + scenes +
-// props + storyboards). The frontend kicks this off after a script
-// is uploaded.
+// ─── /script/analyze — full pipeline ───
 export const ScriptAnalyzeSchema = z.object({
-  ...baseScriptInput,
-  script: z.string().min(1).max(200_000),
-  options: z
-    .object({
-      enableSummary: z.coerce.boolean().default(true),
-      enableCharacters: z.coerce.boolean().default(true),
-      enableScenes: z.coerce.boolean().default(true),
-      enableProps: z.coerce.boolean().default(true),
-      enableStoryboards: z.coerce.boolean().default(true),
-    })
-    .optional()
-    .nullable(),
+  ...baseLLMInput,
+  novel_text: z.string().min(1).max(200_000),
+  style_id: z.string().max(100).optional().nullable(),
+  skip_storyboard: z.boolean().optional().default(false),
+  max_input_tokens: z.number().int().optional().nullable(),
 });
 export class ScriptAnalyzeDto extends createZodDto(ScriptAnalyzeSchema) {}
 
-// /script/summary — just the synopsis / genre / tone.
+// ─── /script/summary ───
 export const ScriptSummarySchema = z.object({
-  ...baseScriptInput,
-  script: z.string().min(1).max(200_000),
-  maxLength: z.coerce.number().int().min(50).max(2000).default(500),
+  ...baseLLMInput,
+  novel_text: z.string().min(1).max(200_000),
+  global_summary: z.string().max(50_000).optional().nullable(),
 });
 export class ScriptSummaryDto extends createZodDto(ScriptSummarySchema) {}
 
-// /script/characters — extract named characters + brief bios.
+// ─── /script/characters ───
 export const ScriptCharactersSchema = z.object({
-  ...baseScriptInput,
-  script: z.string().min(1).max(200_000),
+  ...baseLLMInput,
+  novel_text: z.string().min(1).max(200_000),
+  global_summary: z.string().max(50_000).optional().nullable(),
+  known_characters: z.array(z.record(z.string(), z.unknown())).max(100).optional().nullable(),
 });
 export class ScriptCharactersDto extends createZodDto(ScriptCharactersSchema) {}
 
-// /script/scenes — extract scene list with locations, time-of-day, etc.
+// ─── /script/scenes ───
 export const ScriptScenesSchema = z.object({
-  ...baseScriptInput,
-  script: z.string().min(1).max(200_000),
+  ...baseLLMInput,
+  novel_text: z.string().min(1).max(200_000),
+  global_summary: z.string().max(50_000).optional().nullable(),
+  known_scenes: z.array(z.record(z.string(), z.unknown())).max(100).optional().nullable(),
 });
 export class ScriptScenesDto extends createZodDto(ScriptScenesSchema) {}
 
-// /script/props — extract props / objects that appear.
+// ─── /script/props ───
 export const ScriptPropsSchema = z.object({
-  ...baseScriptInput,
-  script: z.string().min(1).max(200_000),
+  ...baseLLMInput,
+  novel_text: z.string().min(1).max(200_000),
+  global_summary: z.string().max(50_000).optional().nullable(),
+  known_props: z.array(z.record(z.string(), z.unknown())).max(100).optional().nullable(),
 });
 export class ScriptPropsDto extends createZodDto(ScriptPropsSchema) {}
 
-// /script/storyboards — produce storyboard breakdowns.
+// ─── /script/storyboards ───
 export const ScriptStoryboardsSchema = z.object({
-  ...baseScriptInput,
-  script: z.string().min(1).max(200_000),
-  aspectRatio: z
-    .string()
-    .regex(/^\d+:\d+$/)
-    .default('16:9'),
-  style: z.string().min(1).max(50).optional().nullable(),
+  ...baseLLMInput,
+  novel_text: z.string().min(1).max(200_000),
+  known_characters: z.array(z.record(z.string(), z.unknown())).max(100).optional().nullable(),
+  known_scenes: z.array(z.record(z.string(), z.unknown())).max(100).optional().nullable(),
+  known_props: z.array(z.record(z.string(), z.unknown())).max(100).optional().nullable(),
 });
 export class ScriptStoryboardsDto extends createZodDto(ScriptStoryboardsSchema) {}
 
-// /script/split — chunk a long script into manageable segments.
+// ─── /script/split ───
 export const ScriptSplitSchema = z.object({
-  ...baseScriptInput,
-  script: z.string().min(1).max(200_000),
-  maxChunkChars: z.coerce.number().int().min(500).max(20_000).default(4000),
+  ...baseLLMInput,
+  novel_text: z.string().min(1).max(500_000),
+  regex_pattern: z.string().max(500).optional().nullable(),
+  use_agent: z.boolean().optional().default(false),
 });
 export class ScriptSplitDto extends createZodDto(ScriptSplitSchema) {}
 
-// /prompt/optimize — rewrite a user prompt using the LLM for clarity
-// and visual specificity.
+// ─── /prompt/optimize ───
 export const PromptOptimizeSchema = z.object({
-  ...baseScriptInput,
+  ...baseLLMInput,
   prompt: z.string().min(1).max(4000),
-  targetModel: z.string().max(200).optional().nullable(),
-  style: z.string().max(50).optional().nullable(),
+  target_type: z.string().max(50).optional().default('image'),
+  template: z.string().max(100).optional().default('general'),
 });
 export class PromptOptimizeDto extends createZodDto(PromptOptimizeSchema) {}
 
-// /style/recommend — given a script or prompt, suggest a visual
-// style from the catalog.
+// ─── /style/recommend ───
 export const StyleRecommendSchema = z.object({
-  ...baseScriptInput,
-  script: z.string().max(200_000).optional().nullable(),
-  prompt: z.string().max(4000).optional().nullable(),
-  topK: z.coerce.number().int().min(1).max(10).default(3),
+  ...baseLLMInput,
+  novel_text: z.string().min(1).max(200_000),
 });
 export class StyleRecommendDto extends createZodDto(StyleRecommendSchema) {}
 
-// --- Response shapes (mirrors what `script_service.py` returns) ---
+// ─── Response shapes ───
 
 export class ScriptAnalyzeResponseDto {
   @ApiProperty({ nullable: true }) summary?: unknown;
@@ -121,4 +108,7 @@ export class ScriptAnalyzeResponseDto {
   @ApiProperty({ type: [Object] }) scenes!: unknown[];
   @ApiProperty({ type: [Object] }) props!: unknown[];
   @ApiProperty({ type: [Object] }) storyboards!: unknown[];
+  @ApiProperty({ type: [Object], nullable: true }) chapters?: unknown[];
+  @ApiProperty({ nullable: true }) title?: string;
+  @ApiProperty({ nullable: true }) project_id?: string;
 }

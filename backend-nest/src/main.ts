@@ -3,6 +3,7 @@ import { Logger, ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
@@ -20,6 +21,28 @@ async function bootstrap(): Promise<void> {
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: ['log', 'error', 'warn', 'debug'],
+  });
+
+  // Security headers via Helmet. Disabled when HELMET_ENABLED=false.
+  if (process.env.HELMET_ENABLED !== 'false') {
+    app.use(helmet({
+      // Allow inline scripts for Swagger UI
+      contentSecurityPolicy: false,
+      // Allow cross-origin images from storage URLs
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }));
+  }
+
+  // CORS — allow frontend to call the API. Origins from CORS_ALLOWED_ORIGINS.
+  const corsOrigins = process.env.CORS_ALLOWED_ORIGINS
+    ? process.env.CORS_ALLOWED_ORIGINS.split(',').map((o) => o.trim())
+    : ['http://localhost:3000'];
+  app.enableCors({
+    origin: corsOrigins,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    maxAge: 86400,
   });
 
   // Serve local-storage artifacts. Path matches `LOCAL_STORAGE_URL_PREFIX`
