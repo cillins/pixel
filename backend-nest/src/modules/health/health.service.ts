@@ -84,9 +84,8 @@ export class HealthService {
    * Detailed health — per-component status with latency + metadata.
    *
    * Phase 3 wires real probes for redis and task_manager. database and
-   * model_registry remain stubs until later phases (Prisma check is a
-   * 1-line addition we can add when a second consumer of `new PrismaClient()`
-   * appears).
+   * model_registry remain stubs until later phases (PrismaService is now
+   * available via DI — a `$queryRaw` ping can be wired here).
    */
   async getDetailedHealth(): Promise<DetailedHealth> {
     const [redis, taskManager] = await Promise.all([

@@ -1,6 +1,9 @@
-import { Global, Module, OnApplicationBootstrap } from '@nestjs/common';
+import { Global, Logger, Module, OnModuleInit } from '@nestjs/common';
+import { DiscoveryModule, DiscoveryService, Reflector } from '@nestjs/core';
+import { AI_PROVIDER_KEY } from './ai-provider.decorator';
 import { ProviderRegistry } from './registry';
 import { ProviderExecutor } from './executor';
+import { Provider } from './types';
 import { DashScopeHttp } from './dashscope/dashscope.http';
 import { DashscopeImageService } from './dashscope/dashscope.image';
 import { DashscopeVideoService } from './dashscope/dashscope.video';
@@ -24,22 +27,29 @@ import { ModelScopeImageService } from './modelscope/modelscope.image';
 import { ModelScopeVideoService } from './modelscope/modelscope.video';
 import { MidjourneyImageService } from './midjourney/midjourney.image';
 import { UserApiKeysModule } from '../user-api-keys/user-api-keys.module';
+import { ConfigModule } from '../config/config.module';
 
 /**
- * Registers every provider in the system. To add a new provider:
- *   1. Build the service class implementing `Provider`.
- *   2. Add it to `providers` here AND to the constructor of this module.
- *   3. Call `this.registry.register(...)` in `onApplicationBootstrap`.
- *   4. Add its id to the `ProviderId` union in `./types.ts`.
+ * Auto-discovery provider module. Any `@Injectable()` service decorated
+ * with `@AiProvider()` is automatically registered in the
+ * `ProviderRegistry` at startup — no manual `this.registry.register()`
+ * calls needed.
+ *
+ * To add a new provider:
+ *   1. Create the service class with `@Injectable()` + `@AiProvider()`.
+ *   2. Add it to the `providers` array below.
+ *   3. Add its id to the `ProviderId` union in `./types.ts`.
  *
  * Marked `@Global` so the executor (and other consumers) can inject the
  * registry without each consumer module re-importing ProvidersModule.
  */
 @Global()
 @Module({
-  // `UserApiKeysModule` is imported (not @Global'd from here) so the
-  // provider HTTP classes can inject `UserApiKeysService` for BYOK.
-  imports: [UserApiKeysModule],
+  imports: [
+    DiscoveryModule,
+    UserApiKeysModule,
+    ConfigModule,
+  ],
   providers: [
     ProviderRegistry,
     ProviderExecutor,
@@ -75,57 +85,28 @@ import { UserApiKeysModule } from '../user-api-keys/user-api-keys.module';
   ],
   exports: [ProviderRegistry, ProviderExecutor],
 })
-export class ProvidersModule implements OnApplicationBootstrap {
+export class ProvidersModule implements OnModuleInit {
+  private readonly logger = new Logger(ProvidersModule.name);
+
   constructor(
+    private readonly discovery: DiscoveryService,
+    private readonly reflector: Reflector,
     private readonly registry: ProviderRegistry,
-    // DashScope
-    private readonly dashscopeImage: DashscopeImageService,
-    private readonly dashscopeVideo: DashscopeVideoService,
-    private readonly dashscopeHappyHorse: DashscopeHappyHorseVideoService,
-    private readonly dashscopeAudio: DashscopeAudioService,
-    // Kling
-    private readonly klingVideo: KlingVideoService,
-    // MiniMax
-    private readonly minimaxVideo: MiniMaxVideoService,
-    private readonly minimaxAudio: MiniMaxAudioService,
-    private readonly minimaxImage: MiniMaxImageService,
-    private readonly minimaxMusic: MiniMaxMusicService,
-    // VolcEngine
-    private readonly volcengineImage: VolcengineImageService,
-    private readonly volcengineVideo: VolcengineVideoService,
-    // OpenAI
-    private readonly openaiImage: OpenAIImageService,
-    private readonly openaiAudio: OpenAIAudioService,
-    // ModelScope
-    private readonly modelscopeImage: ModelScopeImageService,
-    private readonly modelscopeVideo: ModelScopeVideoService,
-    // Midjourney
-    private readonly midjourneyImage: MidjourneyImageService,
   ) {}
 
-  onApplicationBootstrap(): void {
-    // DashScope — image first, then video, then happyhorse, then audio
-    this.registry.register(this.dashscopeImage);
-    this.registry.register(this.dashscopeVideo);
-    this.registry.register(this.dashscopeHappyHorse);
-    this.registry.register(this.dashscopeAudio);
-    // Kling
-    this.registry.register(this.klingVideo);
-    // MiniMax
-    this.registry.register(this.minimaxVideo);
-    this.registry.register(this.minimaxAudio);
-    this.registry.register(this.minimaxImage);
-    this.registry.register(this.minimaxMusic);
-    // VolcEngine
-    this.registry.register(this.volcengineImage);
-    this.registry.register(this.volcengineVideo);
-    // OpenAI
-    this.registry.register(this.openaiImage);
-    this.registry.register(this.openaiAudio);
-    // ModelScope
-    this.registry.register(this.modelscopeImage);
-    this.registry.register(this.modelscopeVideo);
-    // Midjourney
-    this.registry.register(this.midjourneyImage);
+  onModuleInit(): void {
+    const providers = this.discovery
+      .getProviders()
+      .filter((wrapper) =>
+        this.reflector.get<boolean>(AI_PROVIDER_KEY, wrapper.metatype as Function),
+      )
+      .map((wrapper) => wrapper.instance as Provider);
+
+    for (const provider of providers) {
+      this.registry.register(provider);
+      this.logger.log(`Registered AI provider: ${provider.id}`);
+    }
+
+    this.logger.log(`${providers.length} AI provider(s) auto-discovered`);
   }
 }

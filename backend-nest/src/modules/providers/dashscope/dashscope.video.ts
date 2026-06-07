@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { AiProvider } from '../ai-provider.decorator';
 import { ProviderError } from '../../../common/http/axios-client.factory';
 import {
   GenerationOutput,
@@ -37,6 +38,7 @@ import {
  * `GET /tasks/{id}` for polling.
  */
 @Injectable()
+@AiProvider()
 export class DashscopeVideoService implements Provider {
   readonly id = 'dashscope' as const;
   readonly kinds = ['video'] as const;

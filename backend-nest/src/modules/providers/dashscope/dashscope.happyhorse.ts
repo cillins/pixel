@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { AiProvider } from '../ai-provider.decorator';
 import { ProviderError } from '../../../common/http/axios-client.factory';
 import {
   GenerationOutput,
@@ -31,6 +32,7 @@ import {
  *   - else              → t2v
  */
 @Injectable()
+@AiProvider()
 export class DashscopeHappyHorseVideoService implements Provider {
   readonly id = 'dashscope' as const;
   readonly kinds = ['video'] as const;

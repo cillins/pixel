@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaService } from '../../common/prisma/prisma.service';
 import { ApiKeyCipher } from '../../common/crypto/api-key-cipher';
 import {
   AdminApiKeyListItem,
@@ -25,9 +26,9 @@ import { UserApiKeysRepository } from './user-api-keys.repository';
 @Injectable()
 export class UserApiKeysService {
   private readonly logger = new Logger(UserApiKeysService.name);
-  private readonly prisma = new PrismaClient();
 
   constructor(
+    private readonly prisma: PrismaService,
     private readonly repo: UserApiKeysRepository,
     private readonly cipher: ApiKeyCipher,
   ) {}

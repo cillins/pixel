@@ -3,6 +3,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaService } from '../../common/prisma/prisma.service';
 import { JwtClaims } from '../auth/auth.service';
 
 /**
@@ -20,7 +21,7 @@ import { JwtClaims } from '../auth/auth.service';
  */
 @Injectable()
 export class AdminSettingsService {
-  private readonly prisma = new PrismaClient();
+  constructor(private readonly prisma: PrismaService) {}
 
   async list() {
     const rows = await this.prisma.system_config.findMany({

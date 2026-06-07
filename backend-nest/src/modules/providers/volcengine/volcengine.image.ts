@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { Injectable, Logger } from '@nestjs/common';
+import { AiProvider } from '../ai-provider.decorator';
 import { ProviderError } from '../../../common/http/axios-client.factory';
 import {
   GenerationOutput,
@@ -19,6 +20,7 @@ import { VolcengineImageRequest, VolcengineImageResponse } from './volcengine.ty
  * Uses OpenAI-compatible /images/generations endpoint.
  */
 @Injectable()
+@AiProvider()
 export class VolcengineImageService implements Provider {
   readonly id = 'volcengine' as const;
   readonly kinds = ['image'] as const;

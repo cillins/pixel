@@ -10,6 +10,12 @@ interface ApiResponse<T> {
   code?: string;
   message?: string;
   data?: T;
+  meta?: {
+    page?: number;
+    page_size?: number;
+    total?: number;
+    total_pages?: number;
+  };
 }
 
 interface ProjectListResponse {
@@ -34,12 +40,24 @@ export const useProjectListInfinite = (limit: number = 20) => {
   const query = useInfiniteQuery({
     queryKey: projectKeys.lists(),
     queryFn: async ({ pageParam = 1 }) => {
-      const response = await ProjectsService.listProjects(pageParam, limit);
-      const listData = (response as ApiResponse<ProjectListResponse>).data;
+      const response = await ProjectsService.listProjects(pageParam, limit) as ApiResponse<ProjectData[] | ProjectListResponse>;
+      const responseData = response.data;
+      const meta = response.meta;
+
+      // 兼容两种响应格式：
+      // 1. NestJS 后端: data 是数组, 分页信息在 meta 中
+      // 2. Python 后端 (旧): data.items + data.pagination
+      if (Array.isArray(responseData)) {
+        return {
+          items: responseData,
+          totalPages: meta?.total_pages || 1,
+          page: meta?.page || pageParam,
+        };
+      }
       return {
-        items: listData?.items || [],
-        totalPages: listData?.pagination?.totalPages || 1,
-        page: listData?.pagination?.page || pageParam,
+        items: responseData?.items || [],
+        totalPages: responseData?.pagination?.totalPages || 1,
+        page: responseData?.pagination?.page || pageParam,
       };
     },
     initialPageParam: 1,

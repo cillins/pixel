@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { AiProvider } from '../ai-provider.decorator';
 import { ProviderError } from '../../../common/http/axios-client.factory';
 import {
   GenerationOutput,
@@ -25,6 +26,7 @@ import {
  * Flow: POST /video_generation → task_id → GET /query/video_generation → result
  */
 @Injectable()
+@AiProvider()
 export class MiniMaxVideoService implements Provider {
   readonly id = 'minimax' as const;
   readonly kinds = ['video'] as const;

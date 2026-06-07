@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaService } from '../../common/prisma/prisma.service';
 
 /**
  * Projects repository — direct Prisma data access.
@@ -7,15 +8,12 @@ import { Prisma, PrismaClient } from '@prisma/client';
  * Mirrors backend/src/repositories/project_repository.py but with the
  * lighter Prisma fluent API instead of SQLModel session management.
  *
- * The Prisma client is shared via dependency injection from
- * PrismaService (created separately to allow module-level override of
- * DATABASE_URL during tests). For now we instantiate inline to keep
- * the bootstrap small; this can be promoted to its own provider in
- * Phase 3 when a second consumer appears.
+ * PrismaService is injected from the global PrismaModule (single
+ * connection pool shared across the entire application).
  */
 @Injectable()
 export class ProjectsRepository {
-  private readonly prisma = new PrismaClient();
+  constructor(private readonly prisma: PrismaService) {}
 
   // Re-export the underlying client so callers that need broader access
   // (e.g. analytics dashboards) don't have to instantiate a second one.
@@ -98,9 +96,5 @@ export class ProjectsRepository {
       where: { id },
       data: { deleted_at: Date.now() / 1000 },
     });
-  }
-
-  async disconnect(): Promise<void> {
-    await this.prisma.$disconnect();
   }
 }

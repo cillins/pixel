@@ -16,6 +16,7 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import * as bcrypt from 'bcrypt';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaService } from '../../common/prisma/prisma.service';
 import { ResponseModel } from '../../common/dto/response.dto';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -36,9 +37,8 @@ import {
 @Roles('superuser')
 @Controller('v1/admin/users')
 export class AdminUsersController {
-  private readonly prisma = new PrismaClient();
-
   constructor(
+    private readonly prisma: PrismaService,
     private readonly admin: AdminService,
     private readonly audit: AdminAuditService,
   ) {}

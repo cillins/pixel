@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaService } from '../../common/prisma/prisma.service';
 import { JwtClaims } from '../auth/auth.service';
 
 export interface AuditEntry {
@@ -19,7 +20,7 @@ export interface AuditEntry {
  */
 @Injectable()
 export class AdminAuditService {
-  private readonly prisma = new PrismaClient();
+  constructor(private readonly prisma: PrismaService) {}
 
   async log(entry: AuditEntry): Promise<void> {
     const now = Date.now() / 1000;
@@ -37,9 +38,5 @@ export class AdminAuditService {
         created_at: now,
       },
     });
-  }
-
-  async disconnect(): Promise<void> {
-    await this.prisma.$disconnect();
   }
 }

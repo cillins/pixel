@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { AiProvider } from '../ai-provider.decorator';
 import { ProviderError } from '../../../common/http/axios-client.factory';
 import {
   GenerationOutput,
@@ -35,6 +36,7 @@ import {
  * spelled out — see the plan for the rationale.
  */
 @Injectable()
+@AiProvider()
 export class KlingVideoService implements Provider {
   readonly id = 'kling' as const;
   readonly kinds = ['video'] as const;

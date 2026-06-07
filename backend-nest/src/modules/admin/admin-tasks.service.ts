@@ -5,6 +5,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaService } from '../../common/prisma/prisma.service';
 import { TasksQueueService } from '../tasks/tasks.queue';
 
 /**
@@ -21,9 +22,11 @@ import { TasksQueueService } from '../tasks/tasks.queue';
 @Injectable()
 export class AdminTasksService {
   private readonly logger = new Logger(AdminTasksService.name);
-  private readonly prisma = new PrismaClient();
 
-  constructor(private readonly queueSvc: TasksQueueService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly queueSvc: TasksQueueService,
+  ) {}
 
   // ===== list / stats =====
 

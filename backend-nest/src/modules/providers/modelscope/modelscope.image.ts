@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { AiProvider } from '../ai-provider.decorator';
 import { ProviderError } from '../../../common/http/axios-client.factory';
 import {
   GenerationOutput,
@@ -23,6 +24,7 @@ import {
  * Flow: POST /images/generations → task_id → GET /tasks/{id} → result
  */
 @Injectable()
+@AiProvider()
 export class ModelScopeImageService implements Provider {
   readonly id = 'modelscope' as const;
   readonly kinds = ['image'] as const;

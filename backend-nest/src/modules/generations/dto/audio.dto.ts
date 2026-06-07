@@ -62,5 +62,5 @@ export class ExportProjectResponseDto {
   @ApiProperty() format!: string;
   @ApiProperty({ type: [String] }) mediaUrls!: string[];
   @ApiProperty({ description: 'Stub — real pack URL requires a worker job.' }) downloadUrl!: string | null;
-  @ApiProperty() status!: 'stub';
+  @ApiProperty() status!: string;
 }

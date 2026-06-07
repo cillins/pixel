@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaService } from '../../common/prisma/prisma.service';
 
 const DEFAULT_TOTAL_CAPACITY = 100 * 1024 * 1024 * 1024; // 100 GB
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
@@ -18,7 +19,7 @@ const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.mp4', '.
  */
 @Injectable()
 export class AdminStorageService {
-  private readonly prisma = new PrismaClient();
+  constructor(private readonly prisma: PrismaService) {}
 
   async stats() {
     const [fileCount, usedSpaceAgg] = await Promise.all([
@@ -172,9 +173,5 @@ export class AdminStorageService {
       .split(',')
       .map((e) => e.trim())
       .filter((e) => e.length > 0);
-  }
-
-  async disconnect(): Promise<void> {
-    await this.prisma.$disconnect();
   }
 }

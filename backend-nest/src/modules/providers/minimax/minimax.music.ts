@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { Injectable, Logger } from '@nestjs/common';
+import { AiProvider } from '../ai-provider.decorator';
 import { ProviderError } from '../../../common/http/axios-client.factory';
 import {
   GenerationOutput,
@@ -28,6 +29,7 @@ import {
  * (lyrics-2.5) is exposed via a separate model key but shares this service.
  */
 @Injectable()
+@AiProvider()
 export class MiniMaxMusicService implements Provider {
   readonly id = 'minimax' as const;
   readonly kinds = ['music'] as const;

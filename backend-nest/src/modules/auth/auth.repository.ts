@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaService } from '../../common/prisma/prisma.service';
 
 @Injectable()
 export class UsersRepository {
-  private readonly prisma = new PrismaClient();
+  constructor(private readonly prisma: PrismaService) {}
 
   async findByUsername(username: string) {
     return this.prisma.users.findUnique({ where: { username } });
@@ -102,6 +103,57 @@ export class UsersRepository {
       });
   }
 
+  async listSessionsByUser(userId: string, includeInactive = false) {
+    return this.prisma.user_sessions.findMany({
+      where: {
+        user_id: userId,
+        ...(includeInactive ? {} : { status: 'active' }),
+      },
+      orderBy: { updated_at: 'desc' },
+    });
+  }
+
+  async findActiveSessionById(id: string) {
+    return this.prisma.user_sessions.findFirst({
+      where: { id, status: 'active' },
+    });
+  }
+
+  async revokeSessionByIdWithReason(id: string, reason: string): Promise<void> {
+    await this.prisma.user_sessions
+      .update({
+        where: { id },
+        data: { status: 'revoked', revoked_at: Date.now() / 1000, revoked_reason: reason },
+      })
+      .catch(() => { /* already gone */ });
+  }
+
+  async revokeUserSession(userId: string, sessionId: string, reason: string): Promise<boolean> {
+    const session = await this.prisma.user_sessions.findFirst({
+      where: { id: sessionId, user_id: userId, status: 'active' },
+    });
+    if (!session) return false;
+    await this.prisma.user_sessions.update({
+      where: { id: sessionId },
+      data: { status: 'revoked', revoked_at: Date.now() / 1000, revoked_reason: reason },
+    });
+    return true;
+  }
+
+  async touchSession(id: string): Promise<void> {
+    await this.prisma.user_sessions.update({
+      where: { id },
+      data: { last_used_at: Date.now() / 1000 },
+    }).catch(() => { /* ignore */ });
+  }
+
+  async updateAvatarUrl(userId: string, avatarUrl: string): Promise<void> {
+    await this.prisma.users.update({
+      where: { id: userId },
+      data: { avatar_url: avatarUrl, updated_at: Date.now() / 1000 },
+    });
+  }
+
   /**
    * Bcrypt-hash the new password and stamp `updated_at`. Returns the
    * refreshed user row, or null if the id no longer exists.
@@ -115,9 +167,5 @@ export class UsersRepository {
     } catch {
       return null;
     }
-  }
-
-  async disconnect(): Promise<void> {
-    await this.prisma.$disconnect();
   }
 }

@@ -1,6 +1,8 @@
 import { randomUUID } from 'crypto';
 import { Injectable, Logger } from '@nestjs/common';
+import { AiProvider } from '../ai-provider.decorator';
 import { ProviderError } from '../../../common/http/axios-client.factory';
+import { ModelConfigService } from '../../config/model-config.service';
 import {
   GenerationOutput,
   PollResult,
@@ -34,6 +36,7 @@ import {
  * All async paths share the `GET /tasks/{id}` polling endpoint.
  */
 @Injectable()
+@AiProvider()
 export class DashscopeImageService implements Provider {
   readonly id = 'dashscope' as const;
   readonly kinds = ['image'] as const;
@@ -51,7 +54,31 @@ export class DashscopeImageService implements Provider {
     'z-image',
   ];
 
-  constructor(private readonly http: DashScopeHttp) {}
+  constructor(
+    private readonly http: DashScopeHttp,
+    private readonly modelConfig: ModelConfigService,
+  ) {}
+
+  /**
+   * Resolve model key to the actual DashScope API model name via variants.
+   *
+   * Image config defines variants like:
+   *   - z-image → t2i: "z-image-turbo"
+   *   - wan2.7-image → t2i: "wan2.7-t2i", i2i: "wan2.7-i2i"
+   *
+   * The raw model key (e.g. "z-image") is NOT a valid DashScope API model
+   * name — we must resolve it to the variant (e.g. "z-image-turbo").
+   */
+  private resolveModelKey(modelKey: string, params: Record<string, unknown>): string {
+    const cfg = this.modelConfig.getConfig(`dashscope/${modelKey}`);
+    const variants = cfg?.variants ?? {};
+    if (Object.keys(variants).length === 0) return modelKey;
+
+    const hasImages = Array.isArray(params.imageInputs) && params.imageInputs.length > 0;
+    if (hasImages && variants['i2i']) return variants['i2i'];
+    if (variants['t2i']) return variants['t2i'];
+    return modelKey;
+  }
 
   supports(modelKey: string): boolean {
     return DashscopeImageService.MODEL_PREFIXES.some((p) =>
@@ -70,14 +97,17 @@ export class DashscopeImageService implements Provider {
   ): Promise<SubmitResult> {
     await this.http.assertKey(ctx?.userId);
 
+    // Resolve model key to actual API model name (e.g. z-image → z-image-turbo)
+    const resolvedModelKey = this.resolveModelKey(modelKey, params);
+
     if (this.isZImage(modelKey)) {
-      return this.submitZImageSync(modelKey, params, ctx?.userId);
+      return this.submitZImageSync(resolvedModelKey, params, ctx?.userId);
     }
     if (this.isQwenMultimodal(modelKey)) {
-      return this.submitQwenMultimodalSync(modelKey, params, ctx?.userId);
+      return this.submitQwenMultimodalSync(resolvedModelKey, params, ctx?.userId);
     }
     // Default: unified async endpoint (wan2.7 image, qwen-image t2i)
-    return this.submitUnifiedAsync(modelKey, params, ctx?.userId);
+    return this.submitUnifiedAsync(resolvedModelKey, params, ctx?.userId);
   }
 
   // ----------------------------------------------------------------------------

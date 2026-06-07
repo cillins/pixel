@@ -13,6 +13,7 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import { ResponseModel } from '../../common/dto/response.dto';
 import { JwtClaims } from '../auth/auth.service';
 import { CurrentUser } from '../auth/current-user.decorator';
+import { ProjectInitService } from '../projects/project-init.service';
 import { EpisodesService } from './episodes.service';
 import {
   CreateEpisodeDto,
@@ -25,7 +26,10 @@ import {
 @ApiTags('projects-episodes')
 @Controller('v1/projects/:projectId/episodes')
 export class EpisodesController {
-  constructor(private readonly episodes: EpisodesService) {}
+  constructor(
+    private readonly episodes: EpisodesService,
+    private readonly projectInit: ProjectInitService,
+  ) {}
 
   @Post()
   @HttpCode(200)
@@ -79,6 +83,23 @@ export class EpisodesController {
   ) {
     await this.episodes.remove(projectId, episodeId, claims?.sub ?? null);
     return { data: { id: episodeId, deleted: true } };
+  }
+
+  @Post(':episodeId/analyze')
+  @HttpCode(200)
+  @ApiOperation({ operationId: 'analyze_episode', summary: 'Analyze a single episode: summary, extraction, storyboard splitting' })
+  @ApiOkResponse({ type: ResponseModel, description: 'Successful Response' })
+  async analyze(
+    @Param('projectId') projectId: string,
+    @Param('episodeId') episodeId: string,
+    @CurrentUser() claims: JwtClaims | null,
+  ) {
+    await this.projectInit.analyzeEpisodeForConversion(
+      projectId,
+      episodeId,
+      claims?.sub ?? null,
+    );
+    return { data: { analyzed: true, episode_id: episodeId } };
   }
 
   private toDto(ep: {

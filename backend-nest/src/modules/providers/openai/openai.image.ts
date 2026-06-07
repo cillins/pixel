@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { Injectable, Logger } from '@nestjs/common';
+import { AiProvider } from '../ai-provider.decorator';
 import { ProviderError } from '../../../common/http/axios-client.factory';
 import {
   GenerationOutput,
@@ -18,6 +19,7 @@ import { OpenAIImageRequest, OpenAIImageResponse } from './openai.types';
  * Supports 1024x1024, 1792x1024, 1024x1792 sizes.
  */
 @Injectable()
+@AiProvider()
 export class OpenAIImageService implements Provider {
   readonly id = 'openai' as const;
   readonly kinds = ['image'] as const;

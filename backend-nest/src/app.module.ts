@@ -1,7 +1,10 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { PerformanceMiddleware } from './common/middlewares/performance.middleware';
+import { AppConfig } from './common/config/app-config.service';
+import { PrismaModule } from './common/prisma/prisma.module';
 import { HealthModule } from './modules/health/health.module';
 import { ObservabilityModule } from './observability/observability.module';
 import { ProjectsModule } from './modules/projects/projects.module';
@@ -17,25 +20,26 @@ import { TasksModule } from './modules/tasks/tasks.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { ProvidersModule } from './modules/providers/providers.module';
 import { UserApiKeysModule } from './modules/user-api-keys/user-api-keys.module';
-import { ConfigModule } from './modules/config/config.module';
+import { ConfigModule as AppConfigModule } from './modules/config/config.module';
 import { GenerationsModule } from './modules/generations/generations.module';
 import { PromptTemplatesModule } from './modules/prompt-templates/prompt-templates.module';
 
-/**
- * Rate-limit configuration. Defaults to 100 requests per 60 seconds.
- * Override via RATE_LIMIT_TTL and RATE_LIMIT_MAX env vars.
- * When RATE_LIMIT_ENABLED=false (default), the throttler still registers
- * but the guard is only active if Redis is available.
- */
-const rateLimitTtl = Number(process.env.RATE_LIMIT_TTL ?? 60);
-const rateLimitMax = Number(process.env.RATE_LIMIT_MAX ?? 100);
-
 @Module({
   imports: [
-    ThrottlerModule.forRoot([{
-      ttl: rateLimitTtl * 1000,
-      limit: rateLimitMax,
-    }]),
+    // ── Environment configuration (loaded FIRST, global) ──────────────
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: '.env',
+    }),
+    // ── Rate limiting ──────────────────────────────────────────────────
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (cfg: ConfigService) => [{
+        ttl: (cfg.get<number>('RATE_LIMIT_TTL', 60)) * 1000,
+        limit: cfg.get<number>('RATE_LIMIT_MAX', 100),
+      }],
+    }),
+    PrismaModule,
     ObservabilityModule,
     HealthModule,
     ProjectsModule,
@@ -48,16 +52,18 @@ const rateLimitMax = Number(process.env.RATE_LIMIT_MAX ?? 100);
     StorageModule,
     ProvidersModule,
     UserApiKeysModule,
-    ConfigModule,
+    AppConfigModule,
     GenerationsModule,
     TasksModule,
     PromptTemplatesModule,
   ],
   providers: [
+    AppConfig,
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
+  exports: [AppConfig],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {

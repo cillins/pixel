@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaService } from '../../common/prisma/prisma.service';
 import { UsersRepository } from '../auth/auth.repository';
 
 /**
@@ -8,9 +9,10 @@ import { UsersRepository } from '../auth/auth.repository';
  */
 @Injectable()
 export class AdminService {
-  private readonly prisma = new PrismaClient();
-
-  constructor(private readonly users: UsersRepository) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly users: UsersRepository,
+  ) {}
 
   // ===== users =====
 
@@ -158,9 +160,5 @@ export class AdminService {
     ];
     merged.sort((a, b) => b.at - a.at);
     return merged.slice(0, limit);
-  }
-
-  async disconnect(): Promise<void> {
-    await this.prisma.$disconnect();
   }
 }

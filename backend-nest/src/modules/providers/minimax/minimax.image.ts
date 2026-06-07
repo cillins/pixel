@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { Injectable, Logger } from '@nestjs/common';
+import { AiProvider } from '../ai-provider.decorator';
 import { ProviderError } from '../../../common/http/axios-client.factory';
 import {
   GenerationOutput,
@@ -20,6 +21,7 @@ import { MiniMaxImageResponse, MiniMaxImageSubmitRequest } from './minimax.types
  * The API is synchronous — we use SubmitResult.immediate.
  */
 @Injectable()
+@AiProvider()
 export class MiniMaxImageService implements Provider {
   readonly id = 'minimax' as const;
   readonly kinds = ['image'] as const;

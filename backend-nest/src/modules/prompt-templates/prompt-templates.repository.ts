@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaService } from '../../common/prisma/prisma.service';
 
 /**
  * Prisma wrapper for the `prompt_templates` + `prompt_template_favorites`
@@ -14,7 +15,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
  */
 @Injectable()
 export class PromptTemplatesRepository {
-  private readonly prisma = new PrismaClient();
+  constructor(private readonly prisma: PrismaService) {}
 
   async findById(id: string) {
     return this.prisma.prompt_templates.findUnique({ where: { id } });
@@ -199,9 +200,5 @@ export class PromptTemplatesRepository {
       _count: { _all: true },
     });
     return Object.fromEntries(rows.map((r) => [r.category, r._count._all]));
-  }
-
-  async disconnect(): Promise<void> {
-    await this.prisma.$disconnect();
   }
 }

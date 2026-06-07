@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { TasksService } from '../tasks/tasks.service';
 import { ModelConfigService } from '../config/model-config.service';
+import { VideoExportService } from './export/video-export.service';
 import {
   AudioGenerationDto,
   ExportProjectDto,
@@ -40,6 +41,7 @@ export class GenerationsService {
   constructor(
     private readonly tasks: TasksService,
     private readonly modelConfig: ModelConfigService,
+    private readonly videoExport: VideoExportService,
   ) {}
 
   // =========================================================================
@@ -196,22 +198,28 @@ export class GenerationsService {
 
   async exportProject(
     projectId: string,
-    _dto: ExportProjectDto,
+    dto: ExportProjectDto,
     _userId: string | null,
   ): Promise<ExportProjectResponseDto> {
-    // v1 stub: no real transcode/pack yet. The full pipeline lives in
-    // `backend/src/services/export_service.py:VideoExportService` and
-    // requires ffmpeg + an Alibaba OSS bucket. Until that worker is
-    // ported, return the asset list so the browser can stitch the
-    // project client-side (or a future worker can re-encode the same
-    // list server-side).
-    return {
-      projectId,
-      format: _dto.format,
-      mediaUrls: [],
-      downloadUrl: null,
-      status: 'stub',
-    };
+    try {
+      const result = await this.videoExport.exportProject(projectId, dto.format);
+      return {
+        projectId,
+        format: dto.format,
+        mediaUrls: [],
+        downloadUrl: result.video_url,
+        status: result.status,
+      };
+    } catch (err) {
+      this.logger.error(`Export failed for project ${projectId}: ${(err as Error).message}`);
+      return {
+        projectId,
+        format: dto.format,
+        mediaUrls: [],
+        downloadUrl: null,
+        status: 'FAILED',
+      };
+    }
   }
 
   // =========================================================================

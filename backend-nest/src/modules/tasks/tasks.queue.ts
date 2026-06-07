@@ -1,96 +1,39 @@
-import {
-  Injectable,
-  Logger,
-  OnModuleDestroy,
-  OnModuleInit,
-} from '@nestjs/common';
-import IORedis, { Redis } from 'ioredis';
-import { Queue, Worker, QueueEvents } from 'bullmq';
-import { processGenerationJob } from './tasks.processor';
-import { TasksRepository } from './tasks.repository';
-import { ProviderExecutor } from '../providers/executor';
-import { StorageService } from '../storage/storage.service';
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+import IORedis from 'ioredis';
+import { ConfigService } from '@nestjs/config';
 
-const QUEUE_NAME = 'generation';
-
+/**
+ * Thin wrapper around the BullMQ `generation` queue.
+ *
+ * The queue and worker lifecycle are managed by `@nestjs/bullmq`
+ * (see `tasks.module.ts`). This service exposes queue operations
+ * (add, getJob, jobCounts, ping) for `TasksService`, `AdminTasksService`,
+ * and `HealthService`.
+ */
 @Injectable()
-export class TasksQueueService implements OnModuleInit, OnModuleDestroy {
+export class TasksQueueService {
   private readonly logger = new Logger(TasksQueueService.name);
-  private redis!: Redis;
-  private queue!: Queue;
-  private worker!: Worker;
-  private events!: QueueEvents;
+  private redis: IORedis | null = null;
 
   constructor(
-    private readonly repo: TasksRepository,
-    private readonly executor: ProviderExecutor,
-    private readonly storage: StorageService,
+    @InjectQueue('generation') private readonly queue: Queue,
+    private readonly config: ConfigService,
   ) {}
-
-  onModuleInit(): void {
-    const connection = this.makeConnection();
-    this.redis = connection;
-
-    this.queue = new Queue(QUEUE_NAME, {
-      connection,
-      defaultJobOptions: {
-        attempts: 1, // we do retry bookkeeping on the row; BullMQ's auto-retry
-                     // is left at 1 to avoid double-counting. To re-enable
-                     // BullMQ retries, bump this and handle the onFailed hook.
-        removeOnComplete: 100,
-        removeOnFail: 500,
-      },
-    });
-
-    this.worker = new Worker(
-      QUEUE_NAME,
-      (job) => processGenerationJob(job, this.repo, this.executor, this.storage),
-      { connection, concurrency: 5 },
-    );
-    this.worker.on('failed', (job, err) => {
-      this.logger.error(
-        `job ${job?.id ?? '?'} failed: ${err.message}`,
-        err.stack,
-      );
-    });
-    this.worker.on('completed', (job) => {
-      this.logger.log(`job ${job.id} completed`);
-    });
-
-    this.events = new QueueEvents(QUEUE_NAME, { connection });
-    this.logger.log(`BullMQ queue "${QUEUE_NAME}" initialised`);
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    try {
-      await this.worker?.close();
-    } catch (e) {
-      this.logger.warn(`worker.close error: ${(e as Error).message}`);
-    }
-    try {
-      await this.queue?.close();
-    } catch (e) {
-      this.logger.warn(`queue.close error: ${(e as Error).message}`);
-    }
-    try {
-      await this.events?.close();
-    } catch (e) {
-      this.logger.warn(`events.close error: ${(e as Error).message}`);
-    }
-    try {
-      await this.redis?.quit();
-    } catch {
-      // already closed
-    }
-  }
 
   getQueue(): Queue {
     return this.queue;
   }
 
   async ping(): Promise<boolean> {
-    const pong = await this.redis.ping();
-    return pong === 'PONG';
+    try {
+      const redis = this.getRedis();
+      const pong = await redis.ping();
+      return pong === 'PONG';
+    } catch {
+      return false;
+    }
   }
 
   async jobCounts(): Promise<{
@@ -116,11 +59,21 @@ export class TasksQueueService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  private makeConnection(): Redis {
-    const url = process.env.REDIS_URL ?? 'redis://localhost:6379';
-    return new IORedis(url, {
-      maxRetriesPerRequest: null, // BullMQ requirement
-      enableReadyCheck: false,
-    });
+  /**
+   * Lazy Redis connection for health-check pings. Created on first use
+   * so we don't need a separate connection when Redis is unreachable.
+   */
+  private getRedis(): IORedis {
+    if (!this.redis) {
+      const url = this.config.get<string>('REDIS_URL', 'redis://localhost:6379');
+      this.redis = new IORedis(url, {
+        maxRetriesPerRequest: null,
+        enableReadyCheck: false,
+      });
+      this.redis.on('error', (err) => {
+        this.logger.warn(`Redis ping connection error: ${err.message}`);
+      });
+    }
+    return this.redis;
   }
 }

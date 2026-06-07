@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaService } from '../../common/prisma/prisma.service';
 
 /**
  * Prisma CRUD on the `user_api_keys` table. Pure data layer — masking,
@@ -10,7 +11,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
  */
 @Injectable()
 export class UserApiKeysRepository {
-  private readonly prisma = new PrismaClient();
+  constructor(private readonly prisma: PrismaService) {}
 
   findById(id: string) {
     return this.prisma.user_api_keys.findUnique({ where: { id } });

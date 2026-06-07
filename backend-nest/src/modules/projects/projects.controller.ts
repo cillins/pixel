@@ -7,6 +7,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtClaims } from '../auth/auth.service';
 import { ProjectsService } from './projects.service';
 import { ProjectsRepository } from './projects.repository';
+import { ProjectInitService } from './project-init.service';
 import {
   CreateProjectDto,
   CreateProjectSchema,
@@ -16,6 +17,10 @@ import {
   UpdateProjectDto,
   UpdateProjectSchema,
 } from './dto/project.dto';
+import {
+  InitializeProjectDto,
+  InitializeProjectSchema,
+} from './dto/init-project.dto';
 
 @ApiTags('projects')
 @Controller('v1/projects')
@@ -23,6 +28,7 @@ export class ProjectsController {
   constructor(
     private readonly projects: ProjectsService,
     private readonly repo: ProjectsRepository,
+    private readonly init: ProjectInitService,
   ) {}
 
   @Post()
@@ -90,10 +96,68 @@ export class ProjectsController {
     return { data: { id, deleted: true } };
   }
 
+  // === Project initialization endpoints ===
+
+  @Post('initialize-canvas-from-novel')
+  @HttpCode(200)
+  @ApiOperation({ operationId: 'initialize_canvas_from_novel', summary: 'Initialize canvas project from novel text (background)' })
+  @ApiOkResponse({ type: ResponseModel, description: 'Successful Response' })
+  async initializeCanvas(
+    @Body(new ZodValidationPipe(InitializeProjectSchema)) dto: InitializeProjectDto,
+    @CurrentUser() claims: JwtClaims | null,
+  ) {
+    const project = await this.init.initCanvasFromNovel(
+      dto.name, dto.novel_text, dto.style, claims?.sub ?? null,
+    );
+    return { data: this.toInitDto(project) };
+  }
+
+  @Post('initialize-script-from-novel')
+  @HttpCode(200)
+  @ApiOperation({ operationId: 'initialize_script_from_novel', summary: 'Initialize script project from novel text (background)' })
+  @ApiOkResponse({ type: ResponseModel, description: 'Successful Response' })
+  async initializeScript(
+    @Body(new ZodValidationPipe(InitializeProjectSchema)) dto: InitializeProjectDto,
+    @CurrentUser() claims: JwtClaims | null,
+  ) {
+    const project = await this.init.initScriptFromNovel(
+      dto.name, dto.novel_text, dto.model, dto.provider, claims?.sub ?? null,
+    );
+    return { data: this.toInitDto(project) };
+  }
+
+  @Post(':projectId/convert-to-canvas')
+  @HttpCode(200)
+  @ApiOperation({ operationId: 'convert_project_to_canvas', summary: 'Convert script project to canvas (background)' })
+  @ApiOkResponse({ type: ResponseModel, description: 'Successful Response' })
+  async convertToCanvas(
+    @Param('projectId') projectId: string,
+    @CurrentUser() claims: JwtClaims | null,
+  ) {
+    const project = await this.init.convertToCanvas(projectId, claims?.sub ?? null);
+    return { data: this.toInitDto(project) };
+  }
+
   // === mapping helpers ===
 
   private toEnvelope(project: Awaited<ReturnType<ProjectsRepository['findById']>>) {
     return { data: project ? this.toDto(project) : null };
+  }
+
+  private toInitDto(project: {
+    id: string;
+    name: string;
+    description: string | null;
+    type: string;
+    status: string;
+  }): Record<string, unknown> {
+    return {
+      id: project.id,
+      name: project.name,
+      description: project.description,
+      type: project.type,
+      status: project.status,
+    };
   }
 
   private toDto(project: {

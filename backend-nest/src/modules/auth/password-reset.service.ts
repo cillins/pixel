@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'crypto';
 import IORedis, { Redis } from 'ioredis';
 import * as bcrypt from 'bcrypt';
@@ -30,8 +31,9 @@ export class PasswordResetService {
   constructor(
     private readonly users: UsersRepository,
     private readonly email: EmailService,
+    private readonly config: ConfigService,
   ) {
-    const url = process.env.REDIS_URL;
+    const url = config.get<string>('REDIS_URL');
     if (url) {
       try {
         this.redis = new IORedis(url, { maxRetriesPerRequest: null });

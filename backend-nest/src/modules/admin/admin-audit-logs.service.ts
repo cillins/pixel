@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaService } from '../../common/prisma/prisma.service';
 
 /**
  * Read-side service for the admin audit-logs API.
@@ -19,7 +20,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
  */
 @Injectable()
 export class AdminAuditLogsService {
-  private readonly prisma = new PrismaClient();
+  constructor(private readonly prisma: PrismaService) {}
 
   async list(args: {
     page: number;
@@ -159,9 +160,5 @@ export class AdminAuditLogsService {
       return `"${value.replace(/"/g, '""')}"`;
     }
     return value;
-  }
-
-  async disconnect(): Promise<void> {
-    await this.prisma.$disconnect();
   }
 }

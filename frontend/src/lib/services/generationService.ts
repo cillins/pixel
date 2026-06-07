@@ -21,6 +21,10 @@ interface TaskStatusData {
     status?: string;
     result?: {
         urls?: string[];
+        images?: Array<{ url?: string; type?: string }>;
+        videos?: Array<{ url?: string; type?: string }>;
+        audio?: Array<{ url?: string; type?: string }>;
+        text?: string;
         lyrics?: string;
         songTitle?: string;
         song_title?: string;
@@ -80,8 +84,20 @@ export class GenerationService {
 
                 if (status === 'succeeded' || status === 'success') {
                     let urls: string[] = [];
-                    if (statusRes.result && statusRes.result.urls) {
+                    if (statusRes.result?.urls) {
                         urls = statusRes.result.urls;
+                    } else {
+                        // NestJS backend returns images/videos/audio arrays instead of urls
+                        const result = statusRes.result;
+                        if (result?.images) {
+                            urls = result.images.map(i => i.url).filter(Boolean) as string[];
+                        }
+                        if (result?.videos && urls.length === 0) {
+                            urls = result.videos.map(v => v.url).filter(Boolean) as string[];
+                        }
+                        if (result?.audio && urls.length === 0) {
+                            urls = result.audio.map(a => a.url).filter(Boolean) as string[];
+                        }
                     }
                     return { status: 'success', urls };
                 } else if (status === 'failed') {

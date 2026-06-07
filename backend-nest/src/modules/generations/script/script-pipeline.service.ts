@@ -615,7 +615,8 @@ function extractZodShape(schema: { _def: unknown }): Record<string, unknown> {
   const def = schema._def as Record<string, unknown>;
 
   if (def.typeName === 'ZodObject') {
-    const shape = (def.shape as Record<string, { _def: unknown }>)?.();
+    const shapeFn = def.shape as (() => Record<string, { _def: unknown }>);
+    const shape = typeof shapeFn === 'function' ? shapeFn() : shapeFn;
     if (!shape) return {};
     const props: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(shape)) {

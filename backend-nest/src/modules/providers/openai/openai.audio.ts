@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { Injectable, Logger } from '@nestjs/common';
+import { AiProvider } from '../ai-provider.decorator';
 import { ProviderError } from '../../../common/http/axios-client.factory';
 import {
   GenerationOutput,
@@ -19,6 +20,7 @@ import { OpenAIHttp } from './openai.http';
  * Returns audio binary as a URL. We use `immediate` to skip polling.
  */
 @Injectable()
+@AiProvider()
 export class OpenAIAudioService implements Provider {
   readonly id = 'openai' as const;
   readonly kinds = ['audio'] as const;

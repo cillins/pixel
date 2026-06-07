@@ -1,5 +1,6 @@
 import { AxiosInstance } from 'axios';
 import { Injectable, Logger } from '@nestjs/common';
+import { AiProvider } from '../ai-provider.decorator';
 import { createAxiosClient, ProviderError } from '../../../common/http/axios-client.factory';
 import { UserApiKeysService } from '../../user-api-keys/user-api-keys.service';
 import {
@@ -20,6 +21,7 @@ import {
  * Both modes are async: submit returns a task_id, poll checks status.
  */
 @Injectable()
+@AiProvider()
 export class MidjourneyImageService implements Provider {
   readonly id = 'midjourney' as const;
   readonly kinds = ['image'] as const;

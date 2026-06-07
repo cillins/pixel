@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { AiProvider } from '../ai-provider.decorator';
 import { ProviderError } from '../../../common/http/axios-client.factory';
 import {
   GenerationOutput,
@@ -25,6 +26,7 @@ import {
  * Parameters are appended as command flags to the prompt (--rt, --dur, etc.)
  */
 @Injectable()
+@AiProvider()
 export class VolcengineVideoService implements Provider {
   readonly id = 'volcengine' as const;
   readonly kinds = ['video'] as const;

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaService } from '../../common/prisma/prisma.service';
 
 /**
  * Prisma CRUD on the `tasks` table. Lifecycle transitions are exposed as
@@ -8,7 +9,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
  */
 @Injectable()
 export class TasksRepository {
-  private readonly prisma = new PrismaClient();
+  constructor(private readonly prisma: PrismaService) {}
 
   async findById(id: string) {
     return this.prisma.tasks.findUnique({ where: { id } });
@@ -177,9 +178,5 @@ export class TasksRepository {
       this.prisma.tasks.count({ where }),
     ]);
     return { items, total };
-  }
-
-  async disconnect(): Promise<void> {
-    await this.prisma.$disconnect();
   }
 }

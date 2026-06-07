@@ -171,7 +171,7 @@ export class LlmChatService {
     const toolCalls = msg?.tool_calls;
     if (!toolCalls?.length) throw new Error('No tool call in response');
 
-    const args = toolCalls[0].function.arguments;
+    const args = (toolCalls[0] as { function: { arguments: string } }).function.arguments;
     const parsed = JSON.parse(jsonrepair(args));
     return { content: msg?.content ?? '', parsed };
   }

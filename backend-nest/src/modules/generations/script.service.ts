@@ -83,7 +83,7 @@ export class ScriptService {
       scenes,
       props,
       storyboards,
-      chapters: chapters.map((ch, i) => ({ ...ch, id: ch.id ?? randomUUID(), order: i + 1 })),
+      chapters: chapters.map((ch, i) => ({ ...ch, id: randomUUID(), order: i + 1 })),
       title,
       project_id: dto.project_id ?? undefined,
     };
