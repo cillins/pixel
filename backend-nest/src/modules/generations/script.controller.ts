@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common';
 import { ApiExtraModels, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { ResponseModel } from '../../common/dto/response.dto';
@@ -30,80 +30,80 @@ import {
 class ResponseModelOK extends ResponseModel<ScriptAnalyzeResponseDto> {}
 
 /**
- * LLM-driven script endpoints. All v1 stubs — the real
- * implementation (script pipeline + 9 stages) lands in Phase 8.
- *
- * URL paths mirror `backend/src/api/generations/script.py` exactly
- * so the OpenAPI spec is byte-compatible with the Python backend.
- * That way `pnpm gen:api` on the frontend picks up the same shape
- * regardless of which backend is running.
+ * LLM-driven script analysis endpoints.
+ * Mirrors `backend/src/api/generations/script.py` paths exactly.
  */
 @ApiTags('generations')
 @Controller('v1')
 export class ScriptController {
   constructor(private readonly scripts: ScriptService) {}
 
+  /** Extract userId from the JWT-attached request (set by JwtAuthGuard). */
+  private getUserId(req: { user?: { id?: string; sub?: string } }): string | undefined {
+    return req.user?.id ?? req.user?.sub;
+  }
+
   @Post('script/analyze')
   @HttpCode(200)
-  @ApiOperation({ operationId: 'script_analyze', summary: 'Run the full script-analysis pipeline (Phase 8 stub)' })
+  @ApiOperation({ operationId: 'script_analyze', summary: 'Run the full script-analysis pipeline' })
   @ApiOkResponse({ type: ResponseModelOK })
-  async analyze(@Body(new ZodValidationPipe(ScriptAnalyzeSchema)) dto: ScriptAnalyzeDto) {
-    return { data: await this.scripts.analyze(dto) };
+  async analyze(@Body(new ZodValidationPipe(ScriptAnalyzeSchema)) dto: ScriptAnalyzeDto, @Req() req: any) {
+    return { data: await this.scripts.analyze(dto, this.getUserId(req)) };
   }
 
   @Post('script/summary')
   @HttpCode(200)
-  @ApiOperation({ operationId: 'script_summary', summary: 'Summarise a script (Phase 8 stub)' })
-  async summary(@Body(new ZodValidationPipe(ScriptSummarySchema)) dto: ScriptSummaryDto) {
-    return { data: await this.scripts.summary(dto) };
+  @ApiOperation({ operationId: 'script_summary', summary: 'Summarise a script' })
+  async summary(@Body(new ZodValidationPipe(ScriptSummarySchema)) dto: ScriptSummaryDto, @Req() req: any) {
+    return { data: await this.scripts.summary(dto, this.getUserId(req)) };
   }
 
   @Post('script/characters')
   @HttpCode(200)
-  @ApiOperation({ operationId: 'script_characters', summary: 'Extract characters (Phase 8 stub)' })
-  async characters(@Body(new ZodValidationPipe(ScriptCharactersSchema)) dto: ScriptCharactersDto) {
-    return { data: await this.scripts.characters(dto) };
+  @ApiOperation({ operationId: 'script_characters', summary: 'Extract characters' })
+  async characters(@Body(new ZodValidationPipe(ScriptCharactersSchema)) dto: ScriptCharactersDto, @Req() req: any) {
+    return { data: await this.scripts.characters(dto, this.getUserId(req)) };
   }
 
   @Post('script/scenes')
   @HttpCode(200)
-  @ApiOperation({ operationId: 'script_scenes', summary: 'Extract scenes (Phase 8 stub)' })
-  async scenes(@Body(new ZodValidationPipe(ScriptScenesSchema)) dto: ScriptScenesDto) {
-    return { data: await this.scripts.scenes(dto) };
+  @ApiOperation({ operationId: 'script_scenes', summary: 'Extract scenes' })
+  async scenes(@Body(new ZodValidationPipe(ScriptScenesSchema)) dto: ScriptScenesDto, @Req() req: any) {
+    return { data: await this.scripts.scenes(dto, this.getUserId(req)) };
   }
 
   @Post('script/props')
   @HttpCode(200)
-  @ApiOperation({ operationId: 'script_props', summary: 'Extract props (Phase 8 stub)' })
-  async props(@Body(new ZodValidationPipe(ScriptPropsSchema)) dto: ScriptPropsDto) {
-    return { data: await this.scripts.props(dto) };
+  @ApiOperation({ operationId: 'script_props', summary: 'Extract props' })
+  async props(@Body(new ZodValidationPipe(ScriptPropsSchema)) dto: ScriptPropsDto, @Req() req: any) {
+    return { data: await this.scripts.props(dto, this.getUserId(req)) };
   }
 
   @Post('script/storyboards')
   @HttpCode(200)
-  @ApiOperation({ operationId: 'script_storyboards', summary: 'Build storyboards (Phase 8 stub)' })
-  async storyboards(@Body(new ZodValidationPipe(ScriptStoryboardsSchema)) dto: ScriptStoryboardsDto) {
-    return { data: await this.scripts.storyboards(dto) };
+  @ApiOperation({ operationId: 'script_storyboards', summary: 'Build storyboards' })
+  async storyboards(@Body(new ZodValidationPipe(ScriptStoryboardsSchema)) dto: ScriptStoryboardsDto, @Req() req: any) {
+    return { data: await this.scripts.storyboards(dto, this.getUserId(req)) };
   }
 
   @Post('script/split')
   @HttpCode(200)
-  @ApiOperation({ operationId: 'script_split', summary: 'Chunk a long script (Phase 8 stub)' })
-  async split(@Body(new ZodValidationPipe(ScriptSplitSchema)) dto: ScriptSplitDto) {
-    return { data: await this.scripts.split(dto) };
+  @ApiOperation({ operationId: 'script_split', summary: 'Chunk a long script' })
+  async split(@Body(new ZodValidationPipe(ScriptSplitSchema)) dto: ScriptSplitDto, @Req() req: any) {
+    return { data: await this.scripts.split(dto, this.getUserId(req)) };
   }
 
   @Post('prompt/optimize')
   @HttpCode(200)
-  @ApiOperation({ operationId: 'prompt_optimize', summary: 'Rewrite a prompt (Phase 8 stub)' })
-  async optimizePrompt(@Body(new ZodValidationPipe(PromptOptimizeSchema)) dto: PromptOptimizeDto) {
-    return { data: await this.scripts.optimizePrompt(dto) };
+  @ApiOperation({ operationId: 'prompt_optimize', summary: 'Rewrite a prompt for better generation' })
+  async optimizePrompt(@Body(new ZodValidationPipe(PromptOptimizeSchema)) dto: PromptOptimizeDto, @Req() req: any) {
+    return { data: await this.scripts.optimizePrompt(dto, this.getUserId(req)) };
   }
 
   @Post('style/recommend')
   @HttpCode(200)
-  @ApiOperation({ operationId: 'style_recommend', summary: 'Recommend a style (Phase 8 stub)' })
-  async recommendStyle(@Body(new ZodValidationPipe(StyleRecommendSchema)) dto: StyleRecommendDto) {
-    return { data: await this.scripts.recommendStyle(dto) };
+  @ApiOperation({ operationId: 'style_recommend', summary: 'Recommend a visual style' })
+  async recommendStyle(@Body(new ZodValidationPipe(StyleRecommendSchema)) dto: StyleRecommendDto, @Req() req: any) {
+    return { data: await this.scripts.recommendStyle(dto, this.getUserId(req)) };
   }
 }
