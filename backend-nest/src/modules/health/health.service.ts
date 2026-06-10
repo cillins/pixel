@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { TasksQueueService } from '../tasks/tasks.queue';
+import { CacheService } from '../../common/cache';
 
 export interface BasicHealth {
   status: string;
@@ -39,7 +40,10 @@ export class HealthService {
   private readonly startTime = Date.now();
   private readonly serviceName = 'Pixel Backend';
 
-  constructor(private readonly tasksQueue: TasksQueueService) {}
+  constructor(
+    private readonly tasksQueue: TasksQueueService,
+    private readonly cache: CacheService,
+  ) {}
 
   getBasicHealth(): BasicHealth {
     return {
@@ -102,6 +106,10 @@ export class HealthService {
         redis,
         task_manager: taskManager,
         model_registry: { status: 'healthy', total_models: 0 },
+        cache: {
+          status: this.cache.isRedis ? 'up' : 'memory_fallback',
+          ...this.cache.getStats(),
+        },
       },
     };
   }

@@ -8,6 +8,7 @@ import {
   Param,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Prisma, PrismaClient } from '@prisma/client';
@@ -15,6 +16,8 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { ResponseModel } from '../../common/dto/response.dto';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtClaims } from '../auth/auth.service';
 import { AdminAuditService } from './admin-audit.service';
@@ -27,6 +30,7 @@ import {
 } from './dto/admin.dto';
 
 @ApiTags('admin-projects')
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('superuser')
 @Controller('v1/admin/projects')
 export class AdminProjectsController {

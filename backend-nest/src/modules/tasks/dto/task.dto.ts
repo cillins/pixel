@@ -50,10 +50,10 @@ export class TaskResponseDto {
   @ApiProperty({ nullable: true }) error!: string | null;
   @ApiProperty() retry_count!: number;
   @ApiProperty() max_retries!: number;
-  @ApiProperty({ nullable: true }) started_at!: number | null;
-  @ApiProperty({ nullable: true }) completed_at!: number | null;
+  @ApiProperty({ nullable: true }) started_at!: string | null;
+  @ApiProperty({ nullable: true }) completed_at!: string | null;
   @ApiProperty() user_id!: string | null;
   @ApiProperty() project_id!: string | null;
-  @ApiProperty() created_at!: number;
-  @ApiProperty() updated_at!: number;
+  @ApiProperty() created_at!: string;
+  @ApiProperty() updated_at!: string;
 }

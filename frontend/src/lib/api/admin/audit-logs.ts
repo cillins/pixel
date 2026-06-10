@@ -41,16 +41,24 @@ export interface AuditLogListParams extends PaginationParams {
 
 export const listAuditLogs = async (params: AuditLogListParams): Promise<PaginatedResponse<AuditLog>> => {
   const response = await client.get('/api/v1/admin/audit-logs', { params });
-  const { items, pagination } = response.data.data;
+  // After ResponseInterceptor: response.data.data = items array,
+  // response.data.meta = { page, pageSize, total, totalPages }
+  const items = Array.isArray(response.data.data)
+    ? response.data.data
+    : (response.data.data as any)?.items ?? [];
+  const meta = response.data.meta ?? {};
   return {
     items,
-    ...pagination,
+    page: meta.page ?? params.page ?? 1,
+    pageSize: meta.pageSize ?? params.pageSize ?? 20,
+    total: meta.total ?? items.length,
+    totalPages: meta.totalPages ?? 1,
   };
 };
 
 export const getAuditLog = async (id: string): Promise<AuditLog> => {
   const response = await client.get(`/api/v1/admin/audit-logs/${id}`);
-  return response.data;
+  return response.data.data ?? response.data;
 };
 
 export interface ExportAuditLogsParams {

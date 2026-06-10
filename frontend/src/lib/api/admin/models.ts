@@ -30,22 +30,23 @@ export interface ModelTestResult {
 
 export const listModels = async (): Promise<ModelInfo[]> => {
   const response = await client.get('/api/v1/admin/models');
-  return response.data;
+  const data = response.data.data ?? response.data;
+  return Array.isArray(data) ? data : (data as any)?.items ?? [];
 };
 
 export const toggleModel = async (id: string, _enabled?: boolean): Promise<ModelInfo> => {
   const response = await client.post(`/api/v1/admin/models/${id}/toggle`);
-  return response.data;
+  return response.data.data ?? response.data;
 };
 
 export const setDefaultModel = async (id: string): Promise<ModelInfo> => {
   const response = await client.post(`/api/v1/admin/models/${id}/set-default`);
-  return response.data;
+  return response.data.data ?? response.data;
 };
 
 export const testModel = async (id: string): Promise<ModelTestResult> => {
   const response = await client.post(`/api/v1/admin/models/${id}/test`);
-  return response.data;
+  return response.data.data ?? response.data;
 };
 
 export interface ProvidersResponse {
@@ -54,12 +55,12 @@ export interface ProvidersResponse {
 
 export const listProviders = async (): Promise<ProvidersResponse> => {
   const response = await client.get('/config/providers');
-  return response.data.data;
+  return response.data.data ?? response.data;
 };
 
 export const toggleProvider = async (id: string, _enabled?: boolean): Promise<ProviderInfo> => {
   const response = await client.post(`/api/v1/admin/providers/${id}/toggle`);
-  return response.data;
+  return response.data.data ?? response.data;
 };
 
 export const deleteProvider = async (id: string): Promise<void> => {

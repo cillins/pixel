@@ -139,12 +139,12 @@ export class TasksController {
       error: task.error,
       retry_count: task.retry_count,
       max_retries: task.max_retries,
-      started_at: task.started_at,
-      completed_at: task.completed_at,
+      started_at: task.started_at != null ? new Date(task.started_at * 1000).toISOString() : null,
+      completed_at: task.completed_at != null ? new Date(task.completed_at * 1000).toISOString() : null,
       user_id: task.user_id,
       project_id: task.project_id,
-      created_at: task.created_at,
-      updated_at: task.updated_at,
+      created_at: new Date(task.created_at * 1000).toISOString(),
+      updated_at: new Date(task.updated_at * 1000).toISOString(),
     };
   }
 }

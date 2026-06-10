@@ -6,6 +6,7 @@ import { generateImage, generateVideo, generateAudio, generateMusic, generateLyr
 import { useAssetSaver } from '../hooks/useAssetSaver';
 import { useModelStore } from '@lib/store/modelStore';
 import { useCanvasStore } from '@lib/store/canvas';
+import { useProjectStore } from '@lib/store/project';
 import { getNodeNameCN } from '../utils';
 
 interface UseCanvasInteractionProps {
@@ -24,6 +25,7 @@ export const useCanvasInteraction = ({
     const { screenToFlowPosition, getNodes } = useReactFlow();
     const { getDefaultModelId, lyricsModels, musicModels } = useModelStore();
     const addGenerationHistoryItem = useCanvasStore(state => state.addGenerationHistoryItem);
+    const projectId = useProjectStore((s) => s.id);
 
     const getImageModelDefault = useCallback(() => {
         return getDefaultModelId('image');
@@ -436,6 +438,7 @@ export const useCanvasInteraction = ({
                         aspectRatio: settings.aspectRatio,
                         count,
                         styleId: settings.styleId,
+                        projectId: projectId || undefined,
                         onTaskId: (taskId) => {
                             // Update node with taskId for cancellation
                             setNodes((nds) => nds.map((n) => {
@@ -489,6 +492,7 @@ export const useCanvasInteraction = ({
                         resolution: settings.resolution,
                         aspectRatio: settings.aspectRatio,
                         count,
+                        projectId: projectId || undefined,
                         onTaskId: (taskId) => {
                             // Update node with taskId for cancellation
                             setNodes((nds) => nds.map((n) => {
@@ -541,7 +545,7 @@ export const useCanvasInteraction = ({
                         generateAudio(prompt, {
                             model,
                             voice: settings.voice,
-                            projectId: generationContext.assetId || undefined,
+                            projectId: projectId || undefined,
                             onTaskId: (taskId) => {
                                 setNodes((nds) => nds.map((n) =>
                                     n.id === nodeId && n.type === 'appNode'
@@ -582,7 +586,7 @@ export const useCanvasInteraction = ({
                             generateLyrics(prompt, {
                                 model: resolvedLyricsModel,
                                 mode: 'write_full_song',
-                                projectId: generationContext.assetId || undefined,
+                                projectId: projectId || undefined,
                                 onTaskId: (taskId) => {
                                     setNodes((nds) => nds.map((n) =>
                                         n.id === nodeId && n.type === 'appNode'
@@ -615,7 +619,7 @@ export const useCanvasInteraction = ({
                         placeholderIds.map((nodeId, idx) =>
                             generateMusic(prompt, {
                                 model: resolvedMusicModel,
-                                projectId: generationContext.assetId || undefined,
+                                projectId: projectId || undefined,
                                 onTaskId: (taskId) => {
                                     setNodes((nds) => nds.map((n) =>
                                         n.id === nodeId && n.type === 'appNode'
@@ -655,7 +659,7 @@ export const useCanvasInteraction = ({
                             generateLyrics(prompt, {
                                 model: resolvedLyricsModel,
                                 mode: 'write_full_song',
-                                projectId: generationContext.assetId || undefined,
+                                projectId: projectId || undefined,
                             })
                         )
                     );
@@ -665,7 +669,7 @@ export const useCanvasInteraction = ({
                             generateMusic(result.lyrics, {
                                 model: resolvedMusicModel,
                                 prompt,
-                                projectId: generationContext.assetId || undefined,
+                                projectId: projectId || undefined,
                                 onTaskId: (taskId) => {
                                     const nodeId = musicPlaceholderIds[idx];
                                     setNodes((nds) => nds.map((n) =>
@@ -739,7 +743,7 @@ export const useCanvasInteraction = ({
                 return n;
             }));
         }
-    }, [screenToFlowPosition, getImageModelDefault, getVideoModelDefault, getAudioModelDefault, getMusicModelDefault, getLyricsModelDefault, saveContext, getNodes, setNodes, setEdges, addGenerationHistoryItem]);
+    }, [screenToFlowPosition, getImageModelDefault, getVideoModelDefault, getAudioModelDefault, getMusicModelDefault, getLyricsModelDefault, saveContext, getNodes, setNodes, setEdges, addGenerationHistoryItem, projectId]);
 
     return {
         getImageModelDefault,

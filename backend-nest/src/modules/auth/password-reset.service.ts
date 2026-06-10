@@ -1,52 +1,33 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'crypto';
-import IORedis, { Redis } from 'ioredis';
 import * as bcrypt from 'bcrypt';
+import { CacheService } from '../../common/cache';
 import { UsersRepository } from './auth.repository';
 import { EmailService } from './email.service';
 
 const RESET_TOKEN_TTL_SECONDS = 3600; // 1 hour
-const REDIS_KEY_PREFIX = 'pwd_reset:';
+const CACHE_PREFIX = 'pwd_reset:';
 
 /**
  * Password reset flow.
  *
  * Mirrors `backend/src/api/auth_password_reset.py`:
  *   - generates a 32-byte url-safe token
- *   - stores the user-id in Redis (with in-memory fallback) under a 1h TTL
+ *   - stores the user-id in Redis (via CacheService, with memory fallback)
+ *     under a 1h TTL
  *   - emails the reset link (dev: logs it; prod: real SMTP)
  *   - on reset, hashes the new password, deletes the token, revokes all
  *     active sessions, and returns success
- *
- * The in-memory fallback matters because Redis is optional in dev —
- * matches Python's `REDIS_ENABLED` gate at `auth_password_reset.py:69`.
  */
 @Injectable()
 export class PasswordResetService {
   private readonly logger = new Logger(PasswordResetService.name);
-  private redis: Redis | null = null;
-  private readonly memoryStore = new Map<string, { userId: string; expires: number }>();
 
   constructor(
     private readonly users: UsersRepository,
     private readonly email: EmailService,
-    private readonly config: ConfigService,
-  ) {
-    const url = config.get<string>('REDIS_URL');
-    if (url) {
-      try {
-        this.redis = new IORedis(url, { maxRetriesPerRequest: null });
-        this.redis.on('error', (err) => {
-          this.logger.warn(`Redis error in password-reset service: ${err.message}`);
-        });
-      } catch (err) {
-        this.logger.warn(
-          `Could not init Redis for password-reset service: ${(err as Error).message}`,
-        );
-      }
-    }
-  }
+    private readonly cache: CacheService,
+  ) {}
 
   /**
    * Returns true if a user with this email exists and an email was sent
@@ -63,7 +44,7 @@ export class PasswordResetService {
       return { sent: false };
     }
     const token = this.generateToken();
-    await this.storeToken(token, user.id);
+    await this.cache.set(`${CACHE_PREFIX}${token}`, user.id, RESET_TOKEN_TTL_SECONDS);
     const result = await this.email.sendPasswordReset({
       toEmail: user.email ?? email,
       username: user.username,
@@ -81,7 +62,7 @@ export class PasswordResetService {
    * The controller translates null into 400.
    */
   async verifyToken(token: string): Promise<{ userId: string; email: string | null } | null> {
-    const userId = await this.lookupToken(token);
+    const userId = await this.cache.get<string>(`${CACHE_PREFIX}${token}`);
     if (!userId) return null;
     const user = await this.users.findById(userId);
     if (!user) return null;
@@ -94,7 +75,7 @@ export class PasswordResetService {
    * revoke all active sessions (forces every device to re-login).
    */
   async reset(token: string, newPassword: string): Promise<{ userId: string; email: string | null }> {
-    const userId = await this.lookupToken(token);
+    const userId = await this.cache.get<string>(`${CACHE_PREFIX}${token}`);
     if (!userId) {
       throw new BadRequestException({
         code: '4000',
@@ -109,7 +90,7 @@ export class PasswordResetService {
         message: 'User not found',
       });
     }
-    await this.deleteToken(token);
+    await this.cache.del(`${CACHE_PREFIX}${token}`);
     // Force every other device to re-login. Matches Python's
     // `token_blacklist_service.revoke_all_user_tokens` call.
     await this.users.revokeAllSessionsForUser(userId);
@@ -117,64 +98,7 @@ export class PasswordResetService {
     return { userId: updated.id, email: updated.email };
   }
 
-  // ===== token storage =====
-
   private generateToken(): string {
     return randomBytes(32).toString('base64url');
-  }
-
-  private async storeToken(token: string, userId: string): Promise<void> {
-    if (this.redis) {
-      try {
-        await this.redis.setex(
-          `${REDIS_KEY_PREFIX}${token}`,
-          RESET_TOKEN_TTL_SECONDS,
-          userId,
-        );
-        return;
-      } catch (err) {
-        this.logger.warn(
-          `Redis setex for reset token failed, falling back to memory: ${(err as Error).message}`,
-        );
-      }
-    }
-    this.memoryStore.set(token, {
-      userId,
-      expires: Date.now() / 1000 + RESET_TOKEN_TTL_SECONDS,
-    });
-  }
-
-  private async lookupToken(token: string): Promise<string | null> {
-    if (this.redis) {
-      try {
-        const v = await this.redis.get(`${REDIS_KEY_PREFIX}${token}`);
-        if (v) return v;
-      } catch (err) {
-        this.logger.warn(
-          `Redis get for reset token failed, falling back to memory: ${(err as Error).message}`,
-        );
-      }
-    }
-    const entry = this.memoryStore.get(token);
-    if (!entry) return null;
-    if (entry.expires < Date.now() / 1000) {
-      this.memoryStore.delete(token);
-      return null;
-    }
-    return entry.userId;
-  }
-
-  private async deleteToken(token: string): Promise<void> {
-    if (this.redis) {
-      try {
-        await this.redis.del(`${REDIS_KEY_PREFIX}${token}`);
-        return;
-      } catch (err) {
-        this.logger.warn(
-          `Redis del for reset token failed: ${(err as Error).message}`,
-        );
-      }
-    }
-    this.memoryStore.delete(token);
   }
 }

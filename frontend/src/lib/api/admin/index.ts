@@ -95,12 +95,18 @@ export const listUsers = async (params: UserListParams): Promise<PaginatedRespon
   }
 
   const response = await client.get('/api/v1/admin/users', { params: backendParams });
-  // Response is wrapped in ResponseModel, data property contains { items, pagination }
-  // Note: response interceptor converts snake_case to camelCase automatically
-  const { items, pagination } = response.data.data;
+  // After ResponseInterceptor: response.data.data = items array,
+  // response.data.meta = { page, pageSize, total, totalPages }
+  const items = Array.isArray(response.data.data)
+    ? response.data.data
+    : (response.data.data as any)?.items ?? [];
+  const meta = response.data.meta ?? {};
   return {
     items,
-    ...pagination,
+    page: meta.page ?? params.page ?? 1,
+    pageSize: meta.pageSize ?? params.pageSize ?? 20,
+    total: meta.total ?? items.length,
+    totalPages: meta.totalPages ?? 1,
   };
 };
 
@@ -150,10 +156,16 @@ export interface AdminApiKey {
 
 export const listApiKeys = async (params: { page?: number; pageSize?: number; userId?: string; provider?: string }): Promise<PaginatedResponse<AdminApiKey>> => {
   const response = await client.get('/api/v1/admin/api-keys', { params });
-  const { items, pagination } = response.data.data;
+  const items = Array.isArray(response.data.data)
+    ? response.data.data
+    : (response.data.data as any)?.items ?? [];
+  const meta = response.data.meta ?? {};
   return {
     items,
-    ...pagination,
+    page: meta.page ?? params.page ?? 1,
+    pageSize: meta.pageSize ?? params.pageSize ?? 20,
+    total: meta.total ?? items.length,
+    totalPages: meta.totalPages ?? 1,
   };
 };
 
@@ -210,10 +222,16 @@ export const getStorageStats = async (): Promise<StorageStats> => {
 
 export const listStorageFiles = async (params: { page?: number; pageSize?: number; userId?: string; projectId?: string }): Promise<PaginatedResponse<StorageFile>> => {
   const response = await client.get('/api/v1/admin/storage/files', { params });
-  const { items, pagination } = response.data.data;
+  const items = Array.isArray(response.data.data)
+    ? response.data.data
+    : (response.data.data as any)?.items ?? [];
+  const meta = response.data.meta ?? {};
   return {
     items,
-    ...pagination,
+    page: meta.page ?? params.page ?? 1,
+    pageSize: meta.pageSize ?? params.pageSize ?? 20,
+    total: meta.total ?? items.length,
+    totalPages: meta.totalPages ?? 1,
   };
 };
 
@@ -294,10 +312,16 @@ export interface AuditLog {
 
 export const listAuditLogs = async (params: { page?: number; pageSize?: number; userId?: string; action?: string }): Promise<PaginatedResponse<AuditLog>> => {
   const response = await client.get('/api/v1/admin/audit-logs', { params });
-  const { items, pagination } = response.data.data;
+  const items = Array.isArray(response.data.data)
+    ? response.data.data
+    : (response.data.data as any)?.items ?? [];
+  const meta = response.data.meta ?? {};
   return {
     items,
-    ...pagination,
+    page: meta.page ?? params.page ?? 1,
+    pageSize: meta.pageSize ?? params.pageSize ?? 20,
+    total: meta.total ?? items.length,
+    totalPages: meta.totalPages ?? 1,
   };
 };
 

@@ -1,7 +1,9 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
 import { AdminService } from './admin.service';
 import {
   ActivityQueryDto,
@@ -12,6 +14,7 @@ import {
 } from './dto/admin.dto';
 
 @ApiTags('admin-dashboard')
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('superuser')
 @Controller('v1/admin/dashboard')
 export class AdminDashboardController {

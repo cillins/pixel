@@ -1,10 +1,11 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { PerformanceMiddleware } from './common/middlewares/performance.middleware';
 import { AppConfig } from './common/config/app-config.service';
 import { PrismaModule } from './common/prisma/prisma.module';
+import { AppCacheModule, CacheInterceptor } from './common/cache';
 import { HealthModule } from './modules/health/health.module';
 import { ObservabilityModule } from './observability/observability.module';
 import { ProjectsModule } from './modules/projects/projects.module';
@@ -40,6 +41,7 @@ import { PromptTemplatesModule } from './modules/prompt-templates/prompt-templat
       }],
     }),
     PrismaModule,
+    AppCacheModule.register(),
     ObservabilityModule,
     HealthModule,
     ProjectsModule,
@@ -62,6 +64,7 @@ import { PromptTemplatesModule } from './modules/prompt-templates/prompt-templat
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_INTERCEPTOR, useClass: CacheInterceptor },
   ],
   exports: [AppConfig],
 })

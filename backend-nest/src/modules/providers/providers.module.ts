@@ -97,8 +97,10 @@ export class ProvidersModule implements OnModuleInit {
   onModuleInit(): void {
     const providers = this.discovery
       .getProviders()
-      .filter((wrapper) =>
-        this.reflector.get<boolean>(AI_PROVIDER_KEY, wrapper.metatype as Function),
+      .filter(
+        (wrapper) =>
+          wrapper.metatype &&
+          this.reflector.get<boolean>(AI_PROVIDER_KEY, wrapper.metatype as Function),
       )
       .map((wrapper) => wrapper.instance as Provider);
 

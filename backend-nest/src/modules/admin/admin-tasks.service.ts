@@ -54,6 +54,10 @@ export class AdminTasksService {
         orderBy: { created_at: 'desc' },
         skip: (args.page - 1) * args.pageSize,
         take: args.pageSize,
+        include: {
+          users: { select: { id: true, username: true, email: true } },
+          projects: { select: { id: true, name: true } },
+        },
       }),
       this.prisma.tasks.count({ where }),
     ]);
@@ -128,7 +132,22 @@ export class AdminTasksService {
   }
 
   async getById(id: string) {
-    const task = await this.prisma.tasks.findUnique({ where: { id } });
+    const include = {
+      users: { select: { id: true, username: true, email: true } },
+      projects: { select: { id: true, name: true } },
+    };
+    // Try primary key first, then fall back to provider_task_id
+    // (e.g. "sync-3b67e1f2-..." is a provider_task_id, not the task PK)
+    let task = await this.prisma.tasks.findUnique({
+      where: { id },
+      include,
+    });
+    if (!task) {
+      task = await this.prisma.tasks.findFirst({
+        where: { provider_task_id: id },
+        include,
+      });
+    }
     if (!task) {
       throw new NotFoundException({
         code: '4040',

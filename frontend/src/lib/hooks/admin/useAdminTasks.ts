@@ -117,12 +117,19 @@ export function useAdminTasks(filters: AdminTaskFilters = {}) {
       if (project_id) params.append('project_id', project_id);
 
       const response = await api.get(`/api/v1/admin/tasks?${params.toString()}`);
-      // Backend returns: { code, data: { items, pagination }, meta }
-      // apiClient automatically converts snake_case to camelCase
+      // After ResponseInterceptor: response.data.data = items array,
+      // response.data.meta = { page, pageSize, total, totalPages }
       const data = response.data?.data ?? response.data;
+      const meta = response.data?.meta ?? {};
+      const items = Array.isArray(data) ? data : (data as any)?.items || [];
       return {
-        items: (data as any)?.items || [],
-        pagination: (data as any)?.pagination || {}
+        items,
+        pagination: {
+          page: meta.page ?? page,
+          page_size: meta.pageSize ?? page_size,
+          total: meta.total ?? items.length,
+          total_pages: meta.totalPages ?? 1,
+        },
       } as AdminTasksResponse;
     },
     staleTime: 10 * 1000, // 10 seconds - tasks change frequently

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { generateImage, generateVideo } from '../services/canvasService';
 import { useModelStore } from '@lib/store/modelStore';
+import { useProjectStore } from '@lib/store/project';
 import { SecureImage } from '@/components/common/SecureImage';
 import { handleError } from '@/lib/services/errorHandler';
 import { logger } from '@/lib/utils/logger';
@@ -33,6 +34,7 @@ export const PRESET_COLORS = [
 export const SketchEditor: React.FC<SketchEditorProps> = ({ onClose, onGenerate }) => {
     // Models
     const { imageModels, videoModels } = useModelStore();
+    const projectId = useProjectStore((s) => s.id);
     const [selectedImageModel, setSelectedImageModel] = useState<string>('');
     const [selectedVideoModel, setSelectedVideoModel] = useState<string>('');
     const [showModelDropdown, setShowModelDropdown] = useState(false);
@@ -236,7 +238,7 @@ export const SketchEditor: React.FC<SketchEditorProps> = ({ onClose, onGenerate 
                 Style: Minimalist stick figure or outline drawing, clear lines, no shading.
                 `;
                 
-                const res = await generateImage(posePrompt, selectedImageModel, [], { aspectRatio: '16:9', count: 1 });
+                const res = await generateImage(posePrompt, selectedImageModel, [], { aspectRatio: '16:9', count: 1, projectId: projectId || undefined });
                 const imgUrl = res[0];
 
                 // 2. Draw Result onto Canvas
@@ -276,7 +278,7 @@ export const SketchEditor: React.FC<SketchEditorProps> = ({ onClose, onGenerate 
                     const res = await generateVideo(
                         prompt, 
                         selectedVideoModel, 
-                        { aspectRatio: '16:9' }, 
+                        { aspectRatio: '16:9', projectId: projectId || undefined }, 
                         compositeBase64
                     );
                     onGenerate('video', res.uri, prompt);
@@ -286,7 +288,7 @@ export const SketchEditor: React.FC<SketchEditorProps> = ({ onClose, onGenerate 
                         prompt, 
                         selectedImageModel, 
                         [compositeBase64], 
-                        { aspectRatio: '16:9', count: 1 }
+                        { aspectRatio: '16:9', count: 1, projectId: projectId || undefined }
                     );
                     onGenerate('image', res[0], prompt);
                 }
