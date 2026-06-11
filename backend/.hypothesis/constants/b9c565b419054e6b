@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/api/generations/batch.py
-# hypothesis_version: 6.151.5
-
-[1.0, 400, '/generations/batch', '1024*1024', '1280*720', '1440*2560', '16:9', '1:1', '1K', '2048*2048', '2560*1440', '2K', '720*1280', '720p', '9:16', 'aspect_ratio', 'audio', 'config', 'default', 'default_audio', 'default_image', 'default_music', 'default_video', 'duration', 'error', 'example', 'extra_params', 'image', 'image_inputs', 'index', 'items', 'model', 'model_id', 'music', 'project_id', 'prompt', 'provider_id', 'resolution', 'resolutions', 'size', 'source', 'source_id', 'speed', 'text', 'type', 'video', 'voice', 'wanx2.1-t2i-turbo', '创建的任务ID列表', '失败的任务数', '总任务数', '成功创建的任务数', '生成任务列表', '错误信息列表']

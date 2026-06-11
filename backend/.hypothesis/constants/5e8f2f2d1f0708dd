@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/api/storage_admin.py
-# hypothesis_version: 6.151.5
-
-[100, 500, 1024, '/admin/storage', '/cleanup', '/config', '/files', '/stats', '/users/ranking', 'admin-storage', 'deleted_count', 'deleted_size', 'dry_run', 'local', 'message', 'orphan_count', '使用百分比', '已用空间 (bytes)', '总容量 (bytes)', '按用户 ID 过滤', '按项目 ID 过滤', '搜索文件路径', '文件数量', '是否仅模拟执行', '每页数量', '清理功能待实现', '页码']

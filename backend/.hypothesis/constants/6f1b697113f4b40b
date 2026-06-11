@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/provider/minimax/image.py
-# hypothesis_version: 6.151.5
-
-[0.8, 120.0, '1:1', 'Authorization', 'Content-Type', 'Unknown error', 'aigc_watermark', 'api_key', 'application/json', 'aspect_ratio', 'base_resp', 'character', 'data', 'extra_config', 'failed', 'height', 'id', 'image-01', 'image-01-live', 'image_base64', 'image_file', 'image_inputs', 'image_urls', 'model', 'n', 'prompt', 'prompt_optimizer', 'provider_response', 'ref_image_type', 'response_format', 'seed', 'status_code', 'status_msg', 'style', 'style_type', 'style_weight', 'subject_reference', 'type', 'url', 'user_id', 'width']

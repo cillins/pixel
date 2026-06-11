@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/prompt_template_service.py
-# hypothesis_version: 6.151.5
-
-['both', 'camera', 'category', 'character', 'content', 'count', 'description', 'general', 'image', 'is_public', 'items', 'label', 'lighting', 'name', 'page', 'page_size', 'quality', 'scene', 'style', 'tags', 'target_type', 'total', 'value', 'video', '{prompt}', '人像,柔光,摄影', '优美的自然风景场景', '光照', '动漫,日系,插画', '动漫风格', '史诗,宏大,场景', '史诗场景', '场景', '宏大史诗感场景', '日系动漫风格渲染', '未来科幻赛博朋克风格', '柔光人像', '柔和光线人像摄影', '电影,镜头, cinematic', '电影级镜头语言', '电影镜头', '画质', '自然风景', '角色', '角色,白底,设计', '角色白底', '赛博朋克', '赛博朋克,科幻,霓虹', '适合角色设计的白底图', '适用于需要高质量写实效果的场景', '通用', '镜头', '风景,自然,户外', '风格', '高清,写实,8k', '高清写实']

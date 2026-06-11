@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/auth/cookie_utils.py
-# hypothesis_version: 6.151.5
-
-['/', '/api/v1/auth', '__pixel_access', '__pixel_session', 'active', 'lax', 'production', 'refresh_token']

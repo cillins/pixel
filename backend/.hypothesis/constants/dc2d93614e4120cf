@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/task_manager/polling.py
-# hypothesis_version: 6.151.5
-
-[120, 'Generation failed', 'Unknown error', 'actual_prompt', 'error', 'failed', 'meta', 'raw_response', 'results', 'status', 'task_id', 'url', 'urls', 'usage']

@@ -1,8 +1,0 @@
-{
-  "defaultImageModel": "dashscope/z-image",
-  "defaultVideoModel": "dashscope/wan2.6-video",
-  "defaultAudioModel": "minimax/speech-2.8-turbo",
-  "defaultLLMModel": "dashscope/qwen-plus",
-  "defaultStyle": "anime",
-  "defaultAspectRatio": "16:9"
-}

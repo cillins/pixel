@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/provider/agentscope_adapter.py
-# hypothesis_version: 6.151.5
-
-['DASHSCOPE_API_KEY', 'DASHSCOPE_BASE_URL', 'OPENAI_API_KEY', 'OPENAI_BASE_URL', '_base_url', 'api_key', 'assistant', 'base_url', 'client', 'client_kwargs', 'dashscope', 'generate_args', 'generate_kwargs', 'http', 'kwargs', 'model', 'model_name', 'openai', 'organization', 'placeholder', 'provider', 'qwen', 'stream', 'stream_options']

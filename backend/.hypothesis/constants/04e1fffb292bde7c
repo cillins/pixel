@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/provider/registry.py
-# hypothesis_version: 6.151.5
-
-['audio', 'capabilities', 'class', 'config', 'enabled', 'id', 'image', 'is_default', 'llm', 'lyrics', 'model_dump', 'model_key', 'music', 'name', 'provider', 'provider_name', 'type', 'types', 'upscale', 'variants', 'video']

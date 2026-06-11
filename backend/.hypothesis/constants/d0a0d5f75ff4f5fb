@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/script_to_canvas_service.py
-# hypothesis_version: 6.151.5
-
-['active', 'converting_episode', 'description', 'episode_id', 'episode_index', 'episode_title', 'episodes_count', 'error', 'failed', 'finalizing', 'message', 'preparing', 'progress', 'script', 'status', 'type', '正在准备画布项目...', '正在完成画布项目整理...']

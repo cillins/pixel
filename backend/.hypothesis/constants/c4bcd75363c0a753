@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/api/projects/core.py
-# hypothesis_version: 6.151.5
-
-[100, 400, 404, 500, '/projects', 'Project not found', 'canvas', 'content', 'current_step', 'deleted', 'details', 'id', 'initializing', 'message', 'order', 'percentage', 'progress', 'projects', 'script', 'status', 'summary', 'title', '正在从剧本项目生成画布...', '正在从小说初始化...', '每页数量,最大100', '过滤条件,JSON格式', '页码,从1开始']

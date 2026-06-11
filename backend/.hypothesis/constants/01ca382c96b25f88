@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/api/generations/image.py
-# hypothesis_version: 6.151.5
-
-[500, '/generations/image', '/image/upscale', '1024*1024', '1280*544', '1280*720', '1280*960', '1440*2560', '16:9', '1920*2560', '1:1', '1K', '2.35:1', '2048*2048', '2160*3840', '2560*1440', '2560*1920', '2880*3840', '2K', '3840*2160', '3840*2880', '3:4', '4096*4096', '4:3', '4K', '720*1280', '960*1280', '9:16', 'config', 'default_image', 'image', 'image_inputs', 'image_url', 'model_id', 'project', 'provider_id', 'rate', 'resolutions', 'size', 'status', 'task_id']

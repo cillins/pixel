@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/provider/dependencies.py
-# hypothesis_version: 6.151.5
-
-['X-Model-ID', 'default-audio', 'default-image', 'default-llm', 'default-video', 'degraded', 'healthy', 'id', 'image', 'image-ref-support', 'llm', 'supportsRefImage']

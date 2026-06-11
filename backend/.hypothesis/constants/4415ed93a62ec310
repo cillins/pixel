@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/api/config/storage.py
-# hypothesis_version: 6.151.5
-
-['/storage/sign-url', 'URL signed', 'url']

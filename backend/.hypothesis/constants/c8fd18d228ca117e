@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/utils/validators.py
-# hypothesis_version: 6.151.5
-
-["('\\s*OR\\s*'[^']*'=')", '(;\\s*DELETE\\b)', '(;\\s*DROP\\b)', "(admin'\\s*--)", '<embed[^>]*>', '<iframe[^>]*>', '<object[^>]*>', 'Size cannot be empty', 'URL cannot be empty', '^\\d+:\\d+$', '^\\d+\\*\\d+$', 'aspect_ratio', 'audio', 'before', 'cancelled', 'character', 'dall-e-3', 'failed', 'flux-dev', 'flux-pro', 'id', 'image', 'image_inputs', 'javascript:', 'kling-v1', 'kling-v1-5', 'on\\w+\\s*=', 'other', 'pending', 'processing', 'prompt', 'prop', 'queued', 'reference_images', 'runway-gen3', 'scene', 'script', 'sd-3', 'size', 'succeeded', 'timeout', 'url', 'value', 'video', 'video_inputs']

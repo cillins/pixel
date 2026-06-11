@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/admin_service/users.py
-# hypothesis_version: 6.151.5
-
-['created_at', 'desc', 'email', 'is_active', 'is_superuser', 'last_login', 'permissions', 'roles', 'search', 'username']

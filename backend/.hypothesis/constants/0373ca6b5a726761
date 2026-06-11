@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/api/config/system.py
-# hypothesis_version: 6.151.5
-
-[300, '/config/system', 'allow', 'config', 'config:defaults', 'config:models', 'config:system', 'defaultAudioModel', 'defaultImageModel', 'defaultLLMModel', 'defaultLyricsModel', 'defaultMusicModel', 'defaultVideoModel', 'r', 'reason', 'user_config.json', 'utf-8', 'w']

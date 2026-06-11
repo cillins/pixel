@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/task_manager/manager.py
-# hypothesis_version: 6.151.5
-
-[1.0, 120, 150, 180, 240, 600, 1000, '/', 'Task manager stopped', 'attempt', 'audio', 'completed_tasks', 'duration', 'error', 'error_type', 'failed', 'failed_tasks', 'image', 'max_retries', 'music', 'queue_size', 'retry_history', 'running', 'script', 'succeeded', 'timeout', 'timestamp', 'total_tasks', 'video', 'workers']

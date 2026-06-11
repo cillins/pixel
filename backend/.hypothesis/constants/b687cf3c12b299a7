@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/api/audit_logs.py
-# hypothesis_version: 6.151.5
-
-[100, 404, '/admin/audit-logs', '/export/csv', '/{log_id}', 'Audit log not found', 'action', 'admin-audit-logs', 'content', 'created_at', 'desc', 'end_date', 'filename', 'resource_id', 'resource_type', 'start_date', 'user_id', '开始日期 (ISO format)', '按操作类型过滤', '按用户 ID 过滤', '按资源 ID 过滤', '按资源类型过滤', '排序字段', '排序方向', '每页数量', '结束日期 (ISO format)', '页码']

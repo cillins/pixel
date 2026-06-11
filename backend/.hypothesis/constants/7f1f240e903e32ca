@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/api/admin/projects.py
-# hypothesis_version: 6.151.5
-
-[100, 404, 500, '/projects', '/{project_id}', ':', 'Items per page', 'Project not found', 'admin-projects', 'created_at', 'deleted', 'desc', 'id', 'message']

@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/api/admin/tasks.py
-# hypothesis_version: 6.151.5
-
-[100, 365, 404, 500, '/batch-cancel', '/batch-delete', '/batch-retry', '/cleanup-completed', '/queue', '/stats', '/tasks', '/{task_id}', '/{task_id}/retry', ':', 'Items per page', 'Task not found', 'admin-tasks', 'cancelled', 'created_at', 'cutoff_date', 'days', 'deleted', 'deleted_count', 'desc', 'failed', 'id', 'message', 'pending', 'processing', 'reason', 'retried', 'retry_count', 'status', 'success', 'success_count', 'timeout', 'total', '清理多少天前的已完成任务']

@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/api/config/health.py
-# hypothesis_version: 6.151.5
-
-[404, 500, '/config/health', 'avg_latency_ms', 'consecutive_failures', 'degraded', 'error', 'history', 'last_check', 'last_failure', 'last_success', 'latency_ms', 'metadata', 'service_id', 'services', 'should_circuit_break', 'status', 'success_rate', 'summary', 'timestamp', 'total_checks', 'total_failures', 'unhealthy']

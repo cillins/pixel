@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/repositories/task_repository.py
-# hypothesis_version: 6.151.5
-
-[100, 3600, 'asc', 'created_at', 'deleted_at', 'desc', 'pending', 'processing', 'project_id', 'provider_task_id', 'retrying', 'status', 'status__in', 'updated_at', 'updated_at__lt', 'user_id']

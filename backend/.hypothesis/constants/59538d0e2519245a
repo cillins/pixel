@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/api/generations/audio.py
-# hypothesis_version: 6.151.5
-
-[500, '/audio/generate', '/generations/audio', 'audio', 'audio_url', 'extra_params', 'model', 'project', 'project_id', 'provider_id', 'status', 'storyboard_id', 'task_id', 'text', 'voice']

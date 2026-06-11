@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/provider/dashscope/image/qwen.py
-# hypothesis_version: 6.151.5
-
-[200, '*', '1328*1328', 'Authorization', 'Content-Type', 'UNKNOWN', 'X-DashScope-Async', 'actual_prompt', 'application/json', 'batch_size', 'batch_task_ids', 'choices', 'code', 'completed', 'config', 'content', 'dashscope', 'edit', 'enable', 'end_time', 'errors', 'i2i', 'image', 'image_inputs', 'input', 'is_batch', 'message', 'messages', 'model', 'models.json', 'multimodal', 'n', 'negative_prompt', 'orig_prompt', 'output', 'parameters', 'partial', 'prompt', 'prompt_extend', 'qwen-image-plus', 'request_id', 'results', 'role', 'seed', 'size', 'submit_time', 't2i', 'task_id', 'task_status', 'text', 'url', 'usage', 'user', 'user_id', 'variants', 'watermark', 'x']

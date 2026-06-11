@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/mappers/asset_mapper.py
-# hypothesis_version: 6.151.5
-
-['age', 'appearance', 'atmosphere', 'character', 'desc', 'emotion', 'environment_type', 'gender', 'generations', 'id', 'image_prompt', 'image_url', 'image_urls', 'location', 'name', 'prop', 'role', 'scene', 'tags', 'time_of_day', 'type', 'usage', 'video_urls', 'weather']

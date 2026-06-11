@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/config/database.py
-# hypothesis_version: 6.151.5
-
-[0.75, 0.9, 200, 500, '1.0', '10', '20', '30', '3600', 'DB_MAX_OVERFLOW', 'DB_POOL_PRE_PING', 'DB_POOL_RECYCLE', 'DB_POOL_SIZE', 'DB_POOL_TIMEOUT', 'SELECT 1', 'SLOW_QUERY_THRESHOLD', '_pool', 'after_cursor_execute', 'already exists', 'availability', 'available', 'check_same_thread', 'checked_in', 'checked_out', 'checkedin', 'checkedout', 'checks', 'connect_timeout', 'critical', 'exhaustion', 'handle_error', 'healthy', 'options', 'overflow', 'parameters', 'pool_size', 'pool_status', 'query', 'query_start_time', 'query_time', 'recommendations', 'size', 'status', 'timeout', 'true', 'warning']

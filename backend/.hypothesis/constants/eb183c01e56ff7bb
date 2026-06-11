@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/api/user_api_keys.py
-# hypothesis_version: 6.151.5
-
-[100, 400, 404, '***', '/admin/api-keys', '/user-api-keys', '/{key_id}', '/{key_id}/verify', 'API Key not found', 'API Key 值', 'API Key 已成功撤销', 'Unknown', 'deleted', 'id', 'is_active', 'key_id', 'message', 'records', 'usage_count', 'user-api-keys', '关联用户名', '关联用户邮箱', '按提供商过滤', '按用户 ID 过滤', '新 API Key 值', '新名称', '是否启用', '每页数量', '自定义名称', '页码', '额外配置']

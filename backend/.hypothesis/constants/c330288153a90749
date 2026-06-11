@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/models/admin_schemas.py
-# hypothesis_version: 6.151.5
-
-['Action performed', 'Activity timestamp', 'Additional details', 'CPU usage percentage', 'Project owner ID', 'Project owner email', 'Project owner name', 'Search by name', 'Target entity ID', 'Target entity type', 'Username', 'assets_count', 'audioUrl', 'createdAt', 'creditsUsed', 'durationSeconds', 'episodes_count', 'fileSize', 'imageUrl', 'negativePrompt', 'providerTaskId', 'storyboards_count', 'videoUrl', '密码', '是否激活', '是否超级用户', '用户名', '用户权限', '用户角色', '邮箱']

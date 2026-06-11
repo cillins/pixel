@@ -57,17 +57,18 @@ kill_port() {
     fi
 }
 
-# Stop backend (port 8000)
-kill_port 8000 "Backend"
+# Stop backend (port 8001)
+kill_port 8001 "Backend (NestJS)"
 
 # Stop frontend (port 3000)
 kill_port 3000 "Frontend"
 
-# Kill any remaining uvicorn or npm processes
+# Kill any remaining node dev processes
 print_info "Cleaning up remaining processes..."
 
-# Kill uvicorn processes
-pkill -f "uvicorn src.main:app" 2>/dev/null
+# Kill NestJS dev processes
+pkill -f "nest start" 2>/dev/null
+pkill -f "ts-node.*backend-nest" 2>/dev/null
 
 # Kill npm dev processes
 pkill -f "npm run dev" 2>/dev/null

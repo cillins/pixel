@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/utils/service_loader.py
-# hypothesis_version: 6.151.5
-
-['.', '.json', 'audio', 'backend.', 'backend.src', 'base_url', 'class', 'default.json', 'defaultAudioModel', 'defaultImageModel', 'defaultLLMModel', 'defaultLyricsModel', 'defaultMusicModel', 'defaultVideoModel', 'defaults', 'id', 'image', 'kwargs', 'llm', 'lyrics', 'model_key', 'module', 'music', 'name', 'provider', 'provider.json', 'provider_name', 'r', 'services', 'type', 'upscale', 'user_config.json', 'utf-8', 'video']

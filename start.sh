@@ -8,9 +8,9 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # Configuration
-BACKEND_PORT=8000
+BACKEND_PORT=8001
 FRONTEND_PORT=3000
-BACKEND_DIR="backend"
+BACKEND_DIR="backend-nest"
 FRONTEND_DIR="frontend"
 LOG_DIR="logs"
 
@@ -66,11 +66,6 @@ check_prerequisites() {
     print_info "Checking prerequisites..."
     
     local missing_deps=()
-    
-    # Check for required commands
-    if ! command_exists "uv"; then
-        missing_deps+=("uv (Python package manager)")
-    fi
     
     if ! command_exists "node"; then
         missing_deps+=("node (Node.js)")
@@ -155,7 +150,7 @@ check_directory() {
 
 # Function to start backend
 start_backend() {
-    print_info "Starting Backend on port $BACKEND_PORT..."
+    print_info "Starting Backend (NestJS) on port $BACKEND_PORT..."
     
     cd "$BACKEND_DIR" || exit 1
     
@@ -164,11 +159,14 @@ start_backend() {
         print_warning "Backend .env file not found. Using default configuration."
     fi
     
-    # Set PYTHONPATH
-    export PYTHONPATH=$PYTHONPATH:$(pwd)
+    # Check if node_modules exists
+    if [ ! -d "node_modules" ]; then
+        print_warning "node_modules not found. Running pnpm install..."
+        pnpm install
+    fi
     
     # Start backend with logging
-    uv run uvicorn src.main:app --reload --port $BACKEND_PORT > "../$BACKEND_LOG" 2>&1 &
+    pnpm start:dev > "../$BACKEND_LOG" 2>&1 &
     BACKEND_PID=$!
     
     cd ..
@@ -275,16 +273,15 @@ display_info() {
     print_success "All services started successfully!"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo ""
-    echo "  📡 Backend API:      http://localhost:$BACKEND_PORT"
-    echo "  📚 API Docs:         http://localhost:$BACKEND_PORT/docs"
-    echo "  📖 ReDoc:            http://localhost:$BACKEND_PORT/redoc"
-    echo "  🏥 Health Check:     http://localhost:$BACKEND_PORT/health"
-    echo "  📊 Metrics:          http://localhost:$BACKEND_PORT/metrics"
+    echo "  Backend API (NestJS): http://localhost:$BACKEND_PORT"
+    echo "  API Docs (Swagger):   http://localhost:$BACKEND_PORT/api/docs"
+    echo "  Health Check:         http://localhost:$BACKEND_PORT/health"
+    echo "  Metrics:              http://localhost:$BACKEND_PORT/metrics"
     echo ""
-    echo "  🎨 Frontend:         http://localhost:$FRONTEND_PORT"
+    echo "  Frontend:             http://localhost:$FRONTEND_PORT"
     echo ""
-    echo "  📝 Backend Logs:     $BACKEND_LOG"
-    echo "  📝 Frontend Logs:    $FRONTEND_LOG"
+    echo "  Backend Logs:         $BACKEND_LOG"
+    echo "  Frontend Logs:        $FRONTEND_LOG"
     echo ""
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo ""
@@ -307,7 +304,7 @@ main() {
     check_prerequisites
     
     # Check directories
-    check_directory "$BACKEND_DIR" "Backend"
+    check_directory "$BACKEND_DIR" "Backend (NestJS)"
     check_directory "$FRONTEND_DIR" "Frontend"
     
     # Check and free ports

@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/provider/volcengine/video.py
-# hypothesis_version: 6.151.5
-
-[200, '--wm false', 'Authorization', 'Content-Type', 'application/json', 'aspect_ratio', 'cancelled', 'config', 'content', 'duration', 'error', 'expired', 'failed', 'first_frame', 'fps', 'generate_audio', 'i2v', 'id', 'image_inputs', 'image_url', 'kf2v', 'last_frame', 'model', 'queued', 'resolution', 'role', 'running', 'status', 'succeeded', 't2v', 'text', 'type', 'url', 'user_id', 'variants', 'video_url']

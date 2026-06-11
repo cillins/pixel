@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/middlewares/rate_limiter.py
-# hypothesis_version: 6.151.5
-
-[0.0, 100, 300, 10000, ',', '-', '/', '/api/v1', '/chat', '/generations/image', '/generations/video', '/projects', 'Rate limit exceeded', 'Retry-After', 'X-Forwarded-For', 'X-RateLimit-Limit', 'X-RateLimit-Reset', 'default', 'details', 'error_code', 'http', 'limit', 'message', 'request_id', 'retry_after', 'unknown', 'user_id', 'window_seconds', '{id}']

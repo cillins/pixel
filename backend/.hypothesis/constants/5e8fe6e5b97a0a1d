@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/models/response.py
-# hypothesis_version: 6.151.5
-
-[100, '0000', '2024-01-01T00:00:00', ':', 'PaginatedResponse[T]', 'PaginationMetadata', 'T', 'api_version', 'asc', 'before', 'code', 'data', 'desc', 'details', 'example', 'items', 'message', 'meta', 'page', 'page_size', 'pagination', 'request_id', 'success', 'timestamp', 'total', 'total_pages', 'uuid', 'v1', '总记录数', '总页数', '每页数量', '过滤条件，JSON 格式', '页码（从 1 开始）']
