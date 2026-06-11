@@ -1,0 +1,138 @@
+'use client';
+
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+
+interface ActivityDataPoint {
+  date: string;
+  users: number;
+  projects: number;
+  tasks: number;
+}
+
+export function ActivityChartCanvas({ data }: { data?: ActivityDataPoint[] }) {
+  return (
+    <div className="h-[400px]">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart
+          data={data}
+          margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+        >
+          <defs>
+            <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
+              <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+            </linearGradient>
+            <linearGradient id="colorProjects" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+              <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+            </linearGradient>
+            <linearGradient id="colorTasks" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3} />
+              <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid
+            strokeDasharray="3 3"
+            className="stroke-muted"
+            vertical={false}
+          />
+          <XAxis
+            dataKey="date"
+            tickLine={false}
+            axisLine={false}
+            tickMargin={8}
+            minTickGap={32}
+            tickFormatter={(value: string) => {
+              const date = new Date(value);
+              return date.toLocaleDateString('zh-CN', {
+                month: 'short',
+                day: 'numeric',
+              });
+            }}
+            className="text-xs text-muted-foreground"
+          />
+          <YAxis
+            tickLine={false}
+            axisLine={false}
+            tickMargin={8}
+            className="text-xs text-muted-foreground"
+          />
+          <Tooltip
+            content={({ active, payload, label }) => {
+              if (active && payload && payload.length) {
+                return (
+                  <div className="rounded-lg border bg-card p-3 shadow-sm">
+                    <div className="text-sm font-medium text-card-foreground">
+                      {new Date(label || '').toLocaleDateString('zh-CN', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                      })}
+                    </div>
+                    <div className="mt-2 space-y-1">
+                      {payload.map((entry) => (
+                        <div
+                          key={entry.name}
+                          className="flex items-center gap-2 text-xs"
+                        >
+                          <div
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: entry.color ?? entry.fill }}
+                          />
+                          <span className="text-muted-foreground">
+                            {entry.name === 'users' && '用户'}
+                            {entry.name === 'projects' && '项目'}
+                            {entry.name === 'tasks' && '任务'}
+                          </span>
+                          <span className="font-medium text-card-foreground">
+                            {entry.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+              return null;
+            }}
+          />
+          <Area
+            type="monotone"
+            dataKey="users"
+            name="users"
+            stroke="#3b82f6"
+            strokeWidth={2}
+            fillOpacity={1}
+            fill="url(#colorUsers)"
+          />
+          <Area
+            type="monotone"
+            dataKey="projects"
+            name="projects"
+            stroke="#10b981"
+            strokeWidth={2}
+            fillOpacity={1}
+            fill="url(#colorProjects)"
+          />
+          <Area
+            type="monotone"
+            dataKey="tasks"
+            name="tasks"
+            stroke="#f59e0b"
+            strokeWidth={2}
+            fillOpacity={1}
+            fill="url(#colorTasks)"
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

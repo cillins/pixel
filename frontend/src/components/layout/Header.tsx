@@ -8,7 +8,7 @@ import { UserAvatar } from '@/components/canvas/UserAvatar';
 export function Header() {
 
   return (
-    <header className="h-16 border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
+    <header className="h-16 border-b border-border/40 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-px after:bg-gradient-to-r after:from-transparent after:via-border/60 after:to-transparent">
       <div className="container h-full max-w-[1600px] mx-auto flex items-center justify-between px-4 sm:px-6">
         {/* Left: Logo & Navigation */}
         <div className="flex items-center gap-6">

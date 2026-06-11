@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Plus, LayoutGrid, List, Loader2, ArrowUpDown } from "lucide-react";
+import { Plus, LayoutGrid, List, Loader2, ArrowUpDown, Folder } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useInView } from "react-intersection-observer";
 import { useQueryClient } from "@tanstack/react-query";
@@ -12,16 +12,29 @@ import { Button } from "@/components/ui/button";
 import { ProjectCard } from "@/components/project/ProjectCard";
 import { CreateProjectCard } from "@/components/project/CreateProjectCard";
 import { EmptyState } from "@/components/ui/empty-state";
-import { LoadingState } from "@/components/ui/loading-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Header } from "@/components/layout/Header";
 import { SearchInput } from "@/components/ui/search-input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Folder } from "lucide-react";
 import { useProjectListInfinite, useDeleteProjectMutation, projectKeys } from "@/lib/hooks/useProjects";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 
 const LIMIT = 50;
+
+function ProjectGridSkeleton() {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+      {Array.from({ length: 10 }).map((_, i) => (
+        <div key={i} className="space-y-3">
+          <Skeleton className="aspect-[16/10] rounded-xl" />
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-3 w-1/2" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function HomeContent() {
   const queryClient = useQueryClient();
@@ -87,7 +100,6 @@ function HomeContent() {
     queryClient.invalidateQueries({ queryKey: projectKeys.all });
   };
 
-  // 过滤 projects by search query
   const projectsByTab = projects.filter((project) => {
     if (activeTab === 'my-scripts') {
       return project.type === 'script';
@@ -95,33 +107,33 @@ function HomeContent() {
     return project.type !== 'script';
   });
 
-  const filteredProjects = projectsByTab.filter(p => 
+  const filteredProjects = projectsByTab.filter(p =>
       p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/30 flex flex-col">
-      
+
       {showWizard && <CreateProject onClose={handleWizardClose} mode={activeTab === 'my-scripts' ? 'script' : 'canvas'} />}
 
       <Header />
 
       <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-8">
-        
+
         {/* Top Controls: Tabs & Search */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
             <div className="flex items-center gap-6">
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="w-auto">
                     <TabsList className="bg-transparent p-0 h-auto gap-6">
-                        <TabsTrigger 
-                            value="my-canvas" 
+                        <TabsTrigger
+                            value="my-canvas"
                             className="bg-transparent p-0 pb-2 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:text-foreground transition-colors text-base font-medium"
                         >
                             我的画布
                         </TabsTrigger>
-                        <TabsTrigger 
-                            value="my-scripts" 
+                        <TabsTrigger
+                            value="my-scripts"
                             className="bg-transparent p-0 pb-2 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:text-foreground transition-colors text-base font-medium"
                         >
                             我的剧本
@@ -132,7 +144,7 @@ function HomeContent() {
 
             <div className="flex items-center gap-3">
                 <div className="flex bg-muted/50 rounded-lg p-1 gap-1 mr-2">
-                    <Button 
+                    <Button
                         variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
                         size="icon"
                         onClick={() => setViewMode('grid')}
@@ -140,7 +152,7 @@ function HomeContent() {
                     >
                         <LayoutGrid size={16} />
                     </Button>
-                    <Button 
+                    <Button
                         variant={viewMode === 'list' ? 'secondary' : 'ghost'}
                         size="icon"
                         onClick={() => setViewMode('list')}
@@ -154,8 +166,8 @@ function HomeContent() {
                     更新时间
                     <ArrowUpDown size={14} />
                 </Button>
-                
-                <SearchInput 
+
+                <SearchInput
                     value={searchQuery}
                     onChange={setSearchQuery}
                     placeholder="搜索"
@@ -172,9 +184,8 @@ function HomeContent() {
         {/* Project Grid / List */}
         <div>
             {isLoading && projects.length === 0 ? (
-                <LoadingState message="加载项目中..." />
+                <ProjectGridSkeleton />
             ) : projectsByTab.length === 0 && !searchQuery ? (
-                // Empty State
                 activeTab === 'my-scripts' ? (
                     <div className="flex flex-col items-center justify-center h-[60vh]">
                         <div className="text-center space-y-4">
@@ -199,24 +210,23 @@ function HomeContent() {
             ) : (
                 <>
                     <div className={
-                        viewMode === 'grid' 
-                        ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6' 
+                        viewMode === 'grid'
+                        ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6'
                         : 'flex flex-col gap-4'
                     }>
                         {filteredProjects.map((project) => (
-                            <ProjectCard 
-                                key={project.id} 
-                                project={project} 
-                                viewMode={viewMode} 
+                            <ProjectCard
+                                key={project.id}
+                                project={project}
+                                viewMode={viewMode}
                                 onDelete={handleDeleteProject}
                                 onUpdate={handleProjectUpdate}
                             />
                         ))}
                     </div>
 
-                    {/* Empty Search Result */}
                     {filteredProjects.length === 0 && searchQuery && (
-                        <EmptyState 
+                        <EmptyState
                             icon={Folder}
                             title="未找到项目"
                             description={`未找到包含 "${searchQuery}" 的项目`}
@@ -239,7 +249,6 @@ function HomeContent() {
 
       </main>
 
-      {/* Confirm Dialog */}
       <ConfirmDialog />
     </div>
   );

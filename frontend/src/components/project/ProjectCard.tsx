@@ -221,7 +221,7 @@ export function ProjectCard({ project: initialProject, viewMode, onDelete, onUpd
 
     return (
         <CardWrapper>
-            <Card className="overflow-hidden hover:shadow-xl transition-all border-border/40 hover:border-border bg-card h-full flex flex-col">
+            <Card className="overflow-hidden hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 border-border/40 hover:border-border bg-card h-full flex flex-col">
                 {/* Thumbnail */}
                 <div className="h-40 bg-muted relative group-hover:bg-muted/80 transition-colors flex items-center justify-center">
                     <Film className="opacity-20 w-10 h-10" />
