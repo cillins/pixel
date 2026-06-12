@@ -1,4 +1,4 @@
 packages:
-  - 'backend-nest'
+  - 'backend'
   - 'frontend'
   - 'cli'

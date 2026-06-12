@@ -1,5 +1,5 @@
 {
-  "name": "backend-nest",
+  "name": "backend"
   "version": "0.1.0",
   "private": true,
   "description": "Pixel backend (Node.js / NestJS) — AI comic/video generation, multi-provider support",

@@ -11,13 +11,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # ─── Backend (NestJS) ───
-  backend-nest:
+  # ─── Backend ───
+  backend:
     name: Backend (NestJS)
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: backend-nest
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: "20"
           cache: pnpm
-          cache-dependency-path: backend-nest/pnpm-lock.yaml
+          cache-dependency-path: backend/pnpm-lock.yaml
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

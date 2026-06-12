@@ -25,7 +25,7 @@ Pixel is an intelligent platform for creating comics and videos from scripts usi
 
 The project is structured as a monorepo:
 
-- **`backend-nest/`**: A **NestJS** backend service using **Prisma** ORM, **BullMQ** for task queues, and supporting multiple model providers via a plugin system.
+- **`backend/`**: A **NestJS** backend service using **Prisma** ORM, **BullMQ** for task queues, and supporting multiple model providers via a plugin system.
 - **`frontend/`**: A **Next.js 15** (App Router) application using **React 19**, Tailwind CSS, and `@xyflow/react` for the canvas interface.
 
 ## 📚 Documentation
@@ -58,7 +58,7 @@ cd pixel
 #### 2. Backend Setup
 
 ```bash
-cd backend-nest
+cd backend
 
 # Install dependencies
 pnpm install
@@ -95,7 +95,7 @@ The frontend will be available at http://localhost:3000
 
 ### Environment Configuration
 
-Create a `.env` file in the `backend-nest/` directory:
+Create a `.env` file in the `backend/` directory:
 
 ```env
 # AI Providers
@@ -149,7 +149,7 @@ All generation endpoints support an `extra_params` field to pass model-specific 
 
 **Backend:**
 ```bash
-cd backend-nest
+cd backend
 pnpm test                          # Run all tests
 pnpm test:watch                    # Run in watch mode
 ```
@@ -180,7 +180,7 @@ pnpm format                        # Format
 ### Database Migrations
 
 ```bash
-cd backend-nest
+cd backend
 
 # Create a new migration
 pnpm prisma:migrate --name description
@@ -267,7 +267,7 @@ pnpm gen:api
 
 ```
 pixel/
-├── backend-nest/            # NestJS backend
+├── backend/                 # NestJS backend
 │   ├── src/
 │   │   ├── modules/         # Feature modules
 │   │   ├── common/          # Shared utilities
@@ -281,6 +281,7 @@ pixel/
 │   │   ├── lib/             # Utilities and services
 │   │   └── store/           # State management (Zustand)
 │   └── tests/               # Test suite
+├── cli/                     # CLI tool
 ├── docs/                    # Documentation
 └── docker-compose.yml       # Docker configuration
 ```

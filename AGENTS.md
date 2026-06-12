@@ -5,7 +5,7 @@ This file provides guidance to the AI agent when working with code in this repos
 ## Architecture
 
 **Monorepo** with NestJS backend, Next.js frontend, and CLI tool:
-- `backend-nest/` — NestJS (TypeScript), Prisma, BullMQ, port **8001**
+- `backend/` — NestJS (TypeScript), Prisma, BullMQ, port **8001**
 - `frontend/` — Next.js 15 (App Router), React 19, Tailwind, port 3000
 - `cli/` — CLI tool for automation and Agent integration
 
@@ -19,7 +19,7 @@ This file provides guidance to the AI agent when working with code in this repos
 
 ### Backend (NestJS)
 ```bash
-cd backend-nest
+cd backend
 pnpm install                               # Install dependencies
 pnpm start:dev                             # Dev server (port 8001)
 pnpm test                                  # Tests (Jest)
@@ -57,7 +57,7 @@ pixel providers models                     # List available models
 
 ### Docker
 ```bash
-docker-compose up -d      # All services (backend-nest, frontend, redis, postgres)
+docker-compose up -d      # All services (backend, frontend, redis, postgres)
 ```
 
 ## Key Gotchas

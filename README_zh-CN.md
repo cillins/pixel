@@ -25,7 +25,7 @@ Pixel 是一个智能平台，利用 AI 从剧本创作漫画和视频。它简�
 
 本项目采用 Monorepo 结构：
 
-- **`backend-nest/`**: 基于 **NestJS** 的后端服务，使用 **Prisma** ORM、**BullMQ** 任务队列，通过插件系统支持多种 AI 模型提供商。
+- **`backend/`**: 基于 **NestJS** 的后端服务，使用 **Prisma** ORM、**BullMQ** 任务队列，通过插件系统支持多种 AI 模型提供商。
 - **`frontend/`**: 基于 **Next.js 15** (App Router) 的前端应用，使用 **React 19**、Tailwind CSS 和 `@xyflow/react` 构建画布界面。
 
 ## 📚 文档
@@ -58,7 +58,7 @@ cd pixel
 #### 2. 后端设置
 
 ```bash
-cd backend-nest
+cd backend
 
 # 安装依赖
 pnpm install
@@ -95,7 +95,7 @@ pnpm dev
 
 ### 环境配置
 
-在 `backend-nest/` 目录中创建 `.env` 文件：
+在 `backend/` 目录中创建 `.env` 文件：
 
 ```env
 # AI 提供商
@@ -149,7 +149,7 @@ docker-compose down
 
 **后端:**
 ```bash
-cd backend-nest
+cd backend
 pnpm test                          # 运行所有测试
 pnpm test:watch                    # 监听模式运行
 ```
@@ -180,7 +180,7 @@ pnpm format                        # 格式化
 ### 数据库迁移
 
 ```bash
-cd backend-nest
+cd backend
 
 # 创建新迁移
 pnpm prisma:migrate --name 描述
@@ -267,7 +267,7 @@ pnpm gen:api
 
 ```
 pixel/
-├── backend-nest/            # NestJS 后端
+├── backend/                 # NestJS 后端
 │   ├── src/
 │   │   ├── modules/         # 功能模块
 │   │   ├── common/          # 共享工具
@@ -281,6 +281,7 @@ pixel/
 │   │   ├── lib/             # 工具和服务
 │   │   └── store/           # 状态管理 (Zustand)
 │   └── tests/               # 测试套件
+├── cli/                     # CLI 工具
 ├── docs/                    # 文档
 └── docker-compose.yml       # Docker 配置
 ```
