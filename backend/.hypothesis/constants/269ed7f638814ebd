@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/provider/openai/image.py
-# hypothesis_version: 6.151.5
-
-[120.0, '1024x1024', 'Authorization', 'Content-Type', 'OPENAI_API_KEY', 'application/json', 'dall-e-3', 'data', 'failed', 'model', 'n', 'prompt', 'provider_response', 'quality', 'response_format', 'revised_prompt', 'size', 'standard', 'style', 'url', 'vivid']

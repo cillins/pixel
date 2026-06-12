@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/provider/minimax/music.py
-# hypothesis_version: 6.151.5
-
-[200, 600, 2013, 'Authorization', 'Content-Type', 'POST', 'aigcWatermark', 'aigc_watermark', 'application/json', 'audio', 'audioSetting', 'audio_setting', 'base_resp', 'data', 'edit', 'group_id', 'hex', 'id', 'lyrics', 'lyrics generation', 'lyricsPrompt', 'lyrics_meta', 'lyrics_mode', 'lyrics_prompt', 'minimax-music', 'mode', 'model', 'music generation', 'music-2.5', 'outputFormat', 'output_format', 'prompt', 'provider_response', 'seed_lyrics', 'sensitive', 'song_title', 'status', 'status_code', 'status_msg', 'stream', 'style_tags', 'title', 'trace_id', 'unknown error', 'url', 'write_full_song', 'x-minimax-group-id']

@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/auth/jwt.py
-# hypothesis_version: 6.151.5
-
-['.', '..', '.dev_jwt_secret', '15', '7', '=', 'HS256', 'JWT_SECRET_KEY', 'NODE_ENV', 'access', 'auto', 'bcrypt', 'data', 'development', 'exp', 'iat', 'jti', 'r', 'refresh', 'scopes', 'sfid', 'sid', 'sub', 'type', 'w']

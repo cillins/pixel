@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/episode_analysis_service.py
-# hypothesis_version: 6.151.5
-
-['3s', 'Episode not found', 'Project not found', 'audio_description', 'camera_angle', 'camera_movement', 'character', 'character_list', 'characters', 'color_style', 'desc', 'dialogue', 'duration', 'focus', 'id', 'lens', 'lighting', 'location', 'medium', 'merge_image_prompt', 'original_text', 'prop', 'prop_list', 'props', 'scene', 'scenes', 'shot_title', 'shot_type', 'storyboards', 'summary', 'time_of_day', 'transition', 'type', 'video_prompt', 'visual_description']

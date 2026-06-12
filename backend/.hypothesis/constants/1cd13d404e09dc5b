@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/provider/dashscope/image/zimage.py
-# hypothesis_version: 6.151.5
-
-[60.0, 200, '*', '1024*1536', 'Authorization', 'Content-Type', 'application/json', 'batch_size', 'choices', 'code', 'config', 'content', 'height', 'i2i', 'image', 'image_inputs', 'input', 'message', 'messages', 'model', 'models.json', 'n', 'negative_prompt', 'output', 'parameters', 'prompt_extend', 'role', 'seed', 'size', 't2i', 'text', 'usage', 'user', 'user_id', 'variants', 'width', 'x', 'z-image-turbo']

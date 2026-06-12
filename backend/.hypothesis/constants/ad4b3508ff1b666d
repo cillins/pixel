@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/api/config/admin.py
-# hypothesis_version: 6.151.5
-
-[400, 404, 500, 'Model test completed', 'Model type not found', 'audio', 'config', 'config:defaults', 'config:system', 'custom_models.json', 'defaultAudioModel', 'defaultImageModel', 'defaultLLMModel', 'defaultLyricsModel', 'defaultMusicModel', 'defaultVideoModel', 'deleted', 'enabled', 'error', 'healthy', 'id', 'image', 'is_default', 'latency_ms', 'llm', 'lyrics', 'message', 'model_id', 'model_type', 'music', 'provider_id', 'r', 'services', 'status', 'success', 'type', 'user_config.json', 'utf-8', 'video', 'w']

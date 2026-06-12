@@ -1,7 +1,0 @@
-{
-    "llm": "qwen-plus",
-    "image": "z-image",
-    "video": "wan2.6-video",
-    "audio": "qwen3-tts-flash",
-    "upscale": "ali-videoenhan/videoenhan"
-}

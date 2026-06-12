@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/provider/dashscope/image/__init__.py
-# hypothesis_version: 6.151.5
-
-['QwenImageService', 'WanImageService', 'ZImageService']

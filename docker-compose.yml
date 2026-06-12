@@ -1,46 +1,4 @@
 services:
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./backend/src:/app/src
-      - ./backend/data:/app/data
-      - ./backend/uploads:/app/uploads
-    env_file:
-      - ./backend/.env
-    environment:
-      - REDIS_URL=redis://redis:6379
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-pixel}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-pixeldb}
-    depends_on:
-      redis:
-        condition: service_healthy
-      postgres:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-    deploy:
-      resources:
-        limits:
-          memory: 2G
-          cpus: "2.0"
-        reservations:
-          memory: 512M
-          cpus: "0.5"
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    restart: always
-
-  # NestJS backend (migration target — runs alongside Python during transition)
   backend-nest:
     build:
       context: ./backend-nest
@@ -141,13 +99,13 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        - API_URL=http://backend:8000
+        - API_URL=http://backend-nest:8001
     ports:
       - "3000:3000"
     environment:
-      - API_URL=http://backend:8000
+      - API_URL=http://backend-nest:8001
     depends_on:
-      backend:
+      backend-nest:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]

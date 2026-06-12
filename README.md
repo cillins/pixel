@@ -23,10 +23,10 @@ Pixel is an intelligent platform for creating comics and videos from scripts usi
 
 ## 🏗 Architecture
 
-The project is structured as a monorepo with a clean three-layer architecture:
+The project is structured as a monorepo:
 
+- **`backend-nest/`**: A **NestJS** backend service using **Prisma** ORM, **BullMQ** for task queues, and supporting multiple model providers via a plugin system.
 - **`frontend/`**: A **Next.js 15** (App Router) application using **React 19**, Tailwind CSS, and `@xyflow/react` for the canvas interface.
-- **`backend/`**: A **FastAPI** service with three-layer architecture (API Layer, Service Layer, Repository Layer). It uses **AgentScope** for agent orchestration and supports multiple model providers via a plugin system.
 
 ## 📚 Documentation
 
@@ -41,10 +41,9 @@ Comprehensive documentation is available:
 ### Prerequisites
 
 - **Node.js**: v20 or higher (Required for Next.js 15)
-- **Python**: v3.12 or higher
-- **Package Manager**: `pnpm` (Frontend), `uv` (Backend - Recommended)
-- **Redis**: v7+ (Optional but recommended for caching)
-- **PostgreSQL**: v15+ (For production, SQLite for development)
+- **Package Manager**: `pnpm` (Backend and Frontend)
+- **Redis**: v7+ (Required for BullMQ task queues)
+- **PostgreSQL**: v15+ (Required for Prisma)
 - **API Keys**: Aliyun DashScope, VolcEngine, or Google AI Studio keys depending on models used
 
 ### Installation
@@ -59,27 +58,26 @@ cd pixel
 #### 2. Backend Setup
 
 ```bash
-cd backend
-
-# Install uv if you haven't already
-pip install uv
+cd backend-nest
 
 # Install dependencies
-uv sync
+pnpm install
 
 # Configure environment variables
 cp .env.example .env
 # Edit .env with your API keys
 
+# Generate Prisma client
+pnpm prisma:generate
+
 # Run database migrations
-alembic upgrade head
+pnpm prisma:migrate
 
 # Start the backend server
-./start.sh
-# Or manually: uv run uvicorn src.main:app --reload --port 8000
+pnpm start:dev
 ```
 
-The backend will be available at http://localhost:8000
+The backend will be available at http://localhost:8001
 
 #### 3. Frontend Setup
 
@@ -97,7 +95,7 @@ The frontend will be available at http://localhost:3000
 
 ### Environment Configuration
 
-Create a `.env` file in the `backend/` directory:
+Create a `.env` file in the `backend-nest/` directory:
 
 ```env
 # AI Providers
@@ -107,26 +105,11 @@ VOLCENGINE_SECRET_KEY=your_volcengine_secret
 GOOGLE_API_KEY=your_google_key
 KLING_API_KEY=your_kling_key
 
-# Storage
-OSS_ACCESS_KEY_ID=your_oss_key
-OSS_ACCESS_KEY_SECRET=your_oss_secret
+# Database (Required)
+DATABASE_URL=postgresql://user:pass@localhost:5432/pixel
 
-# Database (Optional - defaults to SQLite)
-DATABASE_URL=postgresql://user:pass@localhost/pixel
-
-# Redis (Optional but recommended)
+# Redis (Required for BullMQ)
 REDIS_URL=redis://localhost:6379
-REDIS_ENABLED=1
-
-# CORS
-# Production: set explicit comma-separated origins
-CORS_ALLOWED_ORIGINS=https://your-app.example.com
-# Development fallback origins
-CORS_DEV_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
-
-# Monitoring
-ENABLE_METRICS=true
-LOG_LEVEL=INFO
 ```
 
 ### Docker Deployment (Optional)
@@ -144,12 +127,10 @@ docker-compose down
 
 ## 🔌 API Documentation
 
-The backend provides RESTful APIs with comprehensive documentation:
+The backend provides RESTful APIs:
 
 - **[API Documentation](docs/API.md)**: Complete API reference with examples
-- **Interactive Docs**: http://localhost:8000/docs (Swagger UI)
-- **ReDoc**: http://localhost:8000/redoc
-- **OpenAPI Spec**: http://localhost:8000/openapi.json
+- **Interactive Docs**: http://localhost:8001/docs (Swagger UI)
 
 ### Core Endpoints
 
@@ -160,12 +141,6 @@ The backend provides RESTful APIs with comprehensive documentation:
 *   **Project Management**: `/api/v1/projects/*`
 *   **Canvas Operations**: `/api/v1/canvas/*`
 
-### Interactive Documentation
-
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
-- **OpenAPI Spec**: http://localhost:8000/openapi.json
-
 All generation endpoints support an `extra_params` field to pass model-specific arguments directly to the underlying SDK.
 
 ## 🧪 Development
@@ -174,58 +149,47 @@ All generation endpoints support an `extra_params` field to pass model-specific 
 
 **Backend:**
 ```bash
-cd backend
-pytest                          # Run all tests
-pytest tests/test_integration.py  # Run integration tests
-pytest --cov=src                # Run with coverage
+cd backend-nest
+pnpm test                          # Run all tests
+pnpm test:watch                    # Run in watch mode
 ```
 
 **Frontend:**
 ```bash
 cd frontend
-pnpm test                       # Run all tests
-pnpm test:watch                 # Run in watch mode
-pnpm test:coverage              # Run with coverage
+pnpm test:run                      # Run all tests (Vitest)
+pnpm test:coverage                 # Run with coverage
+pnpm e2e                           # Run E2E tests (Playwright)
 ```
 
 ### Code Quality
 
 **Backend:**
 ```bash
-# Format code
-black src/
-isort src/
-
-# Lint
-flake8 src/
-mypy src/
+pnpm lint                          # Lint (ESLint)
+npx tsc --noEmit                   # Type check
 ```
 
 **Frontend:**
 ```bash
-# Lint
-pnpm lint
-
-# Type check
-pnpm type-check
-
-# Format
-pnpm format
+pnpm lint                          # Lint (ESLint)
+pnpm type-check                    # Type check
+pnpm format                        # Format
 ```
 
 ### Database Migrations
 
 ```bash
-cd backend
+cd backend-nest
 
 # Create a new migration
-alembic revision --autogenerate -m "description"
+pnpm prisma:migrate --name description
 
 # Apply migrations
-alembic upgrade head
+pnpm prisma:migrate
 
-# Rollback one migration
-alembic downgrade -1
+# Generate Prisma client
+pnpm prisma:generate
 ```
 
 ### API Type Generation
@@ -242,20 +206,7 @@ pnpm gen:api
 ### Health Check
 
 ```bash
-curl http://localhost:8000/health
-```
-
-### Metrics (Prometheus)
-
-```bash
-curl http://localhost:8000/metrics
-```
-
-### Logs
-
-Backend logs are in JSON format for easy parsing:
-```bash
-tail -f backend/logs/app.log | jq
+curl http://localhost:8001/health
 ```
 
 ## 🤝 Contributing
@@ -268,7 +219,7 @@ tail -f backend/logs/app.log | jq
 
 ### Development Guidelines
 
-- Follow the three-layer architecture (API, Service, Repository)
+- Follow NestJS conventions (Modules, Controllers, Services)
 - Write tests for new features
 - Update documentation
 - Follow code style guidelines
@@ -291,10 +242,10 @@ redis-cli ping
 psql -h localhost -U user -d pixel
 ```
 
-**Import Errors:**
+**Dependency Issues:**
 ```bash
 # Reinstall dependencies
-uv sync --reinstall
+pnpm install
 ```
 
 ### Frontend Issues
@@ -316,26 +267,22 @@ pnpm gen:api
 
 ```
 pixel/
-├── backend/                 # FastAPI backend
+├── backend-nest/            # NestJS backend
 │   ├── src/
-│   │   ├── controllers/    # API Layer (HTTP handlers)
-│   │   ├── services/       # Service Layer (business logic)
-│   │   ├── repositories/   # Repository Layer (data access)
-│   │   ├── models/         # Data models (entities & schemas)
-│   │   ├── middlewares/    # API middlewares
-│   │   └── utils/          # Utilities
-│   ├── tests/              # Test suite
-│   └── alembic/            # Database migrations
-├── frontend/               # Next.js frontend
+│   │   ├── modules/         # Feature modules
+│   │   ├── common/          # Shared utilities
+│   │   └── config/          # Configuration
+│   ├── prisma/              # Database schema & migrations
+│   └── tests/               # Test suite
+├── frontend/                # Next.js frontend
 │   ├── src/
-│   │   ├── app/           # Next.js pages (App Router)
-│   │   ├── components/    # React components
-│   │   ├── lib/           # Utilities and services
-│   │   └── store/         # State management (Zustand)
-│   └── tests/             # Test suite
-├── docs/                   # Documentation
-├── ARCHITECTURE.md         # Architecture documentation
-└── docker-compose.yml      # Docker configuration
+│   │   ├── app/             # Next.js pages (App Router)
+│   │   ├── components/      # React components
+│   │   ├── lib/             # Utilities and services
+│   │   └── store/           # State management (Zustand)
+│   └── tests/               # Test suite
+├── docs/                    # Documentation
+└── docker-compose.yml       # Docker configuration
 ```
 
 ## 📄 License

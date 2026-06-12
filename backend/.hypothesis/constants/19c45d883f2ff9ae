@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/export_service.py
-# hypothesis_version: 6.151.5
-
-[5.0, '-bsf:a', '-bsf:v', '-c', '-c:a', '-c:v', '-f', '-i', '-loop', '-pix_fmt', '-t', '-vf', '-y', '/', '/files', '/uploads', '1', 'SUCCEEDED', 'aac', 'aac_adtstoasc', 'audio', 'copy', 'duration', 'exports', 'ffmpeg', 'h264_mp4toannexb', 'is_video', 'lavfi', 'libx264', 'mp4', 'mpegts', 's', 'status', 'video_url', 'visual', 'yuv420p', '|']

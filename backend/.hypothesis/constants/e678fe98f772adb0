@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/repositories/base_repository.py
-# hypothesis_version: 6.151.5
-
-[0.0, 1.0, 100, 'T', '__', 'asc', 'avg_query_time', 'deleted_at', 'desc', 'eq', 'filters', 'gt', 'gte', 'id', 'ilike', 'in', 'like', 'limit', 'lt', 'lte', 'model', 'ne', 'not_in', 'query_count', 'query_time', 'total_query_time']

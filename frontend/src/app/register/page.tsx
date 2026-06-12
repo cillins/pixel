@@ -1,15 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/store/authStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Eye, EyeOff } from 'lucide-react';
+import { Loader2, Eye, EyeOff, Film } from 'lucide-react';
+
+const SHOWCASE_IMAGES = [
+  { src: '/images/auth/ai-neural-art.png', alt: '神经网络艺术' },
+  { src: '/images/auth/robot-glass-emerald.png', alt: '翡翠玻璃机器人' },
+];
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -23,6 +28,15 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [validationError, setValidationError] = useState('');
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  // Auto-rotate images every 8 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentImageIndex((prev) => (prev + 1) % SHOWCASE_IMAGES.length);
+    }, 8000);
+    return () => clearInterval(interval);
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData(prev => ({
@@ -74,33 +88,73 @@ export default function RegisterPage() {
         email: formData.email,
         password: formData.password,
       });
-      router.push('/'); // Redirect to home page after successful registration
+      router.push('/');
     } catch (error) {
       // Error is handled by the store
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl font-bold text-center">注册</CardTitle>
-          <CardDescription className="text-center">
-            创建新账号以开始使用
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {(error || validationError) && (
-              <Alert variant="destructive">
-                <AlertDescription>
-                  {validationError || error}
-                </AlertDescription>
-              </Alert>
-            )}
+    <div className="min-h-screen flex">
+      {/* Left Panel - Image */}
+      <div className="hidden lg:flex lg:w-[60%] relative overflow-hidden bg-black">
+        {SHOWCASE_IMAGES.map((image, index) => (
+          <div
+            key={image.src}
+            className={`absolute inset-0 transition-opacity duration-[2000ms] ease-in-out ${
+              index === currentImageIndex ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <Image
+              src={image.src}
+              alt={image.alt}
+              fill
+              className="object-cover"
+              priority={index === 0}
+              sizes="60vw"
+            />
+          </div>
+        ))}
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-black/20" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/30" />
+      </div>
 
+      {/* Right Panel - Register Form */}
+      <div className="flex-1 flex items-center justify-center p-8 bg-zinc-950">
+        <div className="w-full max-w-sm">
+          {/* Mobile Logo */}
+          <div className="lg:hidden flex items-center justify-center gap-2 mb-8">
+            <div className="w-10 h-10 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl flex items-center justify-center">
+              <Film className="text-white w-5 h-5" strokeWidth={2.5} />
+            </div>
+            <span className="text-xl font-bold text-white">Pixel Studio</span>
+          </div>
+
+          {/* Heading */}
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold text-white mb-2">
+              创建新账号
+            </h2>
+            <p className="text-zinc-500 text-sm">
+              注册以开始使用 Pixel Studio
+            </p>
+          </div>
+
+          {/* Error Alert */}
+          {(error || validationError) && (
+            <Alert variant="destructive" className="mb-4 bg-red-500/10 border-red-500/20 text-red-400">
+              <AlertDescription>
+                {validationError || error}
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* Register Form */}
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="username">用户名</Label>
+              <Label htmlFor="username" className="text-zinc-400 text-sm">
+                用户名
+              </Label>
               <Input
                 id="username"
                 name="username"
@@ -110,11 +164,14 @@ export default function RegisterPage() {
                 onChange={handleChange}
                 disabled={isLoading}
                 autoComplete="username"
+                className="h-11 bg-zinc-900 border-zinc-800 text-white placeholder:text-zinc-600 focus-visible:ring-cyan-500/50 focus-visible:border-cyan-500/50"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">邮箱</Label>
+              <Label htmlFor="email" className="text-zinc-400 text-sm">
+                邮箱
+              </Label>
               <Input
                 id="email"
                 name="email"
@@ -124,11 +181,14 @@ export default function RegisterPage() {
                 onChange={handleChange}
                 disabled={isLoading}
                 autoComplete="email"
+                className="h-11 bg-zinc-900 border-zinc-800 text-white placeholder:text-zinc-600 focus-visible:ring-cyan-500/50 focus-visible:border-cyan-500/50"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">密码</Label>
+              <Label htmlFor="password" className="text-zinc-400 text-sm">
+                密码
+              </Label>
               <div className="relative">
                 <Input
                   id="password"
@@ -139,11 +199,12 @@ export default function RegisterPage() {
                   onChange={handleChange}
                   disabled={isLoading}
                   autoComplete="new-password"
+                  className="h-11 bg-zinc-900 border-zinc-800 text-white placeholder:text-zinc-600 focus-visible:ring-cyan-500/50 focus-visible:border-cyan-500/50 pr-10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
                   tabIndex={-1}
                 >
                   {showPassword ? (
@@ -156,7 +217,9 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword">确认密码</Label>
+              <Label htmlFor="confirmPassword" className="text-zinc-400 text-sm">
+                确认密码
+              </Label>
               <div className="relative">
                 <Input
                   id="confirmPassword"
@@ -167,11 +230,12 @@ export default function RegisterPage() {
                   onChange={handleChange}
                   disabled={isLoading}
                   autoComplete="new-password"
+                  className="h-11 bg-zinc-900 border-zinc-800 text-white placeholder:text-zinc-600 focus-visible:ring-cyan-500/50 focus-visible:border-cyan-500/50 pr-10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
                   tabIndex={-1}
                 >
                   {showConfirmPassword ? (
@@ -185,7 +249,7 @@ export default function RegisterPage() {
 
             <Button
               type="submit"
-              className="w-full"
+              className="w-full h-11 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-medium shadow-lg shadow-cyan-500/20 transition-all duration-200"
               disabled={isLoading}
             >
               {isLoading ? (
@@ -198,25 +262,42 @@ export default function RegisterPage() {
               )}
             </Button>
           </form>
-        </CardContent>
-        <CardFooter className="flex flex-col space-y-4">
-          <div className="text-sm text-center text-gray-600">
-            已有账号？{' '}
+
+          {/* Footer Links */}
+          <div className="mt-8 text-center">
+            <p className="text-sm text-zinc-500">
+              已有账号？{' '}
+              <Link
+                href="/login"
+                className="text-cyan-500 hover:text-cyan-400 font-medium transition-colors"
+              >
+                立即登录
+              </Link>
+            </p>
+          </div>
+
+          <div className="mt-4 text-center">
             <Link
-              href="/login"
-              className="text-primary hover:underline font-medium"
+              href="/"
+              className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors"
             >
-              立即登录
+              返回首页
             </Link>
           </div>
-          <Link
-            href="/"
-            className="text-sm text-center text-gray-500 hover:text-gray-700"
-          >
-            返回首页
-          </Link>
-        </CardFooter>
-      </Card>
+
+          {/* Terms */}
+          <p className="mt-6 text-center text-xs text-zinc-600">
+            点击注册即表示您同意我们的{' '}
+            <Link href="/terms" className="text-zinc-500 hover:text-zinc-400 underline underline-offset-2">
+              服务条款
+            </Link>
+            {' '}和{' '}
+            <Link href="/privacy" className="text-zinc-500 hover:text-zinc-400 underline underline-offset-2">
+              隐私政策
+            </Link>
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

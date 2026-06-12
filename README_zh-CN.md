@@ -13,7 +13,7 @@ Pixel 是一个智能平台，利用 AI 从剧本创作漫画和视频。它简�
     - **LLM**: DashScope (通义千问), Google (Gemini), VolcEngine (豆包)。
     - **生图**: Flux 1.1 Pro, 通义万相 (Wanx), 可图 (Kolors)。
     - **生视频**: 可灵 (Kling 1.5), 海螺 (Hailuo/MiniMax), CogVideoX, 通义万相 2.1。
-- **素材管理**：集中的“素材中心”，用于管理和编辑创意素材。
+- **素材管理**：集中的"素材中心"，用于管理和编辑创意素材。
 - **AI 分镜**：利用 AI 图像生成技术，根据剧本描述生成可视化分镜，并支持风格一致性控制。
 - **视频生成与编辑**：
     - 将静态分镜转化为动态视频。
@@ -23,28 +23,27 @@ Pixel 是一个智能平台，利用 AI 从剧本创作漫画和视频。它简�
 
 ## 🏗 架构
 
-本项目采用 Monorepo 结构，后端采用清晰的三层架构：
+本项目采用 Monorepo 结构：
 
+- **`backend-nest/`**: 基于 **NestJS** 的后端服务，使用 **Prisma** ORM、**BullMQ** 任务队列，通过插件系统支持多种 AI 模型提供商。
 - **`frontend/`**: 基于 **Next.js 15** (App Router) 的前端应用，使用 **React 19**、Tailwind CSS 和 `@xyflow/react` 构建画布界面。
-- **`backend/`**: 基于 **FastAPI** 的后端服务，采用三层架构（API层、服务层、仓储层）。使用 **AgentScope** 进行智能体编排，并通过插件系统支持多种 AI 模型提供商。
 
 ## 📚 文档
 
 完整的技术文档：
 
-- **[ARCHITECTURE.md](ARCHITECTURE.md)**: 完整的系统架构、设计决策和技术栈
-- **[backend/README.md](backend/README.md)**: 后端设置、API文档和开发指南
-- **[frontend/README.md](frontend/README.md)**: 前端设置、组件结构和开发指南
+- **[docs/API.md](docs/API.md)**: 完整的 API 参考和示例
+- **[docs/development-guide.md](docs/development-guide.md)**: 开发最佳实践和指南
+- **[docs/FRONTEND_OPTIMIZATION.md](docs/FRONTEND_OPTIMIZATION.md)**: 前端优化策略
 
 ## 🚀 快速开始
 
 ### 前置要求
 
 - **Node.js**: v20 或更高版本 (Next.js 15 必需)
-- **Python**: v3.12 或更高版本
-- **包管理器**: `pnpm` (前端), `uv` (后端 - 推荐)
-- **Redis**: v7+ (可选但推荐用于缓存)
-- **PostgreSQL**: v15+ (生产环境，开发环境使用 SQLite)
+- **包管理器**: `pnpm` (后端和前端)
+- **Redis**: v7+ (BullMQ 任务队列必需)
+- **PostgreSQL**: v15+ (Prisma 必需)
 - **API Keys**: 根据使用的模型准备 阿里云 DashScope, 火山引擎 VolcEngine 或 Google AI Studio 的 Key
 
 ### 安装步骤
@@ -59,27 +58,26 @@ cd pixel
 #### 2. 后端设置
 
 ```bash
-cd backend
-
-# 安装 uv（如果尚未安装）
-pip install uv
+cd backend-nest
 
 # 安装依赖
-uv sync
+pnpm install
 
 # 配置环境变量
 cp .env.example .env
 # 编辑 .env 文件，填入您的 API Keys
 
+# 生成 Prisma 客户端
+pnpm prisma:generate
+
 # 运行数据库迁移
-alembic upgrade head
+pnpm prisma:migrate
 
 # 启动后端服务器
-./start.sh
-# 或手动运行: uv run uvicorn src.main:app --reload --port 8000
+pnpm start:dev
 ```
 
-后端将在 http://localhost:8000 运行
+后端将在 http://localhost:8001 运行
 
 #### 3. 前端设置
 
@@ -97,7 +95,7 @@ pnpm dev
 
 ### 环境配置
 
-在 `backend/` 目录中创建 `.env` 文件：
+在 `backend-nest/` 目录中创建 `.env` 文件：
 
 ```env
 # AI 提供商
@@ -107,19 +105,11 @@ VOLCENGINE_SECRET_KEY=your_volcengine_secret
 GOOGLE_API_KEY=your_google_key
 KLING_API_KEY=your_kling_key
 
-# 存储
-OSS_ACCESS_KEY_ID=your_oss_key
-OSS_ACCESS_KEY_SECRET=your_oss_secret
+# 数据库（必需）
+DATABASE_URL=postgresql://user:pass@localhost:5432/pixel
 
-# 数据库（可选 - 默认使用 SQLite）
-DATABASE_URL=postgresql://user:pass@localhost/pixel
-
-# Redis（可选但推荐）
+# Redis（BullMQ 必需）
 REDIS_URL=redis://localhost:6379
-
-# 监控
-ENABLE_METRICS=true
-LOG_LEVEL=INFO
 ```
 
 ### Docker 部署（可选）
@@ -140,9 +130,7 @@ docker-compose down
 后端提供完整的 RESTful API 文档：
 
 - **[API 文档](docs/API.md)**: 完整的 API 参考和示例
-- **交互式文档**: http://localhost:8000/docs (Swagger UI)
-- **ReDoc**: http://localhost:8000/redoc
-- **OpenAPI 规范**: http://localhost:8000/openapi.json
+- **交互式文档**: http://localhost:8001/docs (Swagger UI)
 
 ### 核心端点
 
@@ -153,12 +141,6 @@ docker-compose down
 *   **项目管理**: `/api/v1/projects/*`
 *   **画布操作**: `/api/v1/canvas/*`
 
-### 交互式文档
-
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
-- **OpenAPI 规范**: http://localhost:8000/openapi.json
-
 所有生成接口均支持 `extra_params` 字段，用于直接向底层 SDK 传递模型特定参数。
 
 ## 🧪 开发
@@ -167,58 +149,47 @@ docker-compose down
 
 **后端:**
 ```bash
-cd backend
-pytest                          # 运行所有测试
-pytest tests/test_integration.py  # 运行集成测试
-pytest --cov=src                # 运行并生成覆盖率报告
+cd backend-nest
+pnpm test                          # 运行所有测试
+pnpm test:watch                    # 监听模式运行
 ```
 
 **前端:**
 ```bash
 cd frontend
-pnpm test                       # 运行所有测试
-pnpm test:watch                 # 监听模式运行
-pnpm test:coverage              # 运行并生成覆盖率报告
+pnpm test:run                      # 运行所有测试 (Vitest)
+pnpm test:coverage                 # 运行并生成覆盖率报告
+pnpm e2e                           # 运行 E2E 测试 (Playwright)
 ```
 
 ### 代码质量
 
 **后端:**
 ```bash
-# 格式化代码
-black src/
-isort src/
-
-# 代码检查
-flake8 src/
-mypy src/
+pnpm lint                          # 代码检查 (ESLint)
+npx tsc --noEmit                   # 类型检查
 ```
 
 **前端:**
 ```bash
-# 代码检查
-pnpm lint
-
-# 类型检查
-pnpm type-check
-
-# 格式化
-pnpm format
+pnpm lint                          # 代码检查 (ESLint)
+pnpm type-check                    # 类型检查
+pnpm format                        # 格式化
 ```
 
 ### 数据库迁移
 
 ```bash
-cd backend
+cd backend-nest
 
 # 创建新迁移
-alembic revision --autogenerate -m "描述"
+pnpm prisma:migrate --name 描述
 
 # 应用迁移
-alembic upgrade head
+pnpm prisma:migrate
 
-# 回滚一个迁移
-alembic downgrade -1
+# 生成 Prisma 客户端
+pnpm prisma:generate
 ```
 
 ### API 类型生成
@@ -235,20 +206,7 @@ pnpm gen:api
 ### 健康检查
 
 ```bash
-curl http://localhost:8000/health
-```
-
-### 指标（Prometheus）
-
-```bash
-curl http://localhost:8000/metrics
-```
-
-### 日志
-
-后端日志采用 JSON 格式，便于解析：
-```bash
-tail -f backend/logs/app.log | jq
+curl http://localhost:8001/health
 ```
 
 ## 🤝 贡献
@@ -261,7 +219,7 @@ tail -f backend/logs/app.log | jq
 
 ### 开发指南
 
-- 遵循三层架构（API层、服务层、仓储层）
+- 遵循 NestJS 规范（模块、控制器、服务）
 - 为新功能编写测试
 - 更新文档
 - 遵循代码风格指南
@@ -284,10 +242,10 @@ redis-cli ping
 psql -h localhost -U user -d pixel
 ```
 
-**导入错误:**
+**依赖问题:**
 ```bash
 # 重新安装依赖
-uv sync --reinstall
+pnpm install
 ```
 
 ### 前端问题
@@ -309,26 +267,22 @@ pnpm gen:api
 
 ```
 pixel/
-├── backend/                 # FastAPI 后端
+├── backend-nest/            # NestJS 后端
 │   ├── src/
-│   │   ├── controllers/    # API 层（HTTP 处理）
-│   │   ├── services/       # 服务层（业务逻辑）
-│   │   ├── repositories/   # 仓储层（数据访问）
-│   │   ├── models/         # 数据模型（实体和模式）
-│   │   ├── middlewares/    # API 中间件
-│   │   └── utils/          # 工具函数
-│   ├── tests/              # 测试套件
-│   └── alembic/            # 数据库迁移
-├── frontend/               # Next.js 前端
+│   │   ├── modules/         # 功能模块
+│   │   ├── common/          # 共享工具
+│   │   └── config/          # 配置
+│   ├── prisma/              # 数据库 schema 和迁移
+│   └── tests/               # 测试套件
+├── frontend/                # Next.js 前端
 │   ├── src/
-│   │   ├── app/           # Next.js 页面（App Router）
-│   │   ├── components/    # React 组件
-│   │   ├── lib/           # 工具和服务
-│   │   └── store/         # 状态管理（Zustand）
-│   └── tests/             # 测试套件
-├── docs/                   # 文档
-├── ARCHITECTURE.md         # 架构文档
-└── docker-compose.yml      # Docker 配置
+│   │   ├── app/             # Next.js 页面 (App Router)
+│   │   ├── components/      # React 组件
+│   │   ├── lib/             # 工具和服务
+│   │   └── store/           # 状态管理 (Zustand)
+│   └── tests/               # 测试套件
+├── docs/                    # 文档
+└── docker-compose.yml       # Docker 配置
 ```
 
 ## 📄 许可证

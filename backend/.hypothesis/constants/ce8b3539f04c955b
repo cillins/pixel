@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/script_project_initialization_service.py
-# hypothesis_version: 6.151.5
-
-['active', 'chapters', 'description', 'error', 'failed', 'finalizing', 'message', 'progress', 'starting', 'status', 'type', '正在保存剧本项目...', '正在启动剧本改编流程...']

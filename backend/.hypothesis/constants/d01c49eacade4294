@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/config/database_async.py
-# hypothesis_version: 6.151.5
-
-['1.0', '10', '20', '30', '3600', 'DB_MAX_OVERFLOW', 'DB_POOL_PRE_PING', 'DB_POOL_RECYCLE', 'DB_POOL_SIZE', 'DB_POOL_TIMEOUT', 'SELECT 1', 'SLOW_QUERY_THRESHOLD', 'check_same_thread', 'checked_out', 'checkedout', 'command_timeout', 'overflow', 'pool_size', 'postgresql', 'postgresql://', 'size', 'timeout', 'true']

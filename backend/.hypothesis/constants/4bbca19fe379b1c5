@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/task_manager/executor.py
-# hypothesis_version: 6.151.5
-
-[120, 180, '__module__', 'audio', 'audio_inputs', 'check_circuit', 'duration', 'error', 'extra_params', 'generate_lyrics', 'generation_mode', 'image', 'image_inputs', 'lyrics', 'lyrics_mode', 'mode', 'model', 'music', 'project_id', 'prompt', 'provider', 'provider.minimax', 'record_failure', 'record_success', 'seed_lyrics', 'song_title', 'source', 'source_id', 'status', 'storyboard_id', 'style_tags', 'task_id', 'title', 'user_id', 'video', 'write_full_song']

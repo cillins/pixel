@@ -1,7 +1,0 @@
-{
-  "id": "provider-id",
-  "name": "Provider Display Name",
-  "description": "Optional description",
-  "api_key": "YOUR_API_KEY_OR_SET_VIA_ENV",
-  "dashboard_url": "https://example.com/dashboard"
-}

@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/utils/pagination.py
-# hypothesis_version: 6.151.5
-
-[100, ':', 'T', 'asc', 'desc', 'items', 'page', 'page_size', 'pagination', 'success', 'total', 'total_pages', '每页数量,最大100', '过滤条件,JSON格式', '页码,从1开始']

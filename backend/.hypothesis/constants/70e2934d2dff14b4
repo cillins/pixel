@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/provider/openai/audio.py
-# hypothesis_version: 6.151.5
-
-[1.0, 120.0, 'Authorization', 'Content-Type', 'alloy', 'application/json', 'input', 'model', 'mp3', 'response_format', 'speed', 'tts-1', 'voice']

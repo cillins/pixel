@@ -1,10 +1,3 @@
-# Python
-__pycache__/
-*.pyc
-.venv/
-*.egg-info/
-.pytest_cache/
-
 # Database
 *.db
 *.sqlite
@@ -20,7 +13,6 @@ package-lock.json
 .env
 .env.local
 .env.*.local
-backend/src/config/storage.json
 
 # IDE
 .vscode/
@@ -41,10 +33,6 @@ build/
 coverage/
 playwright-report/
 test-results/
-
-# Backend data
-backend/data/
-backend/.dev_jwt_secret
 
 # AI Coding Tools
 .omc/

@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/provider/minimax/video.py
-# hypothesis_version: 6.151.5
-
-[30.0, 120.0, 200, 'Authorization', 'Content-Type', 'GET', 'MiniMax-Hailuo-2.3', 'POST', 'Unknown error', 'aigc_watermark', 'api_key', 'application/json', 'base_resp', 'callback_url', 'completed', 'create task', 'data', 'download_url', 'duration', 'error', 'error_message', 'extra_config', 'fail', 'failed', 'fast_pretreatment', 'file', 'file_id', 'first_frame_image', 'group_id', 'id', 'image_inputs', 'last_frame_image', 'message', 'minimax', 'model', 'preparing', 'processing', 'prompt', 'prompt_optimizer', 'provider', 'query task', 'queued', 'queueing', 'resolution', 'retrieve file', 'running', 'status', 'status_code', 'status_msg', 'succeeded', 'success', 'task_id', 'unknown error', 'user_id', 'video_url', 'x-minimax-group-id']

@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/provider/dashscope/video.py
-# hypothesis_version: 6.151.5
-
-[30.0, 60.0, 200, '1080P', '1280*720', '1920*1080', '720P', 'Authorization', 'Content-Type', 'UNKNOWN', 'Unknown Error', 'UnknownCode', 'X-DashScope-Async', 'application/json', 'audio', 'audio_inputs', 'audio_url', 'code', 'config', 'dashscope', 'dimension', 'duration', 'enable', 'enable_audio', 'first_frame_url', 'i2v', 'image_inputs', 'img_url', 'input', 'kf2v', 'last_frame_url', 'message', 'model', 'models.json', 'negative_prompt', 'output', 'parameters', 'prompt', 'prompt_extend', 'r2v', 'reference_urls', 'reference_video_urls', 'request_id', 'resolution', 'shot_type', 'size', 't2v', 'task_id', 'task_status', 'template', 'usage', 'user_id', 'variants', 'video', 'video_inputs', 'video_url', 'wan2.2', 'wan2.2-t2v-plus', 'wan2.5', 'watermark']

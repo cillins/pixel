@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/utils/logging.py
-# hypothesis_version: 6.151.5
-
-['%Y-%m-%d %H:%M:%S', '+00:00', '-', 'INFO', 'Logging configured', 'Z', 'agentscope', 'dashscope', 'exception', 'extra_fields', 'fastapi', 'function', 'httpcore', 'httpx', 'json_format', 'level', 'line', 'log_file', 'logger', 'message', 'module', 'openai', 'request_id', 'sqlalchemy', 'stack_trace', 'timestamp', 'traceback', 'type', 'urllib3', 'user_id', 'uvicorn']

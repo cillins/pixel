@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/utils/oss_utils.py
-# hypothesis_version: 6.151.5
-
-[30.0, 200, 3600, '/', '?', 'GET', 'aliyuncs.com', 'data:', 'http://', 'https://']

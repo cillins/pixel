@@ -1,4 +1,0 @@
-# file: /Users/cillin/Code/pixel/backend/src/services/provider/modelscope/image.py
-# hypothesis_version: 6.151.5
-
-[200, 300, 'Authorization', 'Content-Type', 'FAILED', 'SUCCEED', 'Unknown error', 'application/json', 'batch_size', 'completed', 'guidance', 'image', 'image_generation', 'image_inputs', 'image_url', 'lora_model', 'lora_strength', 'loras', 'message', 'model', 'models.json', 'n', 'negative_prompt', 'output', 'output_images', 'prompt', 'seed', 'size', 'steps', 'strength', 'task_id', 'task_status', 'true', 'user_id', 'utf-8']
