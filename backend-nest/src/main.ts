@@ -63,7 +63,7 @@ async function bootstrap(): Promise<void> {
   // versioning metadata), so the controllers themselves carry the 'v1'
   // segment and we don't enable VersioningType.URI here.
   app.setGlobalPrefix('api', {
-    exclude: ['health', 'health/(.*)', 'metrics', 'metrics/(.*)', 'files/(.*)'],
+    exclude: ['health', 'health/(.*)', 'metrics', 'metrics/(.*)', 'debug/(.*)', 'files/(.*)'],
   });
 
   // Global pipes — do NOT whitelist. All validation lives in the per-param

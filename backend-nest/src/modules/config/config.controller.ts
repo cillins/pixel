@@ -226,6 +226,23 @@ export class ConfigController {
   }
 
   // =========================================================================
+  // Generation options
+  // =========================================================================
+
+  @Public()
+  @Get('generation-options')
+  @ApiOperation({ operationId: 'config_get_generation_options', summary: 'Get generation options (aspect ratios, resolutions, etc.)' })
+  getGenerationOptions() {
+    const optionsPath = path.join(process.cwd(), 'src', 'config', 'generation_options.json');
+    try {
+      const raw = fs.readFileSync(optionsPath, 'utf-8');
+      return { data: JSON.parse(raw) };
+    } catch {
+      return { data: {} };
+    }
+  }
+
+  // =========================================================================
   // Health (provider / model) — Python's `health_monitor` equivalent.
   // In NestJS the runtime equivalent is ProviderRegistry (live) +
   // health.module (HTTP /metrics). Config-time, we just report
