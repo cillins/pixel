@@ -1,5 +1,23 @@
 {
-	"dependencies": {
-		"2": "^3.0.0"
-	}
+  "name": "pixel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pixel - AI Video Creation Platform",
+  "scripts": {
+    "dev": "concurrently \"pnpm --filter backend dev\" \"pnpm --filter frontend dev\"",
+    "build": "pnpm --filter backend build && pnpm --filter frontend build",
+    "lint": "pnpm --filter backend lint && pnpm --filter frontend lint",
+    "test": "pnpm --filter backend test && pnpm --filter frontend test"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "bcrypt"
+    ],
+    "overrides": {
+      "ioredis": "^5.11.0"
+    }
+  }
 }

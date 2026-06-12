@@ -2,12 +2,18 @@
 *.db
 *.sqlite
 *.sqlite3
+file:test_*
 
 # Node
 node_modules/
+.pnpm-store/
 .next/
 tsconfig.tsbuildinfo
 package-lock.json
+# Only root lock file is needed in workspace
+/frontend/pnpm-lock.yaml
+/backend/pnpm-lock.yaml
+/cli/pnpm-lock.yaml
 
 # Environment & Secrets
 .env
