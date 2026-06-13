@@ -167,6 +167,20 @@ export class UsersRepository {
   }
 
   /**
+   * Link an OAuth provider to an existing user account
+   */
+  async linkOAuth(userId: string, provider: string, oauthId: string) {
+    return this.prisma.users.update({
+      where: { id: userId },
+      data: {
+        oauth_provider: provider,
+        oauth_id: oauthId,
+        updated_at: Date.now() / 1000,
+      },
+    });
+  }
+
+  /**
    * Create OAuth user (no password required)
    */
   async createOAuthUser(args: {

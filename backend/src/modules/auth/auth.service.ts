@@ -123,10 +123,14 @@ export class AuthService {
     if (profile.email) {
       const existingUser = await this.users.findByEmail(profile.email);
       if (existingUser) {
-        // Link OAuth to existing account - update oauth fields
-        // Note: We don't update oauth_provider/oauth_id for existing accounts
-        // This requires manual account linking feature
-        this.logger.warn(`Email ${profile.email} already exists, but OAuth linking not implemented yet`);
+        // Link OAuth to existing account
+        this.logger.log(`Linking ${profile.oauth_provider} to existing user ${existingUser.username} (email: ${profile.email})`);
+        await this.users.linkOAuth(existingUser.id, profile.oauth_provider, profile.oauth_id);
+        if (profile.avatar_url && profile.avatar_url !== existingUser.avatar_url) {
+          await this.users.updateAvatarUrl(existingUser.id, profile.avatar_url);
+        }
+        await this.users.updateLastLogin(existingUser.id);
+        return this.toUserPayload(existingUser);
       }
     }
 

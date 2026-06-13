@@ -5,13 +5,13 @@ import {
   Delete,
   Get,
   HttpCode,
+  Logger,
   Param,
   Post,
   Query,
   Req,
   Res,
   UploadedFile,
-  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -24,8 +24,7 @@ import { Public } from '../../common/decorators/public.decorator';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './current-user.decorator';
 import { PasswordResetService } from './password-reset.service';
-import { GitHubAuthGuard } from './guards/github-auth.guard';
-import { GoogleAuthGuard } from './guards/google-auth.guard';
+import { OAuthService, OAuthProvider } from './oauth.service';
 
 // ============================================================
 // Cookie 配置 — 与 Python cookie_utils.py 保持一致
@@ -39,6 +38,11 @@ const SESSION_COOKIE_PATH = '/';
 const ACCESS_COOKIE_PATH = '/';
 
 const IS_SECURE = process.env.NODE_ENV === 'production';
+
+/** OAuth 临时 cookie（PKCE verifier + state）*/
+const OAUTH_VERIFIER_COOKIE = '__pixel_oauth_verifier';
+const OAUTH_STATE_COOKIE = '__pixel_oauth_state';
+const OAUTH_COOKIE_MAX_AGE = 10 * 60; // 10 分钟
 
 /** access token cookie 最大存活时间（秒）— 30 分钟 */
 const ACCESS_MAX_AGE = 30 * 60;
@@ -70,9 +74,12 @@ import { JwtClaims } from './auth.service';
 @ApiTags('auth')
 @Controller('v1/auth')
 export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
+
   constructor(
     private readonly auth: AuthService,
     private readonly passwordReset: PasswordResetService,
+    private readonly oauthService: OAuthService,
   ) {}
 
   // ============================================================
@@ -261,52 +268,96 @@ export class AuthController {
     return { data: { avatar_url: avatarUrl } };
   }
 
-  // ===== OAuth login =====
+  // ===== OAuth login (via openid-client) =====
 
   @Public()
   @Get('github')
-  @UseGuards(GitHubAuthGuard)
   @ApiOperation({ operationId: 'github_login', summary: 'Redirect to GitHub OAuth' })
-  async githubLogin() {
-    // Guard will redirect to GitHub
+  async githubLogin(@Res({ passthrough: true }) res: Response) {
+    return this.oauthRedirect('github', res);
   }
 
   @Public()
   @Get('github/callback')
-  @UseGuards(GitHubAuthGuard)
   @ApiOperation({ operationId: 'github_callback', summary: 'GitHub OAuth callback' })
-  async githubCallback(@Req() req: any, @Res({ passthrough: true }) res: Response) {
-    const oauthUser = req.user;
-    const user = await this.auth.findOrCreateOAuthUser(oauthUser);
-    const tokens = await this.auth.issueTokens(user);
-    this.setAuthCookies(res, tokens.access_token, tokens.refresh_token);
-
-    // Redirect to frontend with tokens
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    res.redirect(`${frontendUrl}/auth/callback?access_token=${tokens.access_token}&refresh_token=${tokens.refresh_token}`);
+  async githubCallback(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.oauthCallback('github', req, res);
   }
 
   @Public()
   @Get('google')
-  @UseGuards(GoogleAuthGuard)
   @ApiOperation({ operationId: 'google_login', summary: 'Redirect to Google OAuth' })
-  async googleLogin() {
-    // Guard will redirect to Google
+  async googleLogin(@Res({ passthrough: true }) res: Response) {
+    return this.oauthRedirect('google', res);
   }
 
   @Public()
   @Get('google/callback')
-  @UseGuards(GoogleAuthGuard)
   @ApiOperation({ operationId: 'google_callback', summary: 'Google OAuth callback' })
-  async googleCallback(@Req() req: any, @Res({ passthrough: true }) res: Response) {
-    const oauthUser = req.user;
+  async googleCallback(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.oauthCallback('google', req, res);
+  }
+
+  // ─── OAuth helpers ──────────────────────────────────────
+
+  private async oauthRedirect(provider: OAuthProvider, res: Response): Promise<void> {
+    const { url, codeVerifier, state } = await this.oauthService.getAuthorizationUrl(provider);
+
+    // Store PKCE verifier + state in short-lived signed cookies
+    res.cookie(OAUTH_VERIFIER_COOKIE, codeVerifier, {
+      maxAge: OAUTH_COOKIE_MAX_AGE * 1000,
+      path: `/api/v1/auth/${provider}/callback`,
+      httpOnly: true,
+      secure: IS_SECURE,
+      sameSite: 'lax',
+    });
+    res.cookie(OAUTH_STATE_COOKIE, state, {
+      maxAge: OAUTH_COOKIE_MAX_AGE * 1000,
+      path: `/api/v1/auth/${provider}/callback`,
+      httpOnly: true,
+      secure: IS_SECURE,
+      sameSite: 'lax',
+    });
+
+    res.redirect(url);
+  }
+
+  private async oauthCallback(provider: OAuthProvider, req: Request, res: Response): Promise<void> {
+    const codeVerifier = req.cookies?.[OAUTH_VERIFIER_COOKIE] as string | undefined;
+    const state = req.cookies?.[OAUTH_STATE_COOKIE] as string | undefined;
+
+    // Clear temporary OAuth cookies
+    res.clearCookie(OAUTH_VERIFIER_COOKIE, { path: `/api/v1/auth/${provider}/callback` });
+    res.clearCookie(OAUTH_STATE_COOKIE, { path: `/api/v1/auth/${provider}/callback` });
+
+    if (!codeVerifier) {
+      this.logger.error(`${provider} OAuth callback missing code_verifier cookie`);
+      throw new BadRequestException({ code: '4000', message: 'OAuth session expired. Please try again.' });
+    }
+
+    // Build the full callback URL for openid-client
+    const currentUrl = new URL(`${req.protocol}://${req.get('host')}${req.originalUrl}`);
+
+    // Exchange authorization code for tokens
+    const tokens = await this.oauthService.handleCallback(provider, currentUrl, codeVerifier, state);
+
+    // Fetch user profile from the provider
+    const oauthUser = await this.oauthService.fetchUserProfile(provider, tokens.access_token);
+
+    // Find or create user, then issue our own JWT tokens
     const user = await this.auth.findOrCreateOAuthUser(oauthUser);
-    const tokens = await this.auth.issueTokens(user);
-    this.setAuthCookies(res, tokens.access_token, tokens.refresh_token);
+    const appTokens = await this.auth.issueTokens(user);
+    this.setAuthCookies(res, appTokens.access_token, appTokens.refresh_token);
 
     // Redirect to frontend with tokens
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    res.redirect(`${frontendUrl}/auth/callback?access_token=${tokens.access_token}&refresh_token=${tokens.refresh_token}`);
+    res.redirect(`${frontendUrl}/auth/callback?access_token=${appTokens.access_token}&refresh_token=${appTokens.refresh_token}`);
   }
 
   // ===== password reset (1:1 with backend/src/api/auth_password_reset.py) =====

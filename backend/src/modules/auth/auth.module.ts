@@ -7,8 +7,7 @@ import { UsersRepository } from './auth.repository';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { PasswordResetService } from './password-reset.service';
 import { EmailService } from './email.service';
-import { GitHubStrategy } from './strategies/github.strategy';
-import { GoogleStrategy } from './strategies/google.strategy';
+import { OAuthService } from './oauth.service';
 
 @Module({
   imports: [
@@ -28,8 +27,7 @@ import { GoogleStrategy } from './strategies/google.strategy';
     PasswordResetService,
     EmailService,
     JwtAuthGuard,
-    GitHubStrategy,
-    GoogleStrategy,
+    OAuthService,
   ],
   exports: [AuthService, UsersRepository, JwtAuthGuard, JwtModule],
 })
