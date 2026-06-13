@@ -29,7 +29,7 @@ echo ""
 kill_port() {
     local port=$1
     local name=$2
-    
+
     if command -v lsof >/dev/null 2>&1; then
         if lsof -i :$port >/dev/null 2>&1; then
             print_info "Stopping $name on port $port..."
@@ -38,7 +38,7 @@ kill_port() {
                 kill -15 $pid 2>/dev/null
             done
             sleep 1
-            
+
             # Force kill if still running
             if lsof -i :$port >/dev/null 2>&1; then
                 print_warning "Force killing $name..."
@@ -47,7 +47,7 @@ kill_port() {
                     kill -9 $pid 2>/dev/null
                 done
             fi
-            
+
             print_success "$name stopped"
         else
             print_info "$name not running on port $port"
@@ -57,20 +57,20 @@ kill_port() {
     fi
 }
 
-# Stop backend (port 8000)
-kill_port 8000 "Backend"
+# Stop backend (port 8001)
+kill_port 8001 "Backend (NestJS)"
 
 # Stop frontend (port 3000)
-kill_port 3000 "Frontend"
+kill_port 3000 "Frontend (Next.js)"
 
-# Kill any remaining uvicorn or npm processes
+# Kill any remaining NestJS or Next.js processes
 print_info "Cleaning up remaining processes..."
 
-# Kill uvicorn processes
-pkill -f "uvicorn src.main:app" 2>/dev/null
+# Kill NestJS processes
+pkill -f "nest start" 2>/dev/null
+pkill -f "node.*dist/src/main.js" 2>/dev/null
 
-# Kill npm dev processes
-pkill -f "npm run dev" 2>/dev/null
+# Kill Next.js processes
 pkill -f "next dev" 2>/dev/null
 
 sleep 1
