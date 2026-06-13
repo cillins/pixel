@@ -289,22 +289,27 @@ model user_sessions {
 }
 
 model users {
-  id            String               @id
-  username      String               @unique(map: "ix_users_username")
-  email         String?              @unique(map: "ix_users_email")
-  password_hash String
-  is_active     Boolean
-  is_superuser  Boolean
-  permissions   Json?
-  roles         Json?
-  avatar_url    String?
-  created_at    Float
-  updated_at    Float
-  last_login    Float?
-  projects      projects[]
-  tasks         tasks[]
-  user_api_keys user_api_keys[]
-  user_sessions user_sessions[]
+  id              String               @id
+  username        String               @unique(map: "ix_users_username")
+  email           String?              @unique(map: "ix_users_email")
+  password_hash   String?
+  oauth_provider  String?              @map("oauth_provider")
+  oauth_id        String?              @map("oauth_id")
+  is_active       Boolean
+  is_superuser    Boolean
+  permissions     Json?
+  roles           Json?
+  avatar_url      String?
+  created_at      Float
+  updated_at      Float
+  last_login      Float?
+  projects        projects[]
+  tasks           tasks[]
+  user_api_keys   user_api_keys[]
+  user_sessions   user_sessions[]
+
+  @@unique([oauth_provider, oauth_id], map: "ix_users_oauth")
+  @@index([oauth_provider], map: "ix_users_oauth_provider")
 }
 
 model file_assets {

@@ -80,6 +80,12 @@ export class AuthService {
         message: 'Invalid username or password',
       });
     }
+    if (!user.password_hash) {
+      throw new UnauthorizedException({
+        code: '4010',
+        message: 'This account uses OAuth login. Please use GitHub or Google.',
+      });
+    }
     const ok = await bcrypt.compare(dto.password, user.password_hash);
     if (!ok) {
       throw new UnauthorizedException({
@@ -88,6 +94,59 @@ export class AuthService {
       });
     }
     await this.users.updateLastLogin(user.id);
+    return this.toUserPayload(user);
+  }
+
+  /**
+   * Find or create user from OAuth profile
+   */
+  async findOrCreateOAuthUser(profile: {
+    oauth_provider: string;
+    oauth_id: string;
+    username: string;
+    email?: string | null;
+    avatar_url?: string | null;
+  }): Promise<AuthUserPayload> {
+    // Try to find existing OAuth user
+    let user = await this.users.findByOAuthId(profile.oauth_provider, profile.oauth_id);
+
+    if (user) {
+      // Update last login and avatar
+      await this.users.updateLastLogin(user.id);
+      if (profile.avatar_url && profile.avatar_url !== user.avatar_url) {
+        await this.users.updateAvatarUrl(user.id, profile.avatar_url);
+      }
+      return this.toUserPayload(user);
+    }
+
+    // Check if email already exists (account linking)
+    if (profile.email) {
+      const existingUser = await this.users.findByEmail(profile.email);
+      if (existingUser) {
+        // Link OAuth to existing account - update oauth fields
+        // Note: We don't update oauth_provider/oauth_id for existing accounts
+        // This requires manual account linking feature
+        this.logger.warn(`Email ${profile.email} already exists, but OAuth linking not implemented yet`);
+      }
+    }
+
+    // Generate unique username
+    let username = profile.username;
+    const existingUsername = await this.users.findByUsername(username);
+    if (existingUsername) {
+      username = `${profile.username}_${Date.now()}`;
+    }
+
+    // Create new OAuth user
+    user = await this.users.createOAuthUser({
+      username,
+      email: profile.email,
+      oauthProvider: profile.oauth_provider,
+      oauthId: profile.oauth_id,
+      avatarUrl: profile.avatar_url,
+    });
+
+    this.logger.log(`Created new OAuth user: ${username} via ${profile.oauth_provider}`);
     return this.toUserPayload(user);
   }
 

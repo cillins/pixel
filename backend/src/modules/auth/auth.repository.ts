@@ -155,6 +155,50 @@ export class UsersRepository {
   }
 
   /**
+   * Find user by OAuth provider and ID
+   */
+  async findByOAuthId(provider: string, oauthId: string) {
+    return this.prisma.users.findFirst({
+      where: {
+        oauth_provider: provider,
+        oauth_id: oauthId,
+      },
+    });
+  }
+
+  /**
+   * Create OAuth user (no password required)
+   */
+  async createOAuthUser(args: {
+    username: string;
+    email?: string | null;
+    oauthProvider: string;
+    oauthId: string;
+    avatarUrl?: string | null;
+    isSuperuser?: boolean;
+    roles?: string[];
+    permissions?: string[];
+  }) {
+    const now = Date.now() / 1000;
+    return this.prisma.users.create({
+      data: {
+        id: `user-${crypto.randomUUID()}`,
+        username: args.username,
+        email: args.email ?? null,
+        oauth_provider: args.oauthProvider,
+        oauth_id: args.oauthId,
+        avatar_url: args.avatarUrl ?? null,
+        is_active: true,
+        is_superuser: args.isSuperuser ?? false,
+        roles: (args.roles ?? []) as Prisma.InputJsonValue,
+        permissions: (args.permissions ?? []) as Prisma.InputJsonValue,
+        created_at: now,
+        updated_at: now,
+      },
+    });
+  }
+
+  /**
    * Bcrypt-hash the new password and stamp `updated_at`. Returns the
    * refreshed user row, or null if the id no longer exists.
    */

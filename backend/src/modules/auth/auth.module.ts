@@ -7,6 +7,8 @@ import { UsersRepository } from './auth.repository';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { PasswordResetService } from './password-reset.service';
 import { EmailService } from './email.service';
+import { GitHubStrategy } from './strategies/github.strategy';
+import { GoogleStrategy } from './strategies/google.strategy';
 
 @Module({
   imports: [
@@ -20,7 +22,15 @@ import { EmailService } from './email.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, UsersRepository, PasswordResetService, EmailService, JwtAuthGuard],
+  providers: [
+    AuthService,
+    UsersRepository,
+    PasswordResetService,
+    EmailService,
+    JwtAuthGuard,
+    GitHubStrategy,
+    GoogleStrategy,
+  ],
   exports: [AuthService, UsersRepository, JwtAuthGuard, JwtModule],
 })
 export class AuthModule {}

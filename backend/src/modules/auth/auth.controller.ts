@@ -11,6 +11,7 @@ import {
   Req,
   Res,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -23,6 +24,8 @@ import { Public } from '../../common/decorators/public.decorator';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './current-user.decorator';
 import { PasswordResetService } from './password-reset.service';
+import { GitHubAuthGuard } from './guards/github-auth.guard';
+import { GoogleAuthGuard } from './guards/google-auth.guard';
 
 // ============================================================
 // Cookie 配置 — 与 Python cookie_utils.py 保持一致
@@ -256,6 +259,54 @@ export class AuthController {
     const avatarUrl = `/files/avatars/${claims.sub}/${filename}`;
     await this.auth.updateAvatarUrl(claims.sub, avatarUrl);
     return { data: { avatar_url: avatarUrl } };
+  }
+
+  // ===== OAuth login =====
+
+  @Public()
+  @Get('github')
+  @UseGuards(GitHubAuthGuard)
+  @ApiOperation({ operationId: 'github_login', summary: 'Redirect to GitHub OAuth' })
+  async githubLogin() {
+    // Guard will redirect to GitHub
+  }
+
+  @Public()
+  @Get('github/callback')
+  @UseGuards(GitHubAuthGuard)
+  @ApiOperation({ operationId: 'github_callback', summary: 'GitHub OAuth callback' })
+  async githubCallback(@Req() req: any, @Res({ passthrough: true }) res: Response) {
+    const oauthUser = req.user;
+    const user = await this.auth.findOrCreateOAuthUser(oauthUser);
+    const tokens = await this.auth.issueTokens(user);
+    this.setAuthCookies(res, tokens.access_token, tokens.refresh_token);
+
+    // Redirect to frontend with tokens
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    res.redirect(`${frontendUrl}/auth/callback?access_token=${tokens.access_token}&refresh_token=${tokens.refresh_token}`);
+  }
+
+  @Public()
+  @Get('google')
+  @UseGuards(GoogleAuthGuard)
+  @ApiOperation({ operationId: 'google_login', summary: 'Redirect to Google OAuth' })
+  async googleLogin() {
+    // Guard will redirect to Google
+  }
+
+  @Public()
+  @Get('google/callback')
+  @UseGuards(GoogleAuthGuard)
+  @ApiOperation({ operationId: 'google_callback', summary: 'Google OAuth callback' })
+  async googleCallback(@Req() req: any, @Res({ passthrough: true }) res: Response) {
+    const oauthUser = req.user;
+    const user = await this.auth.findOrCreateOAuthUser(oauthUser);
+    const tokens = await this.auth.issueTokens(user);
+    this.setAuthCookies(res, tokens.access_token, tokens.refresh_token);
+
+    // Redirect to frontend with tokens
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    res.redirect(`${frontendUrl}/auth/callback?access_token=${tokens.access_token}&refresh_token=${tokens.refresh_token}`);
   }
 
   // ===== password reset (1:1 with backend/src/api/auth_password_reset.py) =====
