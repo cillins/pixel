@@ -13,6 +13,7 @@ import {
   CreateTaskDto,
   ListTasksQueryDto,
 } from './dto/task.dto';
+import { StorageService } from '../storage/storage.service';
 
 @Injectable()
 export class TasksService {
@@ -21,6 +22,7 @@ export class TasksService {
   constructor(
     private readonly repo: TasksRepository,
     private readonly queueSvc: TasksQueueService,
+    private readonly storage: StorageService,
   ) {}
 
   /**
@@ -189,6 +191,15 @@ export class TasksService {
       }
     }
 
+    // Decrement reference count for associated files
+    if (task.status === 'success' && task.result) {
+      const storageKeys = this.extractStorageKeys(task.result as Record<string, unknown>);
+      if (storageKeys.length > 0) {
+        await this.storage.decrementRefCountBatch(storageKeys);
+        this.logger.log(`Decremented ref_count for ${storageKeys.length} file(s) from task ${id}`);
+      }
+    }
+
     await this.repo.markCancelled(id);
     // Re-read so the response reflects the post-cancel row.
     const updated = await this.repo.findById(id);
@@ -199,5 +210,44 @@ export class TasksService {
       });
     }
     return updated;
+  }
+
+  /**
+   * Extract storage_keys from task result JSON
+   */
+  private extractStorageKeys(result: Record<string, unknown>): string[] {
+    const keys: string[] = [];
+
+    // Extract from images array
+    const images = result['images'] as Array<Record<string, unknown>> | undefined;
+    if (images) {
+      for (const img of images) {
+        if (img['storage_key']) {
+          keys.push(img['storage_key'] as string);
+        }
+      }
+    }
+
+    // Extract from videos array
+    const videos = result['videos'] as Array<Record<string, unknown>> | undefined;
+    if (videos) {
+      for (const vid of videos) {
+        if (vid['storage_key']) {
+          keys.push(vid['storage_key'] as string);
+        }
+      }
+    }
+
+    // Extract from audio array
+    const audio = result['audio'] as Array<Record<string, unknown>> | undefined;
+    if (audio) {
+      for (const aud of audio) {
+        if (aud['storage_key']) {
+          keys.push(aud['storage_key'] as string);
+        }
+      }
+    }
+
+    return keys;
   }
 }

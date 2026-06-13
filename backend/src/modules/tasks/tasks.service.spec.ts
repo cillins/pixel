@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { TasksService } from './tasks.service';
 import { TasksRepository } from './tasks.repository';
 import { TasksQueueService } from './tasks.queue';
+import { StorageService } from '../storage/storage.service';
 
 // Mock repositories
 function createMockRepo(): jest.Mocked<TasksRepository> {
@@ -41,15 +42,23 @@ function createMockQueueService(): jest.Mocked<TasksQueueService> {
   } as unknown as jest.Mocked<TasksQueueService>;
 }
 
+function createMockStorageService(): jest.Mocked<StorageService> {
+  return {
+    decrementRefCountBatch: jest.fn().mockResolvedValue(undefined),
+  } as unknown as jest.Mocked<StorageService>;
+}
+
 describe('TasksService', () => {
   let service: TasksService;
   let repo: jest.Mocked<TasksRepository>;
   let queueSvc: jest.Mocked<TasksQueueService>;
+  let storage: jest.Mocked<StorageService>;
 
   beforeEach(() => {
     repo = createMockRepo();
     queueSvc = createMockQueueService();
-    service = new TasksService(repo, queueSvc);
+    storage = createMockStorageService();
+    service = new TasksService(repo, queueSvc, storage);
   });
 
   describe('create', () => {

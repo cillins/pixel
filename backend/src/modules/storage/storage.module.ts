@@ -1,14 +1,16 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { StorageService } from './storage.service';
 import { StorageController } from './storage.controller';
+import { StorageCleanupService } from './storage-cleanup.service';
 import { LocalStorageProvider } from './providers/local-storage.provider';
 import { OSSStorageProvider } from './providers/oss-storage.provider';
 import { STORAGE_PROVIDER } from './storage.tokens';
 import { StorageProvider } from './storage.types';
 
 @Module({
-  imports: [ConfigModule],
+  imports: [ConfigModule, ScheduleModule.forRoot()],
   controllers: [StorageController],
   providers: [
     {
@@ -25,7 +27,8 @@ import { StorageProvider } from './storage.types';
       },
     },
     StorageService,
+    StorageCleanupService,
   ],
-  exports: [StorageService],
+  exports: [StorageService, StorageCleanupService],
 })
 export class StorageModule {}

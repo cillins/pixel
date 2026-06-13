@@ -1,7 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import axios from 'axios';
-import { StorageProvider } from './storage.types';
+import { StorageProvider, SaveResult } from './storage.types';
 import { STORAGE_PROVIDER } from './storage.tokens';
+import { PrismaService } from '../../common/prisma/prisma.service';
 
 @Injectable()
 export class StorageService {
@@ -9,6 +10,7 @@ export class StorageService {
 
   constructor(
     @Inject(STORAGE_PROVIDER) private readonly provider: StorageProvider,
+    private readonly prisma: PrismaService,
   ) {}
 
   get providerName(): string {
@@ -19,8 +21,29 @@ export class StorageService {
     path: string,
     data: Buffer,
     contentType?: string,
-  ): Promise<string> {
-    return this.provider.save(path, data, contentType);
+    originalName?: string,
+  ): Promise<SaveResult> {
+    const result = await this.provider.save(path, data, contentType);
+
+    // Record file metadata in file_assets table
+    try {
+      await this.prisma.file_assets.create({
+        data: {
+          storage_key: result.storageKey,
+          original_name: originalName ?? null,
+          mime_type: contentType ?? null,
+          size_bytes: BigInt(result.sizeBytes),
+          content_hash: result.contentHash,
+          storage_type: this.provider.name,
+          ref_count: 1,
+          created_at: Date.now() / 1000,
+        },
+      });
+    } catch (err) {
+      this.logger.warn(`Failed to record file metadata: ${(err as Error).message}`);
+    }
+
+    return result;
   }
 
   getUrl(path: string): string {
@@ -28,7 +51,19 @@ export class StorageService {
   }
 
   async delete(path: string): Promise<boolean> {
-    return this.provider.delete(path);
+    const success = await this.provider.delete(path);
+    if (success) {
+      // Mark file_assets as deleted
+      try {
+        await this.prisma.file_assets.updateMany({
+          where: { storage_key: path, deleted_at: null },
+          data: { deleted_at: Date.now() / 1000 },
+        });
+      } catch (err) {
+        this.logger.warn(`Failed to update file_assets on delete: ${(err as Error).message}`);
+      }
+    }
+    return success;
   }
 
   async exists(path: string): Promise<boolean> {
@@ -64,7 +99,8 @@ export class StorageService {
       }
       const buffer = Buffer.from(response.data);
       const ct = contentType ?? (response.headers['content-type'] as string | undefined);
-      return await this.provider.save(key, buffer, ct);
+      const result = await this.save(key, buffer, ct);
+      return result.url;
     } catch (err) {
       this.logger.warn(
         `saveFromUrl: failed to fetch ${url}: ${(err as Error).message}`,
@@ -90,6 +126,130 @@ export class StorageService {
     const key = `proxy/${hash}.${ext}`;
     const stored = await this.saveFromUrl(url, key);
     return { data: { url: stored ?? url } };
+  }
+
+  /**
+   * Get real storage statistics from file_assets table
+   */
+  async getStats(): Promise<{
+    totalFiles: number;
+    totalSizeBytes: bigint;
+    byType: Record<string, { count: number; size: bigint }>;
+  }> {
+    const [totalFiles, totalSizeAgg, byTypeRaw] = await Promise.all([
+      this.prisma.file_assets.count({ where: { deleted_at: null } }),
+      this.prisma.file_assets.aggregate({
+        where: { deleted_at: null },
+        _sum: { size_bytes: true },
+      }),
+      this.prisma.file_assets.groupBy({
+        by: ['mime_type'],
+        where: { deleted_at: null },
+        _count: { id: true },
+        _sum: { size_bytes: true },
+      }),
+    ]);
+
+    const byType: Record<string, { count: number; size: bigint }> = {};
+    for (const item of byTypeRaw) {
+      const category = this.getMimeCategory(item.mime_type);
+      if (!byType[category]) {
+        byType[category] = { count: 0, size: BigInt(0) };
+      }
+      byType[category].count += item._count.id;
+      byType[category].size += item._sum.size_bytes ?? BigInt(0);
+    }
+
+    return {
+      totalFiles,
+      totalSizeBytes: totalSizeAgg._sum.size_bytes ?? BigInt(0),
+      byType,
+    };
+  }
+
+  private getMimeCategory(mimeType: string | null): string {
+    if (!mimeType) return 'other';
+    if (mimeType.startsWith('image/')) return 'images';
+    if (mimeType.startsWith('video/')) return 'videos';
+    if (mimeType.startsWith('audio/')) return 'audio';
+    return 'other';
+  }
+
+  /**
+   * Increment reference count for a file
+   */
+  async incrementRefCount(storageKey: string): Promise<void> {
+    try {
+      await this.prisma.file_assets.updateMany({
+        where: { storage_key: storageKey, deleted_at: null },
+        data: { ref_count: { increment: 1 } },
+      });
+    } catch (err) {
+      this.logger.warn(`Failed to increment ref_count for ${storageKey}: ${(err as Error).message}`);
+    }
+  }
+
+  /**
+   * Decrement reference count for a file.
+   * When ref_count reaches 0, the file becomes eligible for cleanup.
+   */
+  async decrementRefCount(storageKey: string): Promise<void> {
+    try {
+      await this.prisma.file_assets.updateMany({
+        where: { storage_key: storageKey, deleted_at: null },
+        data: { ref_count: { decrement: 1 } },
+      });
+    } catch (err) {
+      this.logger.warn(`Failed to decrement ref_count for ${storageKey}: ${(err as Error).message}`);
+    }
+  }
+
+  /**
+   * Decrement reference count for multiple files (batch operation)
+   */
+  async decrementRefCountBatch(storageKeys: string[]): Promise<void> {
+    if (storageKeys.length === 0) return;
+
+    try {
+      await this.prisma.file_assets.updateMany({
+        where: { storage_key: { in: storageKeys }, deleted_at: null },
+        data: { ref_count: { decrement: 1 } },
+      });
+    } catch (err) {
+      this.logger.warn(`Failed to batch decrement ref_count: ${(err as Error).message}`);
+    }
+  }
+
+  /**
+   * Cleanup orphaned files (ref_count = 0 or deleted_at > 30 days ago)
+   */
+  async cleanupOrphaned(): Promise<{ deleted: number; errors: number }> {
+    const thirtyDaysAgo = Date.now() / 1000 - 30 * 24 * 60 * 60;
+    let deleted = 0;
+    let errors = 0;
+
+    // Find files to cleanup
+    const orphanedFiles = await this.prisma.file_assets.findMany({
+      where: {
+        OR: [
+          { ref_count: 0 },
+          { deleted_at: { lt: thirtyDaysAgo, not: null } },
+        ],
+      },
+    });
+
+    for (const file of orphanedFiles) {
+      try {
+        await this.provider.delete(file.storage_key);
+        await this.prisma.file_assets.delete({ where: { id: file.id } });
+        deleted++;
+      } catch (err) {
+        this.logger.warn(`Failed to cleanup file ${file.storage_key}: ${(err as Error).message}`);
+        errors++;
+      }
+    }
+
+    return { deleted, errors };
   }
 }
 

@@ -306,3 +306,22 @@ model users {
   user_api_keys user_api_keys[]
   user_sessions user_sessions[]
 }
+
+model file_assets {
+  id               String   @id @default(uuid())
+  storage_key      String   @unique @map("storage_key")
+  original_name    String?  @map("original_name")
+  mime_type        String?  @map("mime_type")
+  size_bytes       BigInt   @map("size_bytes")
+  content_hash     String?  @map("content_hash")
+  storage_type     String   @default("oss") @map("storage_type")
+  ref_count        Int      @default(1) @map("ref_count")
+  created_at       Float    @map("created_at")
+  last_accessed_at Float?   @map("last_accessed_at")
+  deleted_at       Float?   @map("deleted_at")
+
+  @@index([content_hash], map: "idx_file_assets_hash")
+  @@index([storage_key], map: "idx_file_assets_key")
+  @@index([deleted_at], map: "idx_file_assets_deleted")
+  @@map("file_assets")
+}

@@ -1,12 +1,12 @@
 import { Logger } from '@nestjs/common';
 // ali-oss default export: lazy-imported to avoid loading when STORAGE_TYPE=local.
-type OSS = typeof import('ali-oss').default;
+type OSS = typeof import('ali-oss');
 let _ossModule: OSS | null = null;
 
 function getOSS(): OSS {
   if (_ossModule) return _ossModule;
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  _ossModule = require('ali-oss').default as OSS;
+  _ossModule = require('ali-oss') as OSS;
   return _ossModule;
 }
 

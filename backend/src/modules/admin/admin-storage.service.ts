@@ -7,29 +7,40 @@ const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
 const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.mp4', '.webm', '.mp3', '.wav'];
 
 /**
- * Admin storage service — 1:1 with `backend/src/api/storage_admin.py`.
- *
- * The Python port is mostly a stub with hardcoded 100GB capacity. We
- * keep the same wire shape but compute real counts from the
- * `assets` + `projects` tables where possible (file_count, the
- * per-project rows in /files, the per-user ranking).
- *
- * Per-file size is hardcoded to 0 because we don't store byte sizes
- * on the assets table — same as the Python port.
+ * Admin storage service — now uses file_assets table for real storage statistics.
  */
 @Injectable()
 export class AdminStorageService {
   constructor(private readonly prisma: PrismaService) {}
 
   async stats() {
-    const [fileCount, usedSpaceAgg] = await Promise.all([
-      this.prisma.assets.count({ where: { deleted_at: null } }),
-      // We don't store byte sizes; the per-file size is 0 in /files
-      // and the aggregate here is the same. Kept for shape parity
-      // with the Python port's `used_space` field.
-      Promise.resolve(0),
+    const [fileCount, usedSpaceAgg, byTypeRaw] = await Promise.all([
+      this.prisma.file_assets.count({ where: { deleted_at: null } }),
+      this.prisma.file_assets.aggregate({
+        where: { deleted_at: null },
+        _sum: { size_bytes: true },
+      }),
+      this.prisma.file_assets.groupBy({
+        by: ['mime_type'],
+        where: { deleted_at: null },
+        _count: { id: true },
+        _sum: { size_bytes: true },
+      }),
     ]);
-    const usedSpace = Number(usedSpaceAgg) || 0;
+
+    const usedSpace = Number(usedSpaceAgg._sum.size_bytes ?? 0);
+
+    // Aggregate by media category
+    const byType: Record<string, { count: number; size: number }> = {};
+    for (const item of byTypeRaw) {
+      const category = this.getMimeCategory(item.mime_type);
+      if (!byType[category]) {
+        byType[category] = { count: 0, size: 0 };
+      }
+      byType[category].count += item._count.id;
+      byType[category].size += Number(item._sum.size_bytes ?? 0);
+    }
+
     return {
       total_capacity: DEFAULT_TOTAL_CAPACITY,
       used_space: usedSpace,
@@ -37,7 +48,16 @@ export class AdminStorageService {
       usage_percent: DEFAULT_TOTAL_CAPACITY > 0
         ? (usedSpace / DEFAULT_TOTAL_CAPACITY) * 100
         : 0,
+      by_type: byType,
     };
+  }
+
+  private getMimeCategory(mimeType: string | null): string {
+    if (!mimeType) return 'other';
+    if (mimeType.startsWith('image/')) return 'images';
+    if (mimeType.startsWith('video/')) return 'videos';
+    if (mimeType.startsWith('audio/')) return 'audio';
+    return 'other';
   }
 
   async listFiles(args: {

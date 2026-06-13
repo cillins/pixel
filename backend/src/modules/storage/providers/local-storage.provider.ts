@@ -1,6 +1,7 @@
 import { promises as fs } from 'fs';
+import { createHash } from 'crypto';
 import { dirname, join, resolve, sep } from 'path';
-import { StorageProvider } from '../storage.types';
+import { StorageProvider, SaveResult } from '../storage.types';
 
 export interface LocalStorageOptions {
   rootDir: string;
@@ -34,11 +35,20 @@ export class LocalStorageProvider implements StorageProvider {
     return full;
   }
 
-  async save(path: string, data: Buffer): Promise<string> {
+  async save(path: string, data: Buffer, contentType?: string): Promise<SaveResult> {
     const full = this.fullPath(path);
     await fs.mkdir(dirname(full), { recursive: true });
     await fs.writeFile(full, data);
-    return this.getUrl(path);
+
+    // Calculate content hash
+    const contentHash = createHash('sha256').update(data).digest('hex');
+
+    return {
+      url: this.getUrl(path),
+      storageKey: path,
+      sizeBytes: data.length,
+      contentHash,
+    };
   }
 
   async delete(path: string): Promise<boolean> {

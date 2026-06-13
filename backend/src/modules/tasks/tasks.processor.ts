@@ -80,6 +80,7 @@ export class GenerationProcessor extends WorkerHost {
           const url = await this.storage.saveFromUrl(img.url, key, img.contentType);
           return {
             url: url ?? img.url,
+            storage_key: key,
             type: 'image' as const,
           };
         }),
@@ -89,7 +90,7 @@ export class GenerationProcessor extends WorkerHost {
           const ext = extensionFromContentType(vid.contentType);
           const key = `tasks/${taskId}/video_${idx}.${ext}`;
           const url = await this.storage.saveFromUrl(vid.url, key, vid.contentType);
-          return { url: url ?? vid.url, type: 'video' as const };
+          return { url: url ?? vid.url, storage_key: key, type: 'video' as const };
         }),
       );
       const storedAudio = await Promise.all(
@@ -97,7 +98,7 @@ export class GenerationProcessor extends WorkerHost {
           const ext = extensionFromContentType(aud.contentType);
           const key = `tasks/${taskId}/audio_${idx}.${ext}`;
           const url = await this.storage.saveFromUrl(aud.url, key, aud.contentType);
-          return { url: url ?? aud.url, type: 'audio' as const };
+          return { url: url ?? aud.url, storage_key: key, type: 'audio' as const };
         }),
       );
 

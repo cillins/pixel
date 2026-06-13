@@ -1,4 +1,5 @@
-import { StorageProvider } from '../storage.types';
+import { createHash } from 'crypto';
+import { StorageProvider, SaveResult } from '../storage.types';
 import { OSSClient } from '../oss.client';
 
 const SIGNED_URL_TTL_SECONDS = 3600;
@@ -19,13 +20,22 @@ export class OSSStorageProvider implements StorageProvider {
     path: string,
     data: Buffer,
     contentType?: string,
-  ): Promise<string> {
+  ): Promise<SaveResult> {
     const bucket = OSSClient.requireBucket();
     const key = path.startsWith('/') ? path.slice(1) : path;
     await bucket.put(key, data, {
       headers: contentType ? { 'Content-Type': contentType } : undefined,
     });
-    return this.getUrl(path);
+
+    // Calculate content hash
+    const contentHash = createHash('sha256').update(data).digest('hex');
+
+    return {
+      url: this.getUrl(path),
+      storageKey: key,
+      sizeBytes: data.length,
+      contentHash,
+    };
   }
 
   async delete(path: string): Promise<boolean> {
