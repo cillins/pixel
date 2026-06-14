@@ -148,7 +148,7 @@ export const Sidebar = ({
         <>
             {/* Left Vertical Dock */}
             <div 
-                className={`fixed left-4 top-1/2 -translate-y-1/2 flex flex-col items-center gap-3 p-1.5 bg-muted/70 backdrop-blur-2xl border border-white/10 rounded-full shadow-2xl z-50 animate-in slide-in-from-left-10 duration-500 ease-spring sidebar-dock`}
+                className={`sidebar-dock fixed left-5 top-1/2 z-50 flex -translate-y-1/2 flex-col items-center gap-4 rounded-full border border-white/10 bg-[#242426]/95 p-2 shadow-2xl backdrop-blur-2xl animate-in slide-in-from-left-10 duration-500 ease-spring`}
             >
                 {/* Add Node (Main Action) */}
                 <div className="relative group flex items-center justify-center">
@@ -156,12 +156,13 @@ export const Sidebar = ({
                         onClick={() => togglePanel('add')}
                         data-testid="canvas-add-node-toggle"
                         className={cn(
-                            "w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 shadow-lg",
-                            activePanel === 'add' ? "bg-white text-black rotate-45" : "bg-gradient-to-tr from-brand-from to-brand-to text-white"
+                            "flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-all duration-300 active:scale-95",
+                            activePanel === 'add' ? "rotate-45 bg-[#3a3a3c] text-zinc-400" : "bg-white text-black hover:scale-105"
                         )}
                     >
-                        <Plus size={20} strokeWidth={2.5} />
+                        <Plus size={26} strokeWidth={2.4} />
                     </button>
+                    <span className="absolute right-1 top-1 h-3 w-3 rounded-full bg-sky-500 ring-2 ring-[#242426]" />
                     {/* Tooltip */}
                     <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2 py-1 bg-black/90 backdrop-blur-md rounded-md border border-white/10 text-[10px] text-white font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-xl">
                         添加节点
@@ -177,12 +178,13 @@ export const Sidebar = ({
                         <button 
                             onClick={() => togglePanel(item.id)}
                             className={cn(
-                                "relative group w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95",
-                                activePanel === item.id ? 'bg-white text-black shadow-lg' : 'hover:bg-white/10 text-muted-foreground hover:text-black'
+                                "relative flex h-10 w-10 items-center justify-center rounded-full transition-all duration-300 active:scale-95",
+                                activePanel === item.id ? 'bg-white text-black shadow-lg' : 'text-zinc-300 hover:bg-white/10 hover:text-white'
                             )}
                         >
-                            <item.icon size={16} strokeWidth={2} />
+                            <item.icon size={22} strokeWidth={2.2} />
                         </button>
+                        {item.id !== 'history' && <span className="absolute -right-0.5 top-0 h-2.5 w-2.5 rounded-full bg-sky-500 ring-2 ring-[#242426]" />}
                         <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2 py-1 bg-black/90 backdrop-blur-md rounded-md border border-white/10 text-[10px] text-white font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-xl">
                             {item.tooltip}
                         </div>
@@ -193,9 +195,9 @@ export const Sidebar = ({
                 <div className="relative group">
                     <button 
                         onClick={onUndo}
-                        className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 text-muted-foreground hover:text-white transition-all duration-300 active:scale-95 active:-rotate-45"
+                        className="flex h-10 w-10 items-center justify-center rounded-full text-zinc-300 transition-all duration-300 hover:bg-white/10 hover:text-white active:scale-95 active:-rotate-45"
                     >
-                        <RotateCcw size={16} strokeWidth={2} />
+                        <RotateCcw size={22} strokeWidth={2.2} />
                     </button>
                     <div className="absolute left-full ml-4 top-1/2 -translate-y-1/2 px-2 py-1 bg-black/80 backdrop-blur-md rounded border border-white/10 text-[10px] text-white whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
                         撤销
@@ -206,9 +208,9 @@ export const Sidebar = ({
                 <div className="relative group">
                     <button 
                         onClick={onOpenProjectDetails}
-                        className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-white/10 text-muted-foreground hover:text-white transition-all duration-300 active:scale-95"
+                        className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10 text-zinc-400 transition-all duration-300 hover:bg-white/20 hover:text-white active:scale-95"
                     >
-                        <Layers size={18} strokeWidth={2} />
+                        <Layers size={24} strokeWidth={2.2} />
                     </button>
                     <div className="absolute left-full ml-4 top-1/2 -translate-y-1/2 px-2 py-1 bg-black/80 backdrop-blur-md rounded border border-white/10 text-[10px] text-white whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
                         项目详情
@@ -219,7 +221,7 @@ export const Sidebar = ({
             {/* Slide-out Panel */}
             <div 
                 className={cn(
-                    `fixed left-24 top-1/2 -translate-y-1/2 h-[70vh] w-80 bg-card/85 backdrop-blur-3xl border border-white/10 rounded-2xl shadow-2xl transition-all duration-500 ease-spring z-40 flex flex-col overflow-hidden sidebar-panel`,
+                    `sidebar-panel fixed left-[104px] top-1/2 z-40 flex h-[72vh] w-[330px] -translate-y-1/2 flex-col overflow-hidden rounded-[18px] border border-white/20 bg-[#242426]/95 shadow-2xl backdrop-blur-3xl transition-all duration-500 ease-spring`,
                     activePanel ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-10 pointer-events-none"
                 )}
                 onMouseDown={(e) => e.stopPropagation()}

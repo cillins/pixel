@@ -22,7 +22,7 @@ import { AppNode } from './nodes/AppNode';
 import { GroupNode } from './nodes/GroupNode';
 import { GradientEdge } from './edges/GradientEdge';
 import { NodeType } from './types/node';
-import { X } from 'lucide-react';
+import { Orbit, Share2, Sparkles, X } from 'lucide-react';
 import { CanvasContextMenu } from './controls/CanvasContextMenu';
 import { CanvasViewportControls } from './controls/CanvasViewportControls';
 import { CanvasShortcuts } from './controls/CanvasShortcuts';
@@ -57,7 +57,6 @@ import { useCanvasStore } from '@lib/store/canvas';
 import { useAutoWorkflow } from './hooks/useAutoWorkflow';
 import { SaveFeedback } from './SaveFeedback';
 import { CanvasHeader } from './CanvasHeader';
-import { UserAvatar } from './UserAvatar';
 import { useModelStore } from '@lib/store/modelStore';
 import { useUIStore } from '@/lib/store/uiStore';
 import { logger } from '@/lib/utils/logger';
@@ -561,13 +560,23 @@ function Flow() {
             title={projectName || '未命名项目'}
             rightContent={
                 <div className="flex items-center gap-3">
-                    <UserAvatar />
+                    <button className="flex h-14 items-center gap-2 rounded-[16px] bg-white/[0.10] px-5 text-lg font-semibold text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-white/[0.14]">
+                        <Orbit className="h-6 w-6" />
+                        200
+                    </button>
+                    <button className="flex h-14 items-center gap-2 rounded-[16px] bg-white/[0.10] px-5 text-lg font-semibold text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-white/[0.14]">
+                        <Sparkles className="h-6 w-6" />
+                        社区
+                    </button>
+                    <button className="flex h-14 w-14 items-center justify-center rounded-full bg-white/[0.10] text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-white/[0.14]">
+                        <Share2 className="h-6 w-6" />
+                    </button>
                     {onClose && (
                         <button
                             onClick={onClose}
-                            className="p-2 text-muted-foreground hover:text-white bg-black/20 hover:bg-black/40 backdrop-blur-sm border border-white/5 rounded-full transition-all"
+                            className="flex h-14 w-14 items-center justify-center rounded-full bg-white/[0.10] text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-white/[0.14]"
                         >
-                            <X size={20} />
+                            <X size={24} />
                         </button>
                     )}
                 </div>
@@ -605,10 +614,10 @@ function Flow() {
         >
             <Background
                 variant={BackgroundVariant.Dots}
-                gap={32}
+                gap={24}
                 size={1}
-                color="#aaa"
-                className="opacity-[0.06]"
+                color="#ffffff"
+                className="opacity-[0.10]"
             />
             {isMiniMapOpen && (
                 <MiniMap

@@ -1,23 +1,22 @@
 
 "use client";
 
-import { Plus, LayoutGrid, List, Loader2, ArrowUpDown } from "lucide-react";
+import { Plus, LayoutGrid, List, Loader2, ArrowUpDown, ArrowUpRight, Folder, FolderPlus } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useInView } from "react-intersection-observer";
 import { useQueryClient } from "@tanstack/react-query";
 import { handleError, showSuccess } from "@/lib/services/errorHandler";
 import CreateProject from "@/components/project/CreateProject";
+import { CreateProjectCard } from "@/components/project/CreateProjectCard";
 import { ProjectData } from '@/types';
 import { Button } from "@/components/ui/button";
 import { ProjectCard } from "@/components/project/ProjectCard";
-import { CreateProjectCard } from "@/components/project/CreateProjectCard";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingState } from "@/components/ui/loading-state";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Header } from "@/components/layout/Header";
 import { SearchInput } from "@/components/ui/search-input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Folder } from "lucide-react";
 import { useProjectListInfinite, useDeleteProjectMutation, projectKeys } from "@/lib/hooks/useProjects";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 
@@ -99,6 +98,7 @@ function HomeContent() {
       p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+  const itemLabel = activeTab === 'my-scripts' ? '剧本' : '画布';
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/30 flex flex-col">
@@ -107,66 +107,77 @@ function HomeContent() {
 
       <Header />
 
-      <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-8">
-        
-        {/* Top Controls: Tabs & Search */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-            <div className="flex items-center gap-6">
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-auto">
-                    <TabsList className="bg-transparent p-0 h-auto gap-6">
-                        <TabsTrigger 
-                            value="my-canvas" 
-                            className="bg-transparent p-0 pb-2 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:text-foreground transition-colors text-base font-medium"
-                        >
-                            我的画布
-                        </TabsTrigger>
-                        <TabsTrigger 
-                            value="my-scripts" 
-                            className="bg-transparent p-0 pb-2 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none text-muted-foreground hover:text-foreground transition-colors text-base font-medium"
-                        >
-                            我的剧本
-                        </TabsTrigger>
-                    </TabsList>
-                </Tabs>
-            </div>
+      <main className="mx-auto w-full max-w-[1840px] flex-1 px-10 pb-12 pt-14">
+        <div className="mb-9 flex flex-col gap-8">
+          <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-auto">
+              <TabsList className="h-auto gap-10 bg-transparent p-0">
+                <TabsTrigger
+                  value="my-canvas"
+                  className="relative rounded-none bg-transparent px-0 pb-4 text-3xl font-semibold text-zinc-500 shadow-none transition-colors data-[state=active]:bg-transparent data-[state=active]:text-white data-[state=active]:shadow-none after:absolute after:bottom-0 after:left-0 after:h-[3px] after:w-full after:origin-left after:scale-x-0 after:rounded-full after:bg-white after:transition-transform data-[state=active]:after:scale-x-100"
+                >
+                  个人
+                </TabsTrigger>
+                <TabsTrigger
+                  value="my-scripts"
+                  className="relative rounded-none bg-transparent px-0 pb-4 text-3xl font-semibold text-zinc-500 shadow-none transition-colors data-[state=active]:bg-transparent data-[state=active]:text-white data-[state=active]:shadow-none after:absolute after:bottom-0 after:left-0 after:h-[3px] after:w-full after:origin-left after:scale-x-0 after:rounded-full after:bg-white after:transition-transform data-[state=active]:after:scale-x-100"
+                >
+                  团队项目
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
 
-            <div className="flex items-center gap-3">
-                <div className="flex bg-muted/50 rounded-lg p-1 gap-1 mr-2">
-                    <Button 
-                        variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
-                        size="icon"
-                        onClick={() => setViewMode('grid')}
-                        className="h-8 w-8"
-                    >
-                        <LayoutGrid size={16} />
-                    </Button>
-                    <Button 
-                        variant={viewMode === 'list' ? 'secondary' : 'ghost'}
-                        size="icon"
-                        onClick={() => setViewMode('list')}
-                        className="h-8 w-8"
-                    >
-                        <List size={16} />
-                    </Button>
-                </div>
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="搜索"
+                className="h-14 w-full rounded-[14px] border-white/10 bg-white/[0.055] text-base lg:w-64"
+              />
 
-                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground gap-1 hidden sm:flex">
-                    更新时间
-                    <ArrowUpDown size={14} />
+              <Button variant="outline" className="h-14 rounded-[14px] border-white/10 bg-white/[0.055] px-5 text-base font-semibold text-zinc-200 hover:bg-white/[0.08] hover:text-white">
+                显示全部
+              </Button>
+
+              <div className="flex h-14 rounded-[14px] border border-white/10 bg-white/[0.055] p-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setViewMode('grid')}
+                  className={`h-12 w-12 rounded-xl ${viewMode === 'grid' ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-white'}`}
+                >
+                  <LayoutGrid size={22} />
                 </Button>
-                
-                <SearchInput 
-                    value={searchQuery}
-                    onChange={setSearchQuery}
-                    placeholder="搜索"
-                    className="w-full md:w-64 bg-muted/50 border-border/50 rounded-lg"
-                />
-
-                <Button onClick={handleCreateProject} className="bg-blue-600 hover:bg-blue-700 text-white gap-2 rounded-lg">
-                    <Plus size={18} />
-                    {activeTab === 'my-scripts' ? '新建剧本' : '新建画布'}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setViewMode('list')}
+                  className={`h-12 w-12 rounded-xl ${viewMode === 'list' ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-white'}`}
+                >
+                  <List size={22} />
                 </Button>
+              </div>
+
+              <Button variant="ghost" size="sm" className="hidden h-14 gap-2 px-4 text-base font-semibold text-zinc-500 hover:text-white sm:flex">
+                更新时间
+                <ArrowUpDown size={18} />
+              </Button>
+
+              <Button variant="outline" size="icon" className="h-14 w-14 rounded-[14px] border-white/10 bg-white/[0.055] text-zinc-200 hover:bg-white/[0.08] hover:text-white">
+                <FolderPlus size={22} />
+              </Button>
+
+              <Button onClick={handleCreateProject} className="h-14 gap-2 rounded-[14px] bg-white/[0.10] px-6 text-base font-semibold text-white hover:bg-white/[0.14]">
+                <Plus size={22} />
+                {activeTab === 'my-scripts' ? '新建项目' : '新建项目'}
+              </Button>
             </div>
+          </div>
+
+          <p className="text-sm font-medium text-zinc-600">
+            {projectsByTab.length} 个{itemLabel}
+            {searchQuery && ` / ${filteredProjects.length} 个匹配`}
+          </p>
         </div>
 
         {/* Project Grid / List */}
@@ -185,24 +196,52 @@ function HomeContent() {
                             <p className="text-muted-foreground max-w-sm mx-auto mb-4">
                                 您还没有创建任何剧本。
                             </p>
-                            <Button onClick={handleCreateProject} className="bg-blue-600 hover:bg-blue-700 text-white gap-2 rounded-lg">
+                            <Button onClick={handleCreateProject} className="gap-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90">
                                 <Plus size={18} />
                                 新建剧本
                             </Button>
                         </div>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                        <CreateProjectCard onClick={handleCreateProject} label="新建画布" />
+                    <div className="flex min-h-[560px] items-center justify-center">
+                        <div className="w-full max-w-[860px] rounded-[32px] bg-[#171717] px-10 py-12 shadow-2xl">
+                            <p className="text-xl font-semibold text-zinc-500">欢迎使用 Pixel</p>
+                            <h3 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-white">我们今天要做什么？</h3>
+                            <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
+                                {[
+                                  '构建剧本与分镜图',
+                                  '探索图片运镜效果',
+                                  '塑造写实原创角色',
+                                  '演练场景多重机位',
+                                  '设计产品与商业海报',
+                                  '解锁随机创意盲盒',
+                                ].map((label) => (
+                                  <button
+                                    key={label}
+                                    onClick={handleCreateProject}
+                                    className="flex h-20 items-center justify-between rounded-[16px] border border-white/10 bg-white/[0.055] px-5 text-left text-base font-semibold text-zinc-200 transition-colors hover:bg-white/[0.08] hover:text-white"
+                                  >
+                                    {label}
+                                    <ArrowUpRight className="h-5 w-5 text-zinc-500" />
+                                  </button>
+                                ))}
+                            </div>
+                        </div>
                     </div>
                 )
             ) : (
                 <>
                     <div className={
-                        viewMode === 'grid' 
-                        ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6' 
+                        viewMode === 'grid'
+                        ? 'grid grid-cols-[repeat(auto-fill,270px)] justify-start gap-6'
                         : 'flex flex-col gap-4'
                     }>
+                        {viewMode === 'grid' && (
+                            <CreateProjectCard
+                                onClick={handleCreateProject}
+                                label={activeTab === 'my-scripts' ? '新建项目' : '新建项目'}
+                            />
+                        )}
                         {filteredProjects.map((project) => (
                             <ProjectCard 
                                 key={project.id} 

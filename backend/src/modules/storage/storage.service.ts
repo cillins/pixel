@@ -113,12 +113,33 @@ export class StorageService {
    * Mirror of `POST /storage/sign-url` from the Python backend: download
    * a remote URL and re-host it under our own storage so the browser can
    * fetch it without CORS / hotlink issues. The result is a permanent
-   * local URL on the local provider, or the original URL if the provider
-   * is OSS and we don't want to re-host.
+   * local URL on the local provider, or a freshly signed URL if the
+   * provider is OSS and the URL is from our own bucket.
    */
   async proxyUrl(url: string): Promise<{ data: { url: string } }> {
     if (!url) return { data: { url } };
     if (url.startsWith('/')) return { data: { url } };
+
+    // Check if this is an OSS URL from our bucket that needs re-signing
+    const bucketName = process.env.OSS_BUCKET;
+    const endpoint = process.env.OSS_ENDPOINT;
+    if (bucketName && endpoint && url.includes(`${bucketName}.${endpoint.replace('https://', '')}`)) {
+      // This is an OSS URL from our bucket - try to re-sign it
+      try {
+        // Extract the key from the URL (remove query params and base URL)
+        const urlObj = new URL(url);
+        const key = urlObj.pathname.startsWith('/') ? urlObj.pathname.slice(1) : urlObj.pathname;
+        
+        // Try to re-sign the URL
+        const freshUrl = this.getUrl(key);
+        this.logger.log(`Re-signed expired OSS URL for key: ${key}`);
+        return { data: { url: freshUrl } };
+      } catch (err) {
+        this.logger.warn(`Failed to re-sign OSS URL: ${(err as Error).message}`);
+        // Fall through to try downloading
+      }
+    }
+
     // Hash the URL into a stable key so the same image isn't re-fetched.
     const crypto = await import('crypto');
     const hash = crypto.createHash('sha1').update(url).digest('hex').slice(0, 16);

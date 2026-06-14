@@ -37,7 +37,7 @@ export function AdminHeader() {
       {/* Logo / Left */}
       <div className="flex items-center gap-3">
         <Link href="/admin/dashboard" className="flex items-center gap-2">
-          <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-900/20 ring-1 ring-white/10">
+          <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center ring-1 ring-white/10">
             <Film className="text-primary-foreground w-5 h-5" strokeWidth={2.5} />
           </div>
           <span className="font-semibold text-lg">Pixel 管理后台</span>

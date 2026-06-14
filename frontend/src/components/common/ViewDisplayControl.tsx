@@ -70,7 +70,7 @@ export function ViewDisplayControl({
                                 className={cn(
                                     "w-8 h-8 flex-shrink-0",
                                     listColumns === cols
-                                        ? "bg-blue-600 text-white shadow-sm"
+                                        ? "bg-primary text-primary-foreground shadow-sm"
                                         : "text-muted-foreground hover:text-foreground hover:bg-card"
                                 )}
                             >
@@ -110,7 +110,7 @@ export function ViewDisplayControl({
                                 className={cn(
                                     "w-8 h-8 flex-shrink-0",
                                     gridColumns === cols
-                                    ? "bg-blue-600 text-white"
+                                    ? "bg-primary text-primary-foreground"
                                     : "text-muted-foreground hover:text-foreground"
                             )}
                         >

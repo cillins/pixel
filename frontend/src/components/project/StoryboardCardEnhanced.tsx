@@ -43,11 +43,11 @@ export default function StoryboardCardEnhanced({
   return (
     <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
       {/* Header */}
-      <div className="p-4 bg-gradient-to-r from-blue-50 to-purple-50 border-b border-gray-200">
+      <div className="p-4 bg-gray-50 border-b border-gray-200">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-10 h-10 bg-white rounded-lg shadow-sm">
-              <span className="text-lg font-bold text-blue-600">
+            <div className="flex items-center justify-center w-10 h-10 bg-white rounded-lg border border-gray-200">
+              <span className="text-lg font-bold text-gray-700">
                 {storyboard.order}
               </span>
             </div>
@@ -65,7 +65,7 @@ export default function StoryboardCardEnhanced({
           {hasPrompts && (
             <button
               onClick={() => setShowPrompts(!showPrompts)}
-              className="flex items-center gap-1 px-3 py-1.5 text-sm text-blue-600 hover:bg-white rounded transition-colors"
+              className="flex items-center gap-1 px-3 py-1.5 text-sm text-gray-600 hover:bg-white rounded transition-colors"
             >
               <Sparkles className="w-4 h-4" />
               {showPrompts ? '隐藏' : '查看'}提示词

@@ -73,8 +73,8 @@ export const SecureImage = React.forwardRef<HTMLImageElement, SecureImageProps>(
       if (!initialSrc) throw new Error('No source provided');
       const response = await DefaultService.signUrlEndpoint({ url: initialSrc });
       // BaseResponse structure: { code, message, data: { url: ... } }
-      const data = (response as any).data?.data;
-      return data;
+      // Return the data object (which contains url)
+      return (response as any).data;
     },
     enabled: !!initialSrc && shouldFetchSignedUrl,
     staleTime: 1000 * 60 * 5, // Cache signed URL for 5 minutes
@@ -82,7 +82,8 @@ export const SecureImage = React.forwardRef<HTMLImageElement, SecureImageProps>(
   });
 
   const effectiveSrc = useMemo(() => {
-    if (signedUrlData?.url && signedUrlData.url !== initialSrc) {
+    // If we have a signed URL, use it (even if it's the same base URL with new signature)
+    if (signedUrlData?.url) {
       return signedUrlData.url;
     }
     return initialSrc;

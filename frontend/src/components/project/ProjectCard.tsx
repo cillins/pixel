@@ -1,13 +1,15 @@
-import React, { useEffect, useState } from 'react';
-import { Film, Trash2, Clock, Loader2 } from 'lucide-react';
-import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Clock, Loader2, Trash2 } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils';
 import { ProjectData } from '@/types';
 import { DefaultService } from '@/lib/api';
 import Link from 'next/link';
 import { logger } from '@/lib/utils/logger';
+import { SecureImage } from '@/components/common/SecureImage';
+
+const DEFAULT_PROJECT_COVER = '/images/project-covers/default-project-cover.png';
 
 interface ProjectCardProps {
     project: ProjectData;
@@ -19,6 +21,23 @@ interface ProjectCardProps {
 export function ProjectCard({ project: initialProject, viewMode, onDelete, onUpdate }: ProjectCardProps) {
     const [project, setProject] = useState(initialProject);
     const isInitializing = project.status === 'initializing';
+    const storyboards = project.storyboards || [];
+    const assets = project.assets || [];
+
+    const coverImage = useMemo(() => {
+        const storyboardImage = storyboards.flatMap((item) => item.imageUrls || []).find(Boolean);
+        const assetImage = assets.flatMap((item) => item.imageUrls || (item.imageUrl ? [item.imageUrl] : [])).find(Boolean);
+        return storyboardImage || assetImage || null;
+    }, [assets, storyboards]);
+    const displayCoverImage = coverImage || DEFAULT_PROJECT_COVER;
+
+    const updatedAt = useMemo(() => {
+        const date = new Date(project.updated_at);
+        if (Number.isNaN(date.getTime()) || date.getFullYear() < 2020) {
+            return '暂无更新';
+        }
+        return date.toLocaleDateString();
+    }, [project.updated_at]);
     
     // Poll for progress if initializing
     useEffect(() => {
@@ -73,7 +92,7 @@ export function ProjectCard({ project: initialProject, viewMode, onDelete, onUpd
                                 stroke="currentColor"
                                 strokeWidth="2"
                                 fill="none"
-                                className="text-gray-200"
+                                className="text-white/20"
                             />
                             <circle
                                 cx="16"
@@ -84,7 +103,7 @@ export function ProjectCard({ project: initialProject, viewMode, onDelete, onUpd
                                 fill="none"
                                 strokeDasharray={`${2 * Math.PI * 14}`}
                                 strokeDashoffset={`${2 * Math.PI * 14 * (1 - project.progress.percentage / 100)}`}
-                                className="text-blue-500 transition-all duration-500"
+                                className="text-primary transition-all duration-500"
                                 strokeLinecap="round"
                             />
                         </svg>
@@ -95,7 +114,7 @@ export function ProjectCard({ project: initialProject, viewMode, onDelete, onUpd
                         </div>
                     </div>
                     <div className="flex flex-col">
-                        <span className="text-xs text-blue-500 font-medium">初始化中</span>
+                        <span className="text-xs text-primary font-medium">初始化中</span>
                         <span className="text-[10px] text-muted-foreground">{project.progress.message}</span>
                     </div>
                 </div>
@@ -104,7 +123,7 @@ export function ProjectCard({ project: initialProject, viewMode, onDelete, onUpd
         
         if (isInitializing) {
             return (
-                <div className="flex items-center gap-1.5 text-blue-500">
+                <div className="flex items-center gap-1.5 text-primary">
                     <Loader2 className="h-3 w-3 animate-spin" />
                     <span className="text-xs">初始化中...</span>
                 </div>
@@ -115,6 +134,48 @@ export function ProjectCard({ project: initialProject, viewMode, onDelete, onUpd
             <div className={`w-2 h-2 rounded-full ${project.status === 'active' ? 'bg-green-500' : 'bg-gray-500'}`} />
         );
     };
+
+    const Thumbnail = ({ compact = false }: { compact?: boolean }) => (
+        <div className={cn(
+            "relative shrink-0 overflow-hidden bg-muted/40 transition-colors flex items-center justify-center",
+            compact ? "w-40 h-full" : "h-full w-full"
+        )}>
+            <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.03]">
+                <SecureImage
+                    src={displayCoverImage}
+                    alt={project.name}
+                    className="h-full w-full object-cover"
+                />
+            </div>
+            <div className="absolute inset-0 bg-black/35" />
+
+            {!isInitializing && (
+                <div className="absolute top-2 left-2 z-30">
+                    <Button
+                        variant="destructive"
+                        size="icon"
+                        className={cn("opacity-0 group-hover:opacity-100 transition-opacity", compact ? "h-6 w-6" : "h-7 w-7")}
+                        onClick={(e) => {
+                            e.preventDefault();
+                            onDelete(e, project.id);
+                        }}
+                    >
+                        <Trash2 className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />
+                    </Button>
+                </div>
+            )}
+            
+            {isInitializing && (
+                <div className="absolute inset-0 z-40 bg-black/45 backdrop-blur-sm flex items-center justify-center">
+                    {project.progress ? (
+                        <StatusBadge />
+                    ) : (
+                        <Loader2 className={cn("animate-spin text-primary", compact ? "h-6 w-6" : "h-8 w-8")} />
+                    )}
+                </div>
+            )}
+        </div>
+    );
     
     // 步骤名称中文映射
     const getStepLabel = (step: string): string => {
@@ -154,58 +215,30 @@ export function ProjectCard({ project: initialProject, viewMode, onDelete, onUpd
     if (viewMode === 'list') {
         return (
             <CardWrapper>
-                <Card className="flex flex-row h-32 overflow-hidden hover:shadow-lg transition-all border-border/40 hover:border-border bg-card">
+                <Card className="flex flex-row h-28 overflow-hidden transition-colors border-border/40 hover:border-muted-foreground/30 bg-card/45 backdrop-blur-sm">
                     {/* Thumbnail */}
-                    <div className="w-48 bg-muted relative shrink-0 group-hover:bg-muted/80 transition-colors flex items-center justify-center">
-                        <Film className="opacity-20 w-8 h-8" />
-                        {!isInitializing && (
-                            <div className="absolute top-2 left-2 z-20">
-                                <Button
-                                    variant="destructive"
-                                    size="icon"
-                                    className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        onDelete(e, project.id);
-                                    }}
-                                >
-                                    <Trash2 className="h-3 w-3" />
-                                </Button>
-                            </div>
-                        )}
-                        {/* 初始化状态显示在缩略图中心 */}
-                        {isInitializing && (
-                            <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
-                                {project.progress ? (
-                                    <StatusBadge />
-                                ) : (
-                                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                                )}
-                            </div>
-                        )}
-                    </div>
+                    <Thumbnail compact />
                     
                     {/* Content */}
-                    <div className="flex-1 p-4 flex flex-col justify-between">
+                    <div className="flex-1 p-3.5 flex flex-col justify-between">
                         <div className="flex justify-between items-start">
                             <div className="flex-1">
-                                <h3 className="font-medium text-foreground group-hover:text-primary transition-colors truncate">
+                                <h3 className="font-medium text-foreground transition-colors truncate">
                                     {project.name}
                                 </h3>
-                                <p className="text-sm text-muted-foreground mt-1 line-clamp-1">
-                                    {project.description || '暂无描述'}
-                                </p>
+                                {project.description && (
+                                    <p className="text-sm text-muted-foreground mt-1 line-clamp-1">
+                                        {project.description}
+                                    </p>
+                                )}
                             </div>
-                            <Badge variant="outline" className="uppercase text-[10px] ml-2">
-                                {project.type}
-                            </Badge>
                         </div>
                         
                         <div className="space-y-2">
                             <div className="flex items-center text-xs text-muted-foreground gap-4">
                                 <span className="flex items-center gap-1">
                                     <Clock className="h-3 w-3" />
-                                    {new Date(project.updated_at).toLocaleDateString()}
+                                    {updatedAt}
                                 </span>
                                 {/* 非初始化状态显示状态点 */}
                                 {!isInitializing && <StatusBadge />}
@@ -221,67 +254,37 @@ export function ProjectCard({ project: initialProject, viewMode, onDelete, onUpd
 
     return (
         <CardWrapper>
-            <Card className="overflow-hidden hover:shadow-xl transition-all border-border/40 hover:border-border bg-card h-full flex flex-col">
-                {/* Thumbnail */}
-                <div className="h-40 bg-muted relative group-hover:bg-muted/80 transition-colors flex items-center justify-center">
-                    <Film className="opacity-20 w-10 h-10" />
-                    
-                    <div className="absolute top-2 right-2">
-                         <Badge variant="secondary" className="uppercase text-[10px] bg-black/50 backdrop-blur-sm text-white/70 border-white/10">
-                            {project.type}
-                        </Badge>
+            <Card className="relative flex h-[244px] flex-col overflow-hidden rounded-[18px] border border-white/10 bg-[#202020] p-3 transition-colors hover:border-white/20">
+                <div className="relative h-[158px] overflow-hidden rounded-[13px] bg-black">
+                    <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.035]">
+                        <SecureImage
+                            src={displayCoverImage}
+                            alt={project.name}
+                            className="h-full w-full object-cover"
+                        />
                     </div>
-
-                    {!isInitializing && (
-                        <div className="absolute top-2 left-2 z-20">
-                            <Button
-                                variant="destructive"
-                                size="icon"
-                                className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    onDelete(e, project.id);
-                                }}
-                            >
-                                <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                        </div>
-                    )}
-                    
-                    {/* 初始化状态显示在缩略图中心 */}
-                    {isInitializing && (
-                        <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
-                            {project.progress ? (
-                                <StatusBadge />
-                            ) : (
-                                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                            )}
-                        </div>
-                    )}
+                    <div className="absolute inset-0 bg-black/10" />
                 </div>
 
-                {/* Content */}
-                <CardContent className="p-4 flex-1">
-                    <h3 className="font-medium text-foreground group-hover:text-primary transition-colors truncate">
-                        {project.name}
-                    </h3>
-                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
-                        {project.description || '暂无描述'}
-                    </p>
-                </CardContent>
-
-                <CardFooter className="p-4 pt-0 flex flex-col gap-2">
-                    <div className="w-full flex justify-between items-center text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {new Date(project.updated_at).toLocaleDateString()}
+                <div className="mt-4 flex min-h-0 flex-1 flex-col justify-between px-1 pb-0.5">
+                    <div className="min-w-0">
+                        <h3 className="truncate text-base font-semibold leading-tight text-white">
+                            {project.name}
+                        </h3>
+                        {project.description && (
+                            <p className="mt-1 line-clamp-1 text-sm text-zinc-500">
+                                {project.description}
+                            </p>
+                        )}
+                    </div>
+                    <div className="flex items-center justify-between text-sm font-medium text-zinc-500">
+                        <span className="flex items-center gap-1.5">
+                            {updatedAt}
                         </span>
                         {/* 非初始化状态显示状态点 */}
                         {!isInitializing && <StatusBadge />}
                     </div>
-                    {/* 初始化时不显示进度详情 */}
-                    {!isInitializing && <ProgressDetails />}
-                </CardFooter>
+                </div>
             </Card>
         </CardWrapper>
     );

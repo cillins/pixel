@@ -2,32 +2,59 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Film } from 'lucide-react';
+import { Bell, Blocks, Download, Home, MonitorPlay, Sparkles, Trophy } from 'lucide-react';
 import { UserAvatar } from '@/components/canvas/UserAvatar';
 
 export function Header() {
 
   return (
-    <header className="h-16 border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
-      <div className="container h-full max-w-[1600px] mx-auto flex items-center justify-between px-4 sm:px-6">
+    <header className="sticky top-0 z-50 h-20 bg-background/90 backdrop-blur-xl">
+      <div className="mx-auto flex h-full max-w-[1920px] items-center justify-between px-8">
         {/* Left: Logo & Navigation */}
-        <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
-            <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-900/20 ring-1 ring-white/10">
-              <Film className="text-white w-5 h-5" strokeWidth={2.5} />
+        <div className="flex min-w-[260px] items-center gap-3">
+          <Link href="/" className="flex items-center gap-3 transition-opacity hover:opacity-80">
+            <div className="relative h-9 w-9">
+              <span className="absolute left-1 top-2 h-6 w-4 rounded-full bg-cyan-300/90 blur-[0.2px]" />
+              <span className="absolute left-3 top-1 h-7 w-4 rotate-45 rounded-full bg-lime-300/90 blur-[0.2px]" />
+              <span className="absolute left-4 top-2 h-7 w-4 rotate-[105deg] rounded-full bg-violet-400/90 blur-[0.2px]" />
+              <span className="absolute left-2 top-4 h-6 w-4 rotate-[150deg] rounded-full bg-fuchsia-400/90 blur-[0.2px]" />
             </div>
-            <span className="text-lg font-bold tracking-wide font-sans">Pixel</span>
+            <span className="text-xl font-semibold tracking-[-0.02em] text-white">Pixel</span>
           </Link>
-
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground">
-            <Link href="/" className="text-foreground transition-colors">
-              工作空间
-            </Link>
-          </nav>
+          <Download className="hidden h-4 w-4 text-muted-foreground md:block" />
         </div>
 
+        <nav className="hidden items-center gap-3 text-base font-semibold text-muted-foreground lg:flex">
+          <Link href="/" className="flex h-12 items-center gap-2 rounded-full px-5 transition-colors hover:text-white">
+            <Home className="h-5 w-5" />
+            主页
+          </Link>
+          <Link href="/" className="flex h-12 items-center gap-2 rounded-full border border-white/10 bg-white/[0.055] px-5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+            <Blocks className="h-5 w-5" />
+            工作空间
+          </Link>
+          <Link href="/" className="flex h-12 items-center gap-2 rounded-full px-5 transition-colors hover:text-white">
+            <MonitorPlay className="h-5 w-5" />
+            Pixel TV
+          </Link>
+          <Link href="/" className="flex h-12 items-center gap-2 rounded-full px-5 transition-colors hover:text-white">
+            <Trophy className="h-5 w-5" />
+            竞技场
+          </Link>
+        </nav>
+
         {/* Right: User Avatar */}
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-[260px] items-center justify-end gap-4">
+          <Link href="/" className="hidden text-base font-semibold text-muted-foreground transition-colors hover:text-white xl:block">
+            价格方案
+          </Link>
+          <button className="hidden h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/10 hover:text-white md:flex">
+            <Bell className="h-5 w-5" />
+          </button>
+          <button className="hidden h-10 items-center gap-2 rounded-full bg-primary/85 px-4 text-sm font-semibold text-white transition-colors hover:bg-primary md:flex">
+            <Sparkles className="h-4 w-4" />
+            免费体验
+          </button>
           <UserAvatar />
         </div>
       </div>

@@ -214,7 +214,7 @@ export default function CreateProject({ onClose, mode }: CreateProjectWizardProp
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
-      <div className="bg-background border border-border w-[90vw] h-[85vh] rounded-2xl flex flex-col overflow-hidden shadow-2xl">
+      <div className="bg-background border border-border w-[90vw] h-[85vh] rounded-xl flex flex-col overflow-hidden shadow-2xl">
         
         {/* Header */}
         <div className="h-16 border-b border-border flex items-center justify-between px-6 bg-background/50 backdrop-blur shrink-0">
@@ -228,7 +228,7 @@ export default function CreateProject({ onClose, mode }: CreateProjectWizardProp
         <div className="flex-1 overflow-hidden flex flex-row">
           
           {/* Left Panel - Settings */}
-          <div className="w-[320px] border-r border-border p-6 flex flex-col gap-8 overflow-y-auto bg-background/50">
+          <div className="w-[320px] border-r border-border p-6 flex flex-col gap-8 overflow-y-auto bg-card/40">
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-muted-foreground mb-2">
@@ -298,7 +298,7 @@ export default function CreateProject({ onClose, mode }: CreateProjectWizardProp
               <Button
                 onClick={handleFinish}
                 disabled={!data.name.trim() || isLoading}
-                className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white py-6 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground py-6 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isLoading ? (
                   <Loader2 className="animate-spin" size={18} />
@@ -350,7 +350,7 @@ export default function CreateProject({ onClose, mode }: CreateProjectWizardProp
                   value={data.novelText}
                   onChange={(e) => updateData({ novelText: e.target.value })}
                   placeholder={isScriptMode ? "粘贴小说内容，系统会先通过多 Agent 讨论并生成文字剧本初稿..." : "粘贴小说内容，系统会解析章节、角色、场景、分镜并进入画布项目..."}
-                  className="flex-1 bg-background border-border rounded-lg p-6 text-foreground font-mono text-sm focus:outline-none focus:border-blue-500/50 transition-colors resize-none leading-relaxed"
+                  className="flex-1 bg-background border-border rounded-lg p-6 text-foreground font-mono text-sm focus:outline-none focus:border-primary/50 transition-colors resize-none leading-relaxed"
                 />
              </div>
           </div>

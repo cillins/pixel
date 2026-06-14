@@ -1,25 +1,25 @@
 import { useCallback } from 'react';
-import { Node, useReactFlow } from '@xyflow/react';
+import { OnNodeDrag, useReactFlow } from '@xyflow/react';
 import { AppNodeType } from '../types/node';
 import { getNodeBounds, SNAP_THRESHOLD } from '../utils';
 
 export const useNodeSnapping = (setNodes: React.Dispatch<React.SetStateAction<AppNodeType[]>>) => {
     const { getZoom } = useReactFlow();
 
-    const onNodeDrag = useCallback((event: React.MouseEvent, node: Node, nodes: Node[]) => {
+    const onNodeDrag = useCallback<OnNodeDrag<AppNodeType>>((event, node, nodes) => {
         // Skip snapping if Shift key is pressed (common convention to disable snap)
-        if (event.shiftKey) return;
+        if ('shiftKey' in event && event.shiftKey) return;
 
         const zoom = getZoom();
         const SNAP = SNAP_THRESHOLD / zoom;
 
         // Cast to AppNodeType to access dimensions and custom properties
-        const appNode = node as AppNodeType;
+        const appNode = node;
         // Use the dimensions from the node (React Flow updates these during drag usually, or we use our helper)
         const myBounds = getNodeBounds(appNode);
         
         // Filter candidates: exclude self and currently selected nodes (moving together)
-        const otherNodes = nodes.filter(n => n.id !== node.id && !n.selected) as AppNodeType[];
+        const otherNodes = nodes.filter(n => n.id !== node.id && !n.selected);
 
         let proposedX = appNode.position.x;
         let proposedY = appNode.position.y;

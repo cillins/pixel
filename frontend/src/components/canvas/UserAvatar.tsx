@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { User, Settings, LogOut, CreditCard, LogIn, Camera, X, Shield } from 'lucide-react';
+import { User, Settings, LogOut, CreditCard, LogIn, Camera, X, Shield, ChevronDown } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -133,18 +133,24 @@ export function UserAvatar() {
       />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="relative w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 border border-white/10 shadow-lg flex items-center justify-center overflow-hidden hover:ring-2 hover:ring-white/20 transition-all outline-none group">
-            {user?.avatarUrl ? (
-              <img
-                src={user.avatarUrl}
-                alt={user.username}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span className="text-sm font-bold text-white group-hover:scale-110 transition-transform">
-                {getInitials()}
-              </span>
-            )}
+          <button className="group flex h-11 items-center gap-2 rounded-full border border-white/10 bg-white/[0.055] py-1 pl-1 pr-3 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] outline-none transition-all hover:border-white/20 hover:bg-white/[0.08]">
+            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-800 ring-1 ring-white/10">
+              {user?.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.username}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="text-sm font-bold text-white transition-transform group-hover:scale-110">
+                  {getInitials()}
+                </span>
+              )}
+            </span>
+            <span className="hidden max-w-[120px] truncate text-sm font-semibold text-muted-foreground xl:block">
+              {user?.username || 'User'}
+            </span>
+            <ChevronDown className="hidden h-4 w-4 text-muted-foreground xl:block" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-56 bg-black/90 border-white/10 text-white backdrop-blur-xl" align="end" forceMount>
