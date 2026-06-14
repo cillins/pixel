@@ -44,10 +44,17 @@ export const SecureImage = React.forwardRef<HTMLImageElement, SecureImageProps>(
         initialSrc.startsWith('https://localhost') ||
         initialSrc.startsWith('data:'));
 
+    // 检查是否是已签名的 OSS URL（包含 OSSAccessKeyId 和 Signature 参数）
+    const isAlreadySigned =
+      !!initialSrc &&
+      initialSrc.includes('OSSAccessKeyId=') &&
+      initialSrc.includes('Signature=');
+
     const shouldAutoSign =
       !!initialSrc &&
       initialSrc.startsWith('http') &&
-      !isLocalLike;
+      !isLocalLike &&
+      !isAlreadySigned;
 
     setShouldFetchSignedUrl(shouldAutoSign);
     setHasFinalError(false);
