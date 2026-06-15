@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/utils";
+import { pixelClass } from "@/components/ui/pixel-primitives";
 
 export interface Column<T> {
   key: string;
@@ -65,15 +66,15 @@ export function DataTable<T>({
 
   return (
     <div className={cn("space-y-4", className)}>
-      <div className="rounded-xl border border-border/40 bg-card shadow-sm overflow-hidden">
+      <div className={cn("overflow-hidden rounded-2xl", pixelClass.surface)}>
         <Table>
           <TableHeader>
-            <TableRow>
+            <TableRow className="border-white/8 hover:bg-transparent">
               {columns.map((column) => (
                 <TableHead
                   key={column.key}
                   style={{ width: column.width }}
-                  className="font-semibold bg-muted/30"
+                  className="bg-white/[0.035] text-xs font-semibold text-zinc-500"
                 >
                   {column.header}
                 </TableHead>
@@ -85,18 +86,15 @@ export function DataTable<T>({
               renderSkeleton()
             ) : data.length === 0 ? (
               <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-32 text-center text-muted-foreground"
-                >
+                <TableCell colSpan={columns.length} className="h-32 text-center text-zinc-500">
                   {emptyMessage}
                 </TableCell>
               </TableRow>
             ) : (
               data.map((item) => (
-                <TableRow key={keyExtractor(item)} className="hover:bg-muted/30">
+                <TableRow key={keyExtractor(item)} className="border-white/8 hover:bg-white/[0.035]">
                   {columns.map((column) => (
-                    <TableCell key={`${keyExtractor(item)}-${column.key}`}>
+                    <TableCell key={`${keyExtractor(item)}-${column.key}`} className="text-zinc-300">
                       {column.render
                         ? column.render(item)
                         : (item as Record<string, unknown>)[column.key] as React.ReactNode}
@@ -110,8 +108,8 @@ export function DataTable<T>({
       </div>
 
       {pagination && totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-border/40 bg-muted/20 px-4 py-3 rounded-b-xl">
-          <p className="text-sm text-muted-foreground">
+        <div className={cn("flex items-center justify-between rounded-2xl px-4 py-3", pixelClass.surface)}>
+          <p className="text-sm text-zinc-500">
             共 {pagination.total} 条记录，第 {pagination.page} / {totalPages} 页
           </p>
           <div className="flex items-center gap-2">
@@ -120,6 +118,7 @@ export function DataTable<T>({
               size="sm"
               onClick={() => pagination.onPageChange(pagination.page - 1)}
               disabled={pagination.page <= 1 || isLoading}
+              className={cn("rounded-full", pixelClass.control)}
             >
               <ChevronLeft className="h-4 w-4" />
               上一页
@@ -129,6 +128,7 @@ export function DataTable<T>({
               size="sm"
               onClick={() => pagination.onPageChange(pagination.page + 1)}
               disabled={pagination.page >= totalPages || isLoading}
+              className={cn("rounded-full", pixelClass.control)}
             >
               下一页
               <ChevronRight className="h-4 w-4" />

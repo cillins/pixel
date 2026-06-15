@@ -4,6 +4,7 @@ import { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { pixelClass } from '@/components/ui/pixel-primitives';
 
 interface PageStatsProps {
   children: ReactNode;
@@ -51,19 +52,19 @@ export function PageStatCard({
   className,
 }: PageStatCardProps) {
   return (
-    <Card className={cn('rounded-xl border-border/40 shadow-sm transition-all hover:shadow-lg hover:border-border', className)}>
+    <Card className={cn('rounded-2xl bg-transparent transition-colors hover:bg-white/[0.025]', pixelClass.surface, className)}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        {icon && <div className="bg-blue-600/10 text-blue-400 rounded-lg p-2">{icon}</div>}
+        <CardTitle className="text-sm font-medium text-zinc-500">{title}</CardTitle>
+        {icon && <div className="rounded-full bg-white/[0.065] p-2 text-zinc-300">{icon}</div>}
       </CardHeader>
       <CardContent>
         {loading ? (
           <Skeleton className="h-8 w-24" />
         ) : (
-          <div className="text-2xl font-bold">{value}</div>
+          <div className="text-2xl font-semibold text-white">{value}</div>
         )}
         {description && (
-          <p className="text-xs text-muted-foreground mt-1">{description}</p>
+          <p className="mt-1 text-xs text-zinc-500">{description}</p>
         )}
         {trend && (
           <p className="text-xs mt-1">

@@ -3,6 +3,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Users, FolderKanban, CheckSquare, Zap } from 'lucide-react';
+import { pixelClass } from '@/components/ui/pixel-primitives';
+import { cn } from '@/utils';
 
 interface DashboardStats {
   totalUsers: number;
@@ -24,29 +26,25 @@ const statItems = [
     key: 'totalUsers' as const,
     label: '总用户数',
     icon: Users,
-    color: 'text-blue-500',
-    bgColor: 'bg-blue-500/10',
+    color: 'text-[#2eb7f0]',
   },
   {
     key: 'totalProjects' as const,
     label: '总项目数',
     icon: FolderKanban,
-    color: 'text-emerald-500',
-    bgColor: 'bg-emerald-500/10',
+    color: 'text-emerald-300',
   },
   {
     key: 'totalTasks' as const,
     label: '总任务数',
     icon: CheckSquare,
-    color: 'text-amber-500',
-    bgColor: 'bg-amber-500/10',
+    color: 'text-amber-300',
   },
   {
     key: 'activeTasks' as const,
     label: '活跃任务',
     icon: Zap,
-    color: 'text-purple-500',
-    bgColor: 'bg-purple-500/10',
+    color: 'text-violet-300',
   },
 ];
 
@@ -58,12 +56,12 @@ export function StatsCards({ stats, isLoading }: StatsCardsProps) {
         const value = stats?.[item.key] ?? 0;
 
         return (
-          <Card key={item.key} className="rounded-xl border-border/40 shadow-sm transition-all hover:shadow-lg hover:border-border">
+          <Card key={item.key} className={cn("rounded-2xl bg-transparent transition-colors hover:bg-white/[0.025]", pixelClass.surface)}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+              <CardTitle className="text-sm font-medium text-zinc-500">
                 {item.label}
               </CardTitle>
-              <div className={`${item.bgColor} p-2 rounded-md`}>
+              <div className="rounded-full bg-white/[0.065] p-2">
                 <Icon className={`h-4 w-4 ${item.color}`} />
               </div>
             </CardHeader>
@@ -71,7 +69,7 @@ export function StatsCards({ stats, isLoading }: StatsCardsProps) {
               {isLoading ? (
                 <Skeleton className="h-8 w-20" />
               ) : (
-                <div className="text-2xl font-bold">{value.toLocaleString()}</div>
+                <div className="text-2xl font-semibold text-white">{value.toLocaleString()}</div>
               )}
             </CardContent>
           </Card>

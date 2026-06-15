@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Blocks, Download, Home, MonitorPlay, Trophy } from 'lucide-react';
+import { Bell, Blocks, Home, MonitorPlay, Trophy } from 'lucide-react';
 import { UserAvatar } from '@/components/canvas/UserAvatar';
 import { cn } from '@/utils';
 import { PixelLogo, pixelClass } from '@/components/ui/pixel-primitives';
@@ -25,7 +25,6 @@ export function Header() {
           <Link href="/" className="flex items-center gap-3 transition-opacity hover:opacity-80">
             <PixelLogo />
           </Link>
-          <Download className="hidden h-4 w-4 text-muted-foreground md:block" />
         </div>
 
         <nav className="hidden items-center gap-2 text-sm font-semibold text-muted-foreground lg:flex">

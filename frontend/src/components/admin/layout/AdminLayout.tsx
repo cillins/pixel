@@ -2,6 +2,7 @@
 
 import { AdminSidebar } from './AdminSidebar';
 import { AdminHeader } from './AdminHeader';
+import { PixelPage } from '@/components/ui/pixel-primitives';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -9,7 +10,7 @@ interface AdminLayoutProps {
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   return (
-    <div className="h-screen bg-background flex flex-col overflow-hidden">
+    <PixelPage dotted className="h-screen flex flex-col overflow-hidden">
       {/* Fixed Top Header */}
       <AdminHeader />
 
@@ -23,7 +24,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           {children}
         </main>
       </div>
-    </div>
+    </PixelPage>
   );
 }
 

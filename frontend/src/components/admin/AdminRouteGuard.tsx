@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '@/lib/store/authStore';
 import { Loader2 } from 'lucide-react';
 import { canAccessAdmin } from '@/lib/auth/authorization';
+import { PixelLogo, PixelPage } from '@/components/ui/pixel-primitives';
 
 interface AdminRouteGuardProps {
   children: React.ReactNode;
@@ -38,9 +39,12 @@ export function AdminRouteGuard({ children }: AdminRouteGuardProps) {
   // Show loading state while hydrating or checking authentication
   if (!hasHydrated || isLoading || status === 'idle') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <PixelPage dotted className="flex items-center justify-center">
+        <div className="flex items-center gap-4 text-zinc-400">
+          <PixelLogo showText={false} />
+          <Loader2 className="h-5 w-5 animate-spin text-[#2eb7f0]" />
+        </div>
+      </PixelPage>
     );
   }
 

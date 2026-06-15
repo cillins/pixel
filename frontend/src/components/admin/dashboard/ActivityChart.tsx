@@ -2,6 +2,8 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { pixelClass } from '@/components/ui/pixel-primitives';
+import { cn } from '@/utils';
 import {
   Area,
   AreaChart,
@@ -26,9 +28,9 @@ interface ActivityChartProps {
 
 export function ActivityChart({ data, isLoading }: ActivityChartProps) {
   return (
-    <Card className="h-full rounded-xl border-border/40 shadow-sm">
+    <Card className={cn("h-full rounded-2xl bg-transparent", pixelClass.surface)}>
       <CardHeader>
-        <CardTitle>活动趋势</CardTitle>
+        <CardTitle className="text-base font-semibold text-white">活动趋势</CardTitle>
       </CardHeader>
       <CardContent className="h-[calc(100%-64px)]">
         {isLoading ? (
@@ -44,8 +46,8 @@ export function ActivityChart({ data, isLoading }: ActivityChartProps) {
               >
                 <defs>
                   <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#2eb7f0" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#2eb7f0" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="colorProjects" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
@@ -58,7 +60,7 @@ export function ActivityChart({ data, isLoading }: ActivityChartProps) {
                 </defs>
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  className="stroke-muted"
+                  stroke="rgba(255,255,255,0.08)"
                   vertical={false}
                 />
                 <XAxis
@@ -74,20 +76,20 @@ export function ActivityChart({ data, isLoading }: ActivityChartProps) {
                       day: 'numeric',
                     });
                   }}
-                  className="text-xs text-muted-foreground"
+                  tick={{ fill: '#71717a', fontSize: 12 }}
                 />
                 <YAxis
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
-                  className="text-xs text-muted-foreground"
+                  tick={{ fill: '#71717a', fontSize: 12 }}
                 />
                 <Tooltip
                   content={({ active, payload, label }) => {
                     if (active && payload && payload.length) {
                       return (
-                        <div className="rounded-lg border bg-card p-3 shadow-sm">
-                          <div className="text-sm font-medium text-card-foreground">
+                        <div className="rounded-xl border border-white/12 bg-[#202020]/95 p-3 shadow-2xl backdrop-blur-xl">
+                          <div className="text-sm font-medium text-white">
                             {new Date(label || '').toLocaleDateString('zh-CN', {
                               year: 'numeric',
                               month: 'long',
@@ -104,12 +106,12 @@ export function ActivityChart({ data, isLoading }: ActivityChartProps) {
                                   className="h-2 w-2 rounded-full"
                                   style={{ backgroundColor: entry.color ?? entry.fill }}
                                 />
-                                <span className="text-muted-foreground">
+                                <span className="text-zinc-500">
                                   {entry.name === 'users' && '用户'}
                                   {entry.name === 'projects' && '项目'}
                                   {entry.name === 'tasks' && '任务'}
                                 </span>
-                                <span className="font-medium text-card-foreground">
+                                <span className="font-medium text-white">
                                   {entry.value}
                                 </span>
                               </div>
@@ -125,7 +127,7 @@ export function ActivityChart({ data, isLoading }: ActivityChartProps) {
                   type="monotone"
                   dataKey="users"
                   name="users"
-                  stroke="#3b82f6"
+                  stroke="#2eb7f0"
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#colorUsers)"

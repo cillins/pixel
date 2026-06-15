@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { pixelClass } from '@/components/ui/pixel-primitives';
 
 interface PageCardProps {
   children: ReactNode;
@@ -32,7 +33,7 @@ export function PageCard({
   const hasHeader = title || description || icon || headerActions;
 
   return (
-    <Card className={cn('rounded-xl border-border/40 shadow-sm transition-all hover:shadow-lg hover:border-border', className)}>
+    <Card className={cn('rounded-2xl bg-transparent transition-colors hover:bg-white/[0.025]', pixelClass.surface, className)}>
       {hasHeader && (
         <CardHeader className={cn(
           'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4',
@@ -41,15 +42,15 @@ export function PageCard({
           <div>
             {title && (
               <CardTitle className={cn(
-                'flex items-center gap-2',
-                description ? 'text-lg font-medium' : 'text-xl font-semibold'
+                'flex items-center gap-2 text-white',
+                description ? 'text-base font-semibold' : 'text-lg font-semibold'
               )}>
-                {icon && <span className="text-muted-foreground">{icon}</span>}
+                {icon && <span className="text-zinc-500">{icon}</span>}
                 {title}
               </CardTitle>
             )}
             {description && (
-              <CardDescription className="mt-1">{description}</CardDescription>
+              <CardDescription className="mt-1 text-zinc-500">{description}</CardDescription>
             )}
           </div>
           {headerActions && (

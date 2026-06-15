@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
+import { pixelClass } from '@/components/ui/pixel-primitives';
 
 interface PageTableProps {
   children: ReactNode;
@@ -20,7 +21,7 @@ interface PageTableProps {
 
 export function PageTable({ children, className }: PageTableProps) {
   return (
-    <div className={cn('border border-border/40 rounded-xl bg-card shadow-sm overflow-hidden', className)}>
+    <div className={cn('overflow-hidden rounded-2xl', pixelClass.surface, className)}>
       {children}
     </div>
   );
@@ -57,7 +58,7 @@ export function PageTableLoading({ columns, rows = 5 }: PageTableLoadingProps) {
       </TableHeader>
       <TableBody>
         {Array.from({ length: rows }).map((_, rowIdx) => (
-          <TableRow key={rowIdx} className="hover:bg-muted/30">
+          <TableRow key={rowIdx} className="border-white/8 hover:bg-white/[0.035]">
             {Array.from({ length: columns }).map((_, colIdx) => (
               <TableCell key={colIdx}>
                 <Skeleton className="h-4 w-full" />
@@ -78,7 +79,7 @@ interface PageTableEmptyProps {
 export function PageTableEmpty({ colSpan, message = '暂无数据' }: PageTableEmptyProps) {
   return (
     <TableRow>
-      <TableCell colSpan={colSpan} className="text-center py-8 text-muted-foreground">
+      <TableCell colSpan={colSpan} className="py-8 text-center text-zinc-500">
         {message}
       </TableCell>
     </TableRow>
@@ -103,8 +104,8 @@ export function PageTablePagination({
   className,
 }: PageTablePaginationProps) {
   return (
-    <div className={cn('flex items-center justify-between border-t border-border/40 bg-muted/20 px-4 py-3', className)}>
-      <div className="text-sm text-muted-foreground">
+    <div className={cn('flex items-center justify-between border-t border-white/8 bg-white/[0.025] px-4 py-3', className)}>
+      <div className="text-sm text-zinc-500">
         第 {page} 页，共 {totalPages || 1} 页，总计 {total} 条
       </div>
       <div className="flex gap-2">
@@ -113,6 +114,7 @@ export function PageTablePagination({
           size="sm"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
+          className={cn('rounded-full', pixelClass.control)}
         >
           上一页
         </Button>
@@ -121,6 +123,7 @@ export function PageTablePagination({
           size="sm"
           disabled={page >= (totalPages || 1)}
           onClick={() => onPageChange(page + 1)}
+          className={cn('rounded-full', pixelClass.control)}
         >
           下一页
         </Button>

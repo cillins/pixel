@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { pixelClass } from '@/components/ui/pixel-primitives';
 import {
   LayoutDashboard,
   Users,
@@ -34,10 +35,10 @@ export function AdminSidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="w-64 bg-background/50 border-r border-border/40 flex flex-col shrink-0 overflow-hidden">
+    <aside className="flex w-[248px] shrink-0 flex-col overflow-hidden border-r border-white/8 bg-[#151516]/88 backdrop-blur-xl">
       {/* Navigation - 可滚动 */}
-      <nav className="flex-1 overflow-y-auto py-4 px-3">
-        <ul className="space-y-1">
+      <nav className="flex-1 overflow-y-auto px-3 py-5">
+        <ul className="space-y-1.5">
           {navItems.map((item) => {
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
             const Icon = item.icon;
@@ -47,13 +48,13 @@ export function AdminSidebar() {
                 <Link
                   href={item.href}
                   className={cn(
-                    'flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors',
+                    'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
                     isActive
-                      ? 'bg-blue-600/10 text-blue-400'
-                      : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                      ? pixelClass.controlActive
+                      : 'text-zinc-500 hover:bg-white/[0.055] hover:text-zinc-100'
                   )}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-4 w-4" strokeWidth={2.2} />
                   {item.label}
                 </Link>
               </li>
@@ -63,12 +64,12 @@ export function AdminSidebar() {
       </nav>
 
       {/* Back to App - 固定在底部 */}
-      <div className="p-3 border-t border-border/40 shrink-0">
+      <div className="shrink-0 border-t border-white/8 p-3">
         <Link
           href="/"
-          className="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium text-muted-foreground hover:bg-muted/50 hover:text-blue-400 transition-colors"
+          className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-500 transition-colors hover:bg-white/[0.055] hover:text-white"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" strokeWidth={2.2} />
           返回应用
         </Link>
       </div>

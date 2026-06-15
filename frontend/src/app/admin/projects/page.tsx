@@ -7,7 +7,6 @@ import { ProjectGrid } from "@/components/admin/projects/ProjectGrid";
 import {
   PageContainer,
   PageHeader,
-  PageCard,
 } from "@/components/admin/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +22,8 @@ import {
   Search,
 } from "lucide-react";
 import { AdminProjectFilters } from "@/lib/hooks/admin/useAdminProjects";
+import { pixelClass } from "@/components/ui/pixel-primitives";
+import { cn } from "@/utils";
 
 export default function AdminProjectsPage() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
@@ -46,7 +47,7 @@ export default function AdminProjectsPage() {
         title="项目管理"
         description="管理系统中的所有项目"
         actions={
-          <Button variant="outline" size="icon" asChild>
+          <Button variant="outline" size="icon" asChild className={cn("rounded-full", pixelClass.control)}>
             <Link href="/admin/dashboard">
               <LayoutGrid className="h-4 w-4" />
             </Link>
@@ -70,26 +71,26 @@ export default function AdminProjectsPage() {
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                className="w-64"
+                className="h-11 w-64 rounded-xl border-white/10 bg-white/[0.055] text-white placeholder:text-zinc-500"
               />
-              <Button variant="outline" size="icon" onClick={handleSearch}>
+              <Button variant="outline" size="icon" onClick={handleSearch} className={cn("rounded-full", pixelClass.control)}>
                 <Search className="h-4 w-4" />
               </Button>
             </div>
-            <div className="flex bg-muted rounded-lg p-1 gap-1">
+            <div className={cn("flex gap-1 rounded-full p-1", pixelClass.surface)}>
               <Button
-                variant={viewMode === "grid" ? "secondary" : "ghost"}
+                variant="ghost"
                 size="icon"
                 onClick={() => setViewMode("grid")}
-                className="h-8 w-8"
+                className={cn("h-8 w-8 rounded-full text-zinc-500 hover:bg-white/10 hover:text-white", viewMode === "grid" && "bg-white text-black hover:bg-white hover:text-black")}
               >
                 <LayoutGrid size={16} />
               </Button>
               <Button
-                variant={viewMode === "list" ? "secondary" : "ghost"}
+                variant="ghost"
                 size="icon"
                 onClick={() => setViewMode("list")}
-                className="h-8 w-8"
+                className={cn("h-8 w-8 rounded-full text-zinc-500 hover:bg-white/10 hover:text-white", viewMode === "list" && "bg-white text-black hover:bg-white hover:text-black")}
               >
                 <List size={16} />
               </Button>

@@ -3,6 +3,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { pixelClass } from '@/components/ui/pixel-primitives';
+import { cn } from '@/utils';
 import {
   UserPlus,
   FolderPlus,
@@ -30,12 +32,12 @@ interface RecentActivityProps {
 }
 
 const activityIcons = {
-  user_created: { icon: UserPlus, color: 'text-blue-500', bgColor: 'bg-blue-500/10' },
-  project_created: { icon: FolderPlus, color: 'text-emerald-500', bgColor: 'bg-emerald-500/10' },
-  task_completed: { icon: CheckSquare, color: 'text-amber-500', bgColor: 'bg-amber-500/10' },
-  generation_started: { icon: Zap, color: 'text-purple-500', bgColor: 'bg-purple-500/10' },
-  system: { icon: Settings, color: 'text-gray-500', bgColor: 'bg-gray-500/10' },
-  error: { icon: AlertCircle, color: 'text-red-500', bgColor: 'bg-red-500/10' },
+  user_created: { icon: UserPlus, color: 'text-[#2eb7f0]' },
+  project_created: { icon: FolderPlus, color: 'text-emerald-300' },
+  task_completed: { icon: CheckSquare, color: 'text-amber-300' },
+  generation_started: { icon: Zap, color: 'text-violet-300' },
+  system: { icon: Settings, color: 'text-zinc-400' },
+  error: { icon: AlertCircle, color: 'text-red-300' },
 };
 
 function formatRelativeTime(timestamp: string): string {
@@ -64,9 +66,9 @@ function formatRelativeTime(timestamp: string): string {
 
 export function RecentActivity({ activities, isLoading }: RecentActivityProps) {
   return (
-    <Card className="h-full rounded-xl border-border/40 shadow-sm">
+    <Card className={cn("h-full rounded-2xl bg-transparent", pixelClass.surface)}>
       <CardHeader>
-        <CardTitle>最近活动</CardTitle>
+        <CardTitle className="text-base font-semibold text-white">最近活动</CardTitle>
       </CardHeader>
       <CardContent>
         {isLoading ? (
@@ -85,30 +87,30 @@ export function RecentActivity({ activities, isLoading }: RecentActivityProps) {
           <ScrollArea className="h-[400px] pr-4">
             <div className="space-y-4">
               {activities.map((activity) => {
-                const { icon: Icon, color, bgColor } = activityIcons[activity.type];
+                const { icon: Icon, color } = activityIcons[activity.type];
 
                 return (
                   <div key={activity.id} className="flex items-start gap-4">
-                    <div className={`${bgColor} p-2 rounded-full shrink-0`}>
+                    <div className="shrink-0 rounded-full bg-white/[0.065] p-2">
                       <Icon className={`h-4 w-4 ${color}`} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground">
+                      <p className="text-sm font-medium text-zinc-100">
                         {activity.title}
                       </p>
                       {activity.description && (
-                        <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
+                        <p className="mt-0.5 line-clamp-2 text-xs text-zinc-500">
                           {activity.description}
                         </p>
                       )}
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-xs text-zinc-500">
                           {formatRelativeTime(activity.timestamp)}
                         </span>
                         {activity.user && (
                           <>
-                            <span className="text-xs text-muted-foreground">·</span>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="text-xs text-zinc-600">·</span>
+                            <span className="text-xs text-zinc-500">
                               {activity.user.username}
                             </span>
                           </>
@@ -121,7 +123,7 @@ export function RecentActivity({ activities, isLoading }: RecentActivityProps) {
             </div>
           </ScrollArea>
         ) : (
-          <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground">
+          <div className="flex h-[200px] flex-col items-center justify-center text-zinc-500">
             <AlertCircle className="h-8 w-8 mb-2 opacity-50" />
             <p className="text-sm">暂无活动记录</p>
           </div>

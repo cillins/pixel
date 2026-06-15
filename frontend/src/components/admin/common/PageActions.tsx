@@ -4,6 +4,7 @@ import { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Button, ButtonProps } from '@/components/ui/button';
 import { RefreshCw, Plus, Search, Download } from 'lucide-react';
+import { pixelClass } from '@/components/ui/pixel-primitives';
 
 interface PageActionsProps {
   children: ReactNode;
@@ -30,7 +31,7 @@ export function RefreshButton({ onClick, loading, className, ...props }: Refresh
       size="icon"
       onClick={onClick}
       disabled={loading}
-      className={className}
+      className={cn('rounded-full', pixelClass.control, className)}
       {...props}
     >
       <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -47,7 +48,7 @@ export function CreateButton({ onClick, label = '新建', className, ...props }:
   return (
     <Button
       onClick={onClick}
-      className={cn('gap-2', className)}
+      className={cn('gap-2 rounded-full bg-[#18a8e6] px-4 font-semibold text-white hover:bg-[#35b8ef]', className)}
       {...props}
     >
       <Plus className="h-4 w-4" />
@@ -65,7 +66,7 @@ export function SearchButton({ onClick, label = '搜索', className, ...props }:
   return (
     <Button
       onClick={onClick}
-      className={cn('gap-2', className)}
+      className={cn('gap-2 rounded-full', pixelClass.controlActive, className)}
       {...props}
     >
       <Search className="h-4 w-4" />
@@ -84,7 +85,7 @@ export function ExportButton({ onClick, label = '导出 CSV', className, ...prop
     <Button
       variant="outline"
       onClick={onClick}
-      className={cn('gap-2', className)}
+      className={cn('gap-2 rounded-full', pixelClass.control, className)}
       {...props}
     >
       <Download className="h-4 w-4" />
