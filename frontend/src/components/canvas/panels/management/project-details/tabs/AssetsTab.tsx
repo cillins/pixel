@@ -46,6 +46,39 @@ const ASSET_TYPE_ICONS: Record<string, React.ElementType> = {
   other: ImageIcon
 };
 
+function normalizeAssetsResponse(response: unknown): { assets: Asset[]; total: number } {
+  const payload = response && typeof response === 'object' && 'data' in response
+    ? (response as { data?: unknown }).data
+    : response;
+
+  if (Array.isArray(payload)) {
+    return { assets: payload as Asset[], total: payload.length };
+  }
+
+  if (!payload || typeof payload !== 'object') {
+    return { assets: [], total: 0 };
+  }
+
+  const data = payload as {
+    assets?: unknown;
+    items?: unknown;
+    total?: unknown;
+    meta?: { total?: unknown };
+  };
+  const assets = Array.isArray(data.assets)
+    ? data.assets
+    : Array.isArray(data.items)
+      ? data.items
+      : [];
+  const total = typeof data.total === 'number'
+    ? data.total
+    : typeof data.meta?.total === 'number'
+      ? data.meta.total
+      : assets.length;
+
+  return { assets: assets as Asset[], total };
+}
+
 export const AssetsTab: React.FC<AssetsTabProps> = ({
   assetFilter,
   assetSearch,
@@ -78,28 +111,39 @@ export const AssetsTab: React.FC<AssetsTabProps> = ({
 
     setLoading(true);
     try {
-      const response = await DefaultService.listProjectAssets(projectId);
-      
-      const data = (response as { data?: { assets: Asset[]; total: number } }).data;
-      if (data) {
-        if (isLoadMore) {
-          setLocalAssets(prev => {
-            const newAssets = [...prev, ...data.assets];
-            addAssets(data.assets);
-            return newAssets;
-          });
-          offsetRef.current += LIMIT;
-          setOffset(prev => prev + LIMIT);
-        } else {
-          setLocalAssets(data.assets);
-          addAssets(data.assets);
-          setTotal(data.total);
-          offsetRef.current = LIMIT;
-          setOffset(LIMIT);
+      const response = await DefaultService.listProjectAssets(
+        projectId,
+        assetFilter === 'all' ? undefined : assetFilter,
+        debouncedSearch || undefined,
+        LIMIT,
+        currentOffset
+      );
+      const data = normalizeAssetsResponse(response);
+
+      if (isLoadMore) {
+        if (data.assets.length === 0) {
+          setTotal(offsetRef.current);
+          return;
         }
+        setLocalAssets(prev => [...prev, ...data.assets]);
+        addAssets(data.assets);
+        offsetRef.current += data.assets.length;
+        setOffset(prev => prev + data.assets.length);
+      } else {
+        setLocalAssets(data.assets);
+        addAssets(data.assets);
+        setTotal(data.total);
+        offsetRef.current = data.assets.length;
+        setOffset(data.assets.length);
       }
     } catch (error) {
       logger.error("Failed to load assets:", error);
+      if (!isLoadMore) {
+        setLocalAssets([]);
+        setTotal(0);
+        offsetRef.current = 0;
+        setOffset(0);
+      }
     } finally {
       setLoading(false);
     }

@@ -3,6 +3,7 @@ import React from 'react';
 import { Plus } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/utils';
+import { pixelClass } from '@/components/ui/pixel-primitives';
 
 interface CreateProjectCardProps {
   onClick: () => void;
@@ -15,16 +16,17 @@ export function CreateProjectCard({ onClick, className, label = '新建项目' }
     <Card 
       onClick={onClick}
       className={cn(
-        "group relative flex h-[244px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[18px] border border-white/10 bg-[#202020] p-3 transition-all hover:border-white/20 hover:bg-[#242424]",
+        "group relative flex h-[204px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[20px] p-2.5 transition-colors hover:border-white/24 hover:bg-[#242424]",
+        pixelClass.surface,
         className
       )}
     >
-      <div className="absolute inset-3 rounded-[14px] border border-white/5 bg-white/[0.025]" />
-      <div className="z-10 flex flex-col items-center gap-5">
-        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-black transition-transform duration-200 group-hover:scale-105">
-          <Plus size={26} strokeWidth={2.6} />
+      <div className="absolute inset-2.5 rounded-xl border border-white/5 bg-white/[0.025]" />
+      <div className="z-10 flex flex-col items-center gap-4">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-black transition-transform duration-200 group-hover:scale-105">
+          <Plus size={22} strokeWidth={2.6} />
         </div>
-        <span className="text-base font-semibold text-zinc-200 transition-colors group-hover:text-white">{label}</span>
+        <span className="text-sm font-semibold text-zinc-200 transition-colors group-hover:text-white">{label}</span>
       </div>
     </Card>
   );

@@ -172,6 +172,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   setAssets: (assets) => set({ assets }),
   addAsset: (asset) => set((state) => ({ assets: [...state.assets, asset] })),
   addAssets: (newAssets) => set((state) => {
+    if (!Array.isArray(newAssets) || newAssets.length === 0) return {};
     const existingIds = new Set(state.assets.map(a => a.id));
     const uniqueNewAssets = newAssets.filter(a => !existingIds.has(a.id));
     if (uniqueNewAssets.length === 0) return {}; 

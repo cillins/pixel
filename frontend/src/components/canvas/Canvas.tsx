@@ -60,6 +60,8 @@ import { CanvasHeader } from './CanvasHeader';
 import { useModelStore } from '@lib/store/modelStore';
 import { useUIStore } from '@/lib/store/uiStore';
 import { logger } from '@/lib/utils/logger';
+import { cn } from '@/utils';
+import { pixelClass } from '@/components/ui/pixel-primitives';
 
 const log = logger.namespace('Canvas');
 
@@ -508,7 +510,7 @@ function Flow() {
     <>
     <ConfirmDialog />
     <div
-        className={`w-full h-full overflow-hidden bg-background relative ${isConnecting ? 'is-connecting' : ''}`}
+        className={cn("relative h-full w-full overflow-hidden bg-background", isConnecting && "is-connecting")}
         onDragOver={onDragOver}
         onDrop={onDrop}
         onMouseMove={(e) => setMousePos({ x: e.clientX, y: e.clientY })}
@@ -559,24 +561,24 @@ function Flow() {
         <CanvasHeader
             title={projectName || '未命名项目'}
             rightContent={
-                <div className="flex items-center gap-3">
-                    <button className="flex h-14 items-center gap-2 rounded-[16px] bg-white/[0.10] px-5 text-lg font-semibold text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-white/[0.14]">
-                        <Orbit className="h-6 w-6" />
+                <div className="flex items-center gap-2.5">
+                    <button className={cn("flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold", pixelClass.controlActive)}>
+                        <Orbit className="h-5 w-5" />
                         200
                     </button>
-                    <button className="flex h-14 items-center gap-2 rounded-[16px] bg-white/[0.10] px-5 text-lg font-semibold text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-white/[0.14]">
-                        <Sparkles className="h-6 w-6" />
+                    <button className={cn("flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold", pixelClass.controlActive)}>
+                        <Sparkles className="h-5 w-5" />
                         社区
                     </button>
-                    <button className="flex h-14 w-14 items-center justify-center rounded-full bg-white/[0.10] text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-white/[0.14]">
-                        <Share2 className="h-6 w-6" />
+                    <button className={cn("flex h-10 w-10 items-center justify-center rounded-full", pixelClass.controlActive)}>
+                        <Share2 className="h-5 w-5" />
                     </button>
                     {onClose && (
                         <button
                             onClick={onClose}
-                            className="flex h-14 w-14 items-center justify-center rounded-full bg-white/[0.10] text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-white/[0.14]"
+                            className={cn("flex h-10 w-10 items-center justify-center rounded-full", pixelClass.controlActive)}
                         >
-                            <X size={24} />
+                            <X size={20} />
                         </button>
                     )}
                 </div>

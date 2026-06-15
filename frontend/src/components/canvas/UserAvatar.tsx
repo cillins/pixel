@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { User, Settings, LogOut, CreditCard, LogIn, Camera, X, Shield, ChevronDown } from 'lucide-react';
+import { User, Settings, LogOut, LogIn, X, Shield, ChevronDown, Globe, Gift, HelpCircle, Plus, Users, WalletCards } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -133,8 +133,8 @@ export function UserAvatar() {
       />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="group flex h-11 items-center gap-2 rounded-full border border-white/10 bg-white/[0.055] py-1 pl-1 pr-3 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] outline-none transition-all hover:border-white/20 hover:bg-white/[0.08]">
-            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-800 ring-1 ring-white/10">
+          <button className="group flex h-9 items-center gap-2 rounded-full border border-white/10 bg-white/[0.055] py-1 pl-1 pr-2.5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] outline-none transition-all hover:border-white/20 hover:bg-white/[0.08]">
+            <span className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-800 ring-1 ring-white/10">
               {user?.avatarUrl ? (
                 <img
                   src={user.avatarUrl}
@@ -142,29 +142,47 @@ export function UserAvatar() {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span className="text-sm font-bold text-white transition-transform group-hover:scale-110">
+                <span className="text-xs font-bold text-white transition-transform group-hover:scale-110">
                   {getInitials()}
                 </span>
               )}
             </span>
-            <span className="hidden max-w-[120px] truncate text-sm font-semibold text-muted-foreground xl:block">
+            <span className="hidden max-w-[110px] truncate text-xs font-semibold text-muted-foreground xl:block">
               {user?.username || 'User'}
             </span>
             <ChevronDown className="hidden h-4 w-4 text-muted-foreground xl:block" />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-56 bg-black/90 border-white/10 text-white backdrop-blur-xl" align="end" forceMount>
-          <DropdownMenuLabel className="font-normal">
-            <div className="flex flex-col space-y-1">
-              <p className="text-sm font-medium leading-none text-white">
-                {user?.username || 'User'}
-              </p>
-              <p className="text-xs leading-none text-muted-foreground">
-                {user?.email || ''}
-              </p>
+        <DropdownMenuContent className="w-[300px] rounded-2xl border-white/15 bg-[#1e1e1f]/95 p-3 text-white shadow-2xl backdrop-blur-xl" align="end" forceMount>
+          <DropdownMenuLabel className="p-1.5 font-normal">
+            <div className="flex items-center gap-3">
+              <button onClick={handleAvatarClick} className="relative h-12 w-12 overflow-hidden rounded-full bg-white text-black ring-1 ring-white/20">
+                {user?.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={user.username} className="h-full w-full object-cover" />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center text-sm font-black">{getInitials()}</span>
+                )}
+              </button>
+              <div className="min-w-0">
+                <p className="truncate text-lg font-semibold leading-6 text-white">{user?.username || 'User'}</p>
+                <p className="truncate text-sm font-medium leading-5 text-zinc-500">{user?.email || ''}</p>
+              </div>
             </div>
           </DropdownMenuLabel>
-          <DropdownMenuSeparator className="bg-white/10" />
+          <div className="my-3 rounded-xl bg-white/[0.055] p-3">
+            <div className="mb-2 flex items-center gap-3 text-base font-semibold">
+              <WalletCards className="h-5 w-5 text-zinc-300" />
+              <span>200</span>
+              <span className="rounded-md bg-white/10 px-2 py-0.5 text-xs font-bold text-sky-400">FREE</span>
+            </div>
+            <div className="flex items-center justify-between text-sm font-semibold text-sky-400">
+              <span>无额度限制</span>
+              <span>∞</span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full w-full rounded-full bg-sky-400" />
+            </div>
+          </div>
           <DropdownMenuGroup>
             {showProgress ? (
               <div className="px-2 py-1.5">
@@ -180,48 +198,60 @@ export function UserAvatar() {
                 </div>
                 <Progress value={progress} size="sm" showLabel />
               </div>
-            ) : (
-              <DropdownMenuItem
-                className="focus:bg-white/10 focus:text-white cursor-pointer"
-                onClick={handleAvatarClick}
-                disabled={isUploading}
-              >
-                <Camera className="mr-2 h-4 w-4" />
-                <span>更换头像</span>
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem className="focus:bg-white/10 focus:text-white cursor-pointer" disabled>
-              <User className="mr-2 h-4 w-4" />
-              <span>个人资料</span>
+            ) : null}
+            <DropdownMenuItem className="h-10 cursor-pointer rounded-lg text-sky-400 focus:bg-white/10 focus:text-sky-300" disabled={isUploading}>
+              <Plus className="mr-3 h-4 w-4" />
+              <span>创建团队</span>
             </DropdownMenuItem>
-            <DropdownMenuItem className="focus:bg-white/10 focus:text-white cursor-pointer" disabled>
-              <CreditCard className="mr-2 h-4 w-4" />
-              <span>计费</span>
+            <DropdownMenuSeparator className="my-2 bg-white/10" />
+            <DropdownMenuItem className="h-10 cursor-pointer rounded-lg focus:bg-white/10 focus:text-white" disabled>
+              <User className="mr-3 h-4 w-4" />
+              <span>个人主页</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem className="h-10 cursor-pointer rounded-lg focus:bg-white/10 focus:text-white" disabled>
+              <Globe className="mr-3 h-4 w-4" />
+              <span>简体中文</span>
+              <ChevronDown className="ml-auto h-4 w-4 -rotate-90 text-zinc-500" />
+            </DropdownMenuItem>
+            <DropdownMenuItem className="h-10 cursor-pointer rounded-lg focus:bg-white/10 focus:text-white" disabled>
+              <Gift className="mr-3 h-4 w-4" />
+              <span>赚取积分</span>
+              <ChevronDown className="ml-auto h-4 w-4 -rotate-90 text-zinc-500" />
             </DropdownMenuItem>
             <DropdownMenuItem
-              className="focus:bg-white/10 focus:text-white cursor-pointer"
+              className="h-10 cursor-pointer rounded-lg focus:bg-white/10 focus:text-white"
               onClick={() => useUIStore.getState().openSettings()}
             >
-              <Settings className="mr-2 h-4 w-4" />
-              <span>设置</span>
+              <Settings className="mr-3 h-4 w-4" />
+              <span>账户管理</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator className="my-2 bg-white/10" />
+            <DropdownMenuItem className="h-10 cursor-pointer rounded-lg focus:bg-white/10 focus:text-white" disabled>
+              <Users className="mr-3 h-4 w-4" />
+              <span>合作中心</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem className="h-10 cursor-pointer rounded-lg focus:bg-white/10 focus:text-white" disabled>
+              <HelpCircle className="mr-3 h-4 w-4" />
+              <span>帮助中心</span>
+              <ChevronDown className="ml-auto h-4 w-4 -rotate-90 text-zinc-500" />
             </DropdownMenuItem>
             {user?.isSuperuser && (
               <DropdownMenuItem
-                className="focus:bg-white/10 focus:text-white cursor-pointer"
+                className="h-10 cursor-pointer rounded-lg focus:bg-white/10 focus:text-white"
                 onClick={() => router.push('/admin')}
               >
-                <Shield className="mr-2 h-4 w-4" />
+                <Shield className="mr-3 h-4 w-4" />
                 <span>管理后台</span>
               </DropdownMenuItem>
             )}
           </DropdownMenuGroup>
-          <DropdownMenuSeparator className="bg-white/10" />
+          <DropdownMenuSeparator className="my-2 bg-white/10" />
           <DropdownMenuItem
-            className="focus:bg-white/10 focus:text-white cursor-pointer text-red-400 focus:text-red-400"
+            className="h-10 cursor-pointer rounded-lg text-red-400 focus:bg-white/10 focus:text-red-400"
             onClick={handleLogout}
             disabled={isLoading}
           >
-            <LogOut className="mr-2 h-4 w-4" />
+            <LogOut className="mr-3 h-4 w-4" />
             <span>{isLoading ? '退出中...' : '退出登录'}</span>
           </DropdownMenuItem>
         </DropdownMenuContent>

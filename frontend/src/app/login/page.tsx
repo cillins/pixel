@@ -7,7 +7,7 @@ import { useAuthStore } from '@/lib/store/authStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ChevronDown, Loader2, Lock, Mail, Phone } from 'lucide-react';
+import { ChevronDown, Github, Loader2, Lock, Mail } from 'lucide-react';
 
 function LoginContent() {
   const router = useRouter();
@@ -54,45 +54,45 @@ function LoginContent() {
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-[#0a0a0a] text-white">
-      <header className="flex h-24 items-center justify-between px-8">
+      <header className="flex h-20 items-center justify-between px-7">
         <Link href="/" className="flex items-center gap-3">
-          <div className="relative h-10 w-10">
+          <div className="relative h-8 w-8">
             <span className="absolute left-1 top-2 h-7 w-4 rounded-full bg-cyan-300/90" />
             <span className="absolute left-3 top-1 h-8 w-4 rotate-45 rounded-full bg-lime-300/90" />
             <span className="absolute left-5 top-2 h-7 w-4 rotate-[105deg] rounded-full bg-violet-400/90" />
             <span className="absolute left-2 top-5 h-6 w-4 rotate-[150deg] rounded-full bg-fuchsia-400/90" />
           </div>
-          <span className="text-3xl font-semibold tracking-[-0.04em]">Pixel</span>
+          <span className="text-2xl font-semibold tracking-[-0.04em]">Pixel</span>
         </Link>
-        <button className="flex h-14 items-center gap-2 rounded-2xl bg-white/[0.08] px-5 text-base font-semibold text-zinc-200">
+        <button className="flex h-11 items-center gap-2 rounded-xl bg-white/[0.08] px-4 text-sm font-semibold text-zinc-200">
           简体中文
-          <ChevronDown className="h-5 w-5" />
+          <ChevronDown className="h-4 w-4" />
         </button>
       </header>
 
-      <main className="flex flex-1 items-start justify-center px-6 pt-[5vh]">
-        <div className="w-full max-w-[540px]">
-          <div className="mb-7 flex flex-col items-center text-center">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="relative h-11 w-11">
+      <main className="flex flex-1 items-start justify-center px-6 pt-[4vh]">
+        <div className="w-full max-w-[460px]">
+          <div className="mb-6 flex flex-col items-center text-center">
+            <div className="mb-3 flex items-center gap-3">
+              <div className="relative h-9 w-9">
                 <span className="absolute left-1 top-2 h-8 w-5 rounded-full bg-cyan-300/90" />
                 <span className="absolute left-3 top-1 h-9 w-5 rotate-45 rounded-full bg-lime-300/90" />
                 <span className="absolute left-5 top-2 h-8 w-5 rotate-[105deg] rounded-full bg-violet-400/90" />
                 <span className="absolute left-2 top-5 h-7 w-5 rotate-[150deg] rounded-full bg-fuchsia-400/90" />
               </div>
-              <span className="text-4xl font-semibold tracking-[-0.05em]">Pixel</span>
+              <span className="text-3xl font-semibold tracking-[-0.05em]">Pixel</span>
             </div>
-            <h1 className="text-5xl font-semibold tracking-[-0.05em]">登录或注册</h1>
-            <p className="mt-4 text-lg font-medium text-zinc-500">让创意成真</p>
+            <h1 className="text-4xl font-semibold tracking-[-0.05em]">登录或注册</h1>
+            <p className="mt-3 text-base font-medium text-zinc-500">让创意成真</p>
           </div>
 
-          <div className="mb-6 space-y-4">
+          <div className="mb-5 space-y-3.5">
             <Button
               variant="outline"
-              className="h-16 w-full rounded-full border border-white/20 bg-transparent text-lg font-semibold text-zinc-100 hover:bg-white/[0.055] hover:text-white"
+              className="h-[52px] w-full rounded-full border border-white/20 bg-transparent text-base font-semibold text-zinc-100 hover:bg-white/[0.055] hover:text-white"
               onClick={() => window.location.href = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}/api/v1/auth/google`}
             >
-              <svg className="mr-4 h-7 w-7" viewBox="0 0 24 24">
+              <svg className="mr-3 h-6 w-6" viewBox="0 0 24 24">
                 <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                 <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
                 <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
@@ -102,19 +102,19 @@ function LoginContent() {
             </Button>
             <Button
               variant="outline"
-              className="h-16 w-full rounded-full border border-white/20 bg-transparent text-lg font-semibold text-zinc-100 hover:bg-white/[0.055] hover:text-white"
+              className="h-[52px] w-full rounded-full border border-white/20 bg-transparent text-base font-semibold text-zinc-100 hover:bg-white/[0.055] hover:text-white"
               onClick={() => window.location.href = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}/api/v1/auth/github`}
             >
-              <Phone className="mr-4 h-6 w-6" />
-              使用手机继续
+              <Github className="mr-3 h-5 w-5" />
+              使用 GitHub 继续
             </Button>
           </div>
 
-          <div className="relative mb-6">
+          <div className="relative mb-5">
             <div className="absolute inset-0 flex items-center">
               <div className="h-px w-full bg-white/10" />
             </div>
-            <div className="relative flex justify-center text-base">
+            <div className="relative flex justify-center text-sm">
               <span className="bg-[#0a0a0a] px-5 text-zinc-500">或</span>
             </div>
           </div>
@@ -128,9 +128,9 @@ function LoginContent() {
             </Alert>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-8 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-600" />
+              <Mail className="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600" />
               <Input
                 id="username"
                 type="text"
@@ -139,12 +139,12 @@ function LoginContent() {
                 onChange={(e) => setUsername(e.target.value)}
                 disabled={isLoading}
                 autoComplete="username"
-                className="h-16 rounded-full border-white/20 bg-transparent pl-16 text-base font-semibold text-white placeholder:text-zinc-600 focus-visible:border-white/25 focus-visible:ring-0"
+                className="h-[52px] rounded-full border-white/20 bg-transparent pl-12 text-sm font-semibold text-white placeholder:text-zinc-600 focus-visible:border-white/25 focus-visible:ring-0"
               />
             </div>
 
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-8 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-600" />
+              <Lock className="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600" />
               <Input
                 id="password"
                 type="password"
@@ -153,13 +153,13 @@ function LoginContent() {
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={isLoading}
                 autoComplete="current-password"
-                className="h-16 rounded-full border-white/20 bg-transparent pl-16 text-base font-semibold text-white placeholder:text-zinc-600 focus-visible:border-white/25 focus-visible:ring-0"
+                className="h-[52px] rounded-full border-white/20 bg-transparent pl-12 text-sm font-semibold text-white placeholder:text-zinc-600 focus-visible:border-white/25 focus-visible:ring-0"
               />
             </div>
 
             <Button
               type="submit"
-              className="h-16 w-full rounded-full bg-[#246f8d] text-lg font-semibold text-white shadow-none transition-colors hover:bg-[#2a7f9f] disabled:bg-[#246f8d]/75 disabled:text-white/45"
+              className="h-[52px] w-full rounded-full bg-[#246f8d] text-base font-semibold text-white shadow-none transition-colors hover:bg-[#2a7f9f] disabled:bg-[#246f8d]/75 disabled:text-white/45"
               disabled={isLoading || !agreed}
             >
               {isLoading ? (
@@ -173,12 +173,12 @@ function LoginContent() {
             </Button>
           </form>
 
-          <label className="mt-9 flex items-center justify-center gap-4 text-sm font-semibold text-zinc-500">
+          <label className="mt-7 flex items-center justify-center gap-3 text-xs font-semibold text-zinc-500">
             <input
               type="checkbox"
               checked={agreed}
               onChange={(e) => setAgreed(e.target.checked)}
-              className="h-7 w-7 rounded-md border border-white/20 bg-transparent accent-[#2a7f9f]"
+              className="h-5 w-5 rounded border border-white/20 bg-transparent accent-[#2a7f9f]"
             />
             <span>
               注册即表示您同意我们的{' '}

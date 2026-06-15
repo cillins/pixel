@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Clock, Loader2, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Clock, Loader2, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils';
@@ -8,8 +8,7 @@ import { DefaultService } from '@/lib/api';
 import Link from 'next/link';
 import { logger } from '@/lib/utils/logger';
 import { SecureImage } from '@/components/common/SecureImage';
-
-const DEFAULT_PROJECT_COVER = '/images/project-covers/default-project-cover.png';
+import { pixelClass } from '@/components/ui/pixel-primitives';
 
 interface ProjectCardProps {
     project: ProjectData;
@@ -29,7 +28,6 @@ export function ProjectCard({ project: initialProject, viewMode, onDelete, onUpd
         const assetImage = assets.flatMap((item) => item.imageUrls || (item.imageUrl ? [item.imageUrl] : [])).find(Boolean);
         return storyboardImage || assetImage || null;
     }, [assets, storyboards]);
-    const displayCoverImage = coverImage || DEFAULT_PROJECT_COVER;
 
     const updatedAt = useMemo(() => {
         const date = new Date(project.updated_at);
@@ -140,13 +138,17 @@ export function ProjectCard({ project: initialProject, viewMode, onDelete, onUpd
             "relative shrink-0 overflow-hidden bg-muted/40 transition-colors flex items-center justify-center",
             compact ? "w-40 h-full" : "h-full w-full"
         )}>
-            <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.03]">
-                <SecureImage
-                    src={displayCoverImage}
-                    alt={project.name}
-                    className="h-full w-full object-cover"
-                />
-            </div>
+            {coverImage ? (
+                <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.03]">
+                    <SecureImage
+                        src={coverImage}
+                        alt={project.name}
+                        className="h-full w-full object-cover"
+                    />
+                </div>
+            ) : (
+                <div className={cn("absolute inset-0", pixelClass.defaultCover)} />
+            )}
             <div className="absolute inset-0 bg-black/35" />
 
             {!isInitializing && (
@@ -254,35 +256,32 @@ export function ProjectCard({ project: initialProject, viewMode, onDelete, onUpd
 
     return (
         <CardWrapper>
-            <Card className="relative flex h-[244px] flex-col overflow-hidden rounded-[18px] border border-white/10 bg-[#202020] p-3 transition-colors hover:border-white/20">
-                <div className="relative h-[158px] overflow-hidden rounded-[13px] bg-black">
-                    <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.035]">
-                        <SecureImage
-                            src={displayCoverImage}
-                            alt={project.name}
-                            className="h-full w-full object-cover"
-                        />
-                    </div>
-                    <div className="absolute inset-0 bg-black/10" />
+            <Card className={cn("relative flex h-[204px] flex-col overflow-hidden rounded-[20px] p-2.5 transition-colors hover:border-white/24", pixelClass.surface)}>
+                <div className="relative h-[128px] overflow-hidden rounded-[14px] bg-[#537bbd]">
+                    {coverImage ? (
+                        <>
+                            <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.035]">
+                                <SecureImage
+                                    src={coverImage}
+                                    alt={project.name}
+                                    className="h-full w-full object-cover"
+                                />
+                            </div>
+                            <div className="absolute inset-0 bg-black/10" />
+                        </>
+                    ) : (
+                        <div className={cn("absolute inset-0", pixelClass.defaultCover)} />
+                    )}
                 </div>
 
-                <div className="mt-4 flex min-h-0 flex-1 flex-col justify-between px-1 pb-0.5">
-                    <div className="min-w-0">
-                        <h3 className="truncate text-base font-semibold leading-tight text-white">
-                            {project.name}
-                        </h3>
-                        {project.description && (
-                            <p className="mt-1 line-clamp-1 text-sm text-zinc-500">
-                                {project.description}
-                            </p>
-                        )}
+                <div className="mt-3 flex min-h-0 flex-1 flex-col justify-between px-1 pb-0.5">
+                    <div className="flex min-w-0 items-center justify-between gap-3">
+                        <h3 className="truncate text-sm font-semibold leading-tight text-white">{project.name}</h3>
+                        <span className="shrink-0 text-xs font-medium text-zinc-500">{updatedAt}</span>
                     </div>
-                    <div className="flex items-center justify-between text-sm font-medium text-zinc-500">
-                        <span className="flex items-center gap-1.5">
-                            {updatedAt}
-                        </span>
-                        {/* 非初始化状态显示状态点 */}
-                        {!isInitializing && <StatusBadge />}
+                    <div className="mt-2 flex h-8 items-center justify-between rounded-lg bg-black/55 px-3 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+                        <span className="truncate">像哪一类片子</span>
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400" />
                     </div>
                 </div>
             </Card>

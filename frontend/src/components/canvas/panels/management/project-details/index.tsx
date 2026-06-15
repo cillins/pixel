@@ -12,7 +12,6 @@ import { Badge } from "@/components/ui/badge";
 import { useProjectStore } from '@/lib/store/project';
 import { Asset, Storyboard, AssetType } from '@/types';
 import { ModalLayout, ModalSidebar, ModalContent } from "@/components/ui/modal-layout";
-import { NavButton } from "@/components/ui/nav-button";
 import { SearchInput } from "@/components/ui/search-input";
 import { 
   Layers, 
@@ -26,6 +25,8 @@ import {
   Settings
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
+import { cn } from '@/utils';
+import { pixelClass } from '@/components/ui/pixel-primitives';
 import {
   Select,
   SelectContent,
@@ -146,40 +147,57 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-6xl h-[85vh] flex flex-col p-0 gap-0 overflow-hidden border-none outline-none bg-background [&_.dialog-close-button]:hidden">
-        
-        {/* Full Width Header */}
-        <div className="h-14 flex items-center px-6 border-b border-border bg-background shrink-0 justify-between">
-          <DialogTitle className="flex items-center gap-2 font-semibold truncate text-foreground text-sm m-0">
-            <Layers className="w-4 h-4 text-primary" />
-            <span className="truncate" title={name}>{name}</span>
-          </DialogTitle>
-          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={onClose}>
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
+      <DialogContent className={cn(pixelClass.modal, "p-0 outline-none [&_.dialog-close-button]:hidden")}>
+        <DialogTitle className="sr-only">{name || '项目详情'}</DialogTitle>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute right-4 top-4 z-20 h-8 w-8 rounded-full text-zinc-400 hover:bg-white/10 hover:text-white"
+          onClick={onClose}
+        >
+          <X className="h-5 w-5" />
+        </Button>
 
-        <ModalLayout>
+        <ModalLayout className="h-full">
           {/* Sidebar Navigation */}
-          <ModalSidebar>
-            <nav className="flex-1 py-4 px-3 space-y-2 overflow-y-auto">
+          <ModalSidebar className={pixelClass.modalSidebar}>
+            <div className="px-5 pb-4 pt-6">
+              <div className="flex items-center gap-3">
+                <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl", pixelClass.control)}>
+                  <Layers className="h-5 w-5 text-zinc-200" />
+                </span>
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold text-white" title={name}>{name || '项目详情'}</div>
+                  <div className="mt-0.5 text-xs font-medium text-zinc-500">已保存到云端</div>
+                </div>
+              </div>
+            </div>
+            <nav className="flex-1 space-y-1 overflow-y-auto px-3.5 py-1">
               {menuItems.map((item) => (
-                <NavButton
+                <button
                   key={item.id}
-                  isActive={activeTab === item.id}
                   onClick={() => setActiveTab(item.id)}
-                  icon={item.icon}
-                  label={item.label}
-                />
+                  className={cn(
+                    "flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-sm font-semibold transition-colors",
+                    activeTab === item.id
+                      ? "border border-white bg-transparent text-white"
+                      : "text-zinc-400 hover:bg-white/[0.06] hover:text-white"
+                  )}
+                >
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/[0.055]">
+                    <item.icon className="h-4 w-4" />
+                  </span>
+                  <span>{item.label}</span>
+                </button>
               ))}
             </nav>
             
             {/* Footer / Version Info */}
-            <div className="p-4 border-t border-border text-xs text-muted-foreground bg-background">
-              <div className="flex justify-between items-center">
+            <div className="px-5 pb-5 text-xs font-semibold text-zinc-500">
+              <div className={cn("flex h-9 items-center justify-between rounded-xl px-3", pixelClass.control)}>
                 <span>状态</span>
-                <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-green-500" />
+                <span className="flex items-center gap-1.5 text-zinc-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
                     进行中
                 </span>
               </div>
@@ -187,13 +205,13 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
           </ModalSidebar>
 
           {/* Main Content Area */}
-          <ModalContent>
+          <ModalContent className={pixelClass.modalContent}>
           
           {/* Content Headers - All removed for cleaner layout */}
 
           {/* Scrollable Content */}
           <ScrollArea className="flex-1">
-            <div className="p-6 pb-24">
+            <div className="px-8 py-8 pb-20">
               
               {activeTab === 'overview' && (
                 <div className="max-w-6xl mx-auto">
@@ -273,7 +291,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
           
           {/* Create Asset Modal */}
           <RadixDialog open={isCreatingAsset} onOpenChange={setIsCreatingAsset}>
-            <Content className="max-w-3xl max-h-[85vh] overflow-y-auto">
+            <Content className="max-h-[78vh] max-w-2xl overflow-y-auto rounded-2xl border-white/12 bg-[#151516] text-white">
                <Title>创建{creatingAssetType === 'character' ? '角色' : creatingAssetType === 'scene' ? '场景' : '道具'}</Title>
                {creatingAssetType && (
                  <CreateAssetForm 
@@ -290,7 +308,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
 
           {/* Create Storyboard Modal */}
           <RadixDialog open={isCreatingStoryboard} onOpenChange={setIsCreatingStoryboard}>
-            <Content className="max-w-3xl max-h-[85vh] overflow-y-auto">
+            <Content className="max-h-[78vh] max-w-2xl overflow-y-auto rounded-2xl border-white/12 bg-[#151516] text-white">
               <Title>创建分镜</Title>
               <CreateShotForm 
                 onCancelCreate={() => setIsCreatingStoryboard(false)}

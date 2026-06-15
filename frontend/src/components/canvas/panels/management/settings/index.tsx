@@ -9,14 +9,20 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ModalLayout, ModalSidebar, ModalContent } from "@/components/ui/modal-layout";
-import { NavButton } from "@/components/ui/nav-button";
 import {
   Settings,
   Box,
   Key,
   Palette,
   Shield,
-  X
+  X,
+  CreditCard,
+  Coins,
+  WalletCards,
+  Users,
+  Gift,
+  ReceiptText,
+  CircleHelp
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -27,6 +33,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { CONFIG_KEYS } from '@/lib/hooks/useConfig';
 import { listApiKeys } from '@/lib/api/userApiKeys';
 import { logger } from '@/lib/utils/logger';
+import { cn } from '@/utils';
+import { pixelClass } from '@/components/ui/pixel-primitives';
 
 import { GeneralTab } from './tabs/GeneralTab';
 import { ModelsTab } from './tabs/ModelsTab';
@@ -48,11 +56,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   defaultTab,
 }) => {
   const [activeTab, setActiveTab] = useState<SettingsTabType>(defaultTab || 'general');
+  const [activeMenuLabel, setActiveMenuLabel] = useState('个人设置');
 
   // Update active tab when defaultTab changes or modal opens
   useEffect(() => {
     if (isOpen && defaultTab) {
       setActiveTab(defaultTab);
+      setActiveMenuLabel('个人设置');
     }
   }, [isOpen, defaultTab]);
   const [config, setConfig] = useState<any>({});
@@ -63,12 +73,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const { confirm, ConfirmDialog } = useConfirm();
   const queryClient = useQueryClient();
 
-  const menuItems: { id: SettingsTabType; label: string; icon: React.ElementType }[] = [
-    { id: 'general', label: '通用设置', icon: Settings },
-    { id: 'styles', label: '美术风格', icon: Palette },
-    { id: 'keys', label: '密钥管理', icon: Key },
-    { id: 'sessions', label: '会话管理', icon: Shield },
-    { id: 'models', label: '模型管理', icon: Box },
+  const menuGroups: Array<{
+    title: string;
+    items: { id: SettingsTabType; label: string; icon: React.ElementType; disabled?: boolean }[];
+  }> = [
+    {
+      title: '订阅和充值',
+      items: [
+        { id: 'general', label: '订阅套餐', icon: CreditCard },
+        { id: 'models', label: '模型超市', icon: Box },
+        { id: 'keys', label: '充值积分', icon: Coins },
+      ],
+    },
+    {
+      title: '权益和账单',
+      items: [
+        { id: 'sessions', label: '团队权益', icon: WalletCards },
+        { id: 'styles', label: '奖励中心', icon: Gift },
+        { id: 'general', label: '账单记录', icon: ReceiptText },
+      ],
+    },
+    {
+      title: '通用设置',
+      items: [
+        { id: 'general', label: '个人设置', icon: Settings },
+        { id: 'sessions', label: '团队设置', icon: Users },
+      ],
+    },
+    {
+      title: '帮助与支持',
+      items: [
+        { id: 'styles', label: '使用教程', icon: CircleHelp },
+      ],
+    },
   ];
 
   // Filtered models based on configured API keys
@@ -158,55 +195,78 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     <>
       <ConfirmDialog />
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-6xl h-[85vh] flex flex-col p-0 gap-0 overflow-hidden border-none outline-none bg-background [&_.dialog-close-button]:hidden">
+      <DialogContent className={cn(pixelClass.modal, "p-0 outline-none [&_.dialog-close-button]:hidden")}>
         <DialogDescription className="sr-only">
           系统设置面板，可管理默认模型、风格、密钥、会话和系统配置。
         </DialogDescription>
-        
-        {/* Full Width Header */}
-        <div className="h-14 flex items-center px-6 border-b border-border bg-background shrink-0 justify-between">
-          <DialogTitle className="flex items-center gap-2 font-semibold truncate text-foreground text-sm m-0">
-            <Settings className="w-4 h-4 text-primary" />
-            <span>设置</span>
-          </DialogTitle>
-          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={onClose}>
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
+        <DialogTitle className="sr-only">账户设置</DialogTitle>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute right-4 top-4 z-20 h-8 w-8 rounded-full text-zinc-400 hover:bg-white/10 hover:text-white"
+          onClick={onClose}
+        >
+          <X className="h-5 w-5" />
+        </Button>
 
-        <ModalLayout>
+        <ModalLayout className="h-full">
           {/* Sidebar Navigation */}
-          <ModalSidebar>
-            <nav className="flex-1 py-4 px-3 space-y-2 overflow-y-auto">
-              {menuItems.map((item) => (
-                <NavButton
-                  key={item.id}
-                  isActive={activeTab === item.id}
-                  onClick={() => setActiveTab(item.id)}
-                  icon={item.icon}
-                  label={item.label}
-                />
+          <ModalSidebar className={pixelClass.modalSidebar}>
+            <nav className="flex-1 overflow-y-auto px-3.5 py-5">
+              {menuGroups.map((group) => (
+                <div key={group.title} className="mb-5">
+                  <div className="mb-2 px-2 text-xs font-semibold text-zinc-500">
+                    {group.title}
+                  </div>
+                  <div className="space-y-1">
+                    {group.items.map((item) => (
+                      <button
+                        key={`${group.title}-${item.label}`}
+                        onClick={() => {
+                          setActiveTab(item.id);
+                          setActiveMenuLabel(item.label);
+                        }}
+                        className={cn(
+                          'flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-left text-sm font-semibold transition-colors',
+                          activeMenuLabel === item.label
+                            ? 'border border-white bg-transparent text-white'
+                            : 'text-zinc-400 hover:bg-white/[0.06] hover:text-white'
+                        )}
+                      >
+                        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/[0.055]">
+                          <item.icon className="h-4 w-4" />
+                        </span>
+                        <span>{item.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               ))}
             </nav>
             
             {/* Footer / Version Info */}
-            <div className="p-4 border-t border-border text-xs text-muted-foreground bg-background">
-              <div className="flex justify-between items-center">
-                <span>状态</span>
-                <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-green-500" />
-                    进行中
+            <div className="space-y-4 px-5 pb-5 text-sm font-semibold text-zinc-400">
+              <div className="flex items-center gap-3">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400">
+                  <Settings className="h-4 w-4" />
                 </span>
+                <span>v2.10.2</span>
+              </div>
+              <div className="flex cursor-pointer items-center gap-3 text-red-400 transition-colors hover:text-red-300" onClick={onClose}>
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-red-400">
+                  <X className="h-4 w-4" />
+                </span>
+                <span>退出账号</span>
               </div>
             </div>
           </ModalSidebar>
 
           {/* Main Content Area */}
-          <ModalContent>
+          <ModalContent className={pixelClass.modalContent}>
           
             {/* Scrollable Content */}
             <ScrollArea className="flex-1">
-                <div className="p-6 pb-24">
+                <div className="px-8 py-8 pb-20">
                     {loading ? (
                         <div className="max-w-3xl mx-auto">
                             <LoadingState message="加载设置中..." />

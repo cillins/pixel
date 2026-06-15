@@ -3,6 +3,8 @@
 import React from 'react';
 import { useReactFlow, useViewport } from '@xyflow/react';
 import { Plus, Minus, Scan, Map, List } from 'lucide-react';
+import { pixelClass } from '@/components/ui/pixel-primitives';
+import { cn } from '@/utils';
 
 interface CanvasViewportControlsProps {
   isMiniMapOpen?: boolean;
@@ -21,7 +23,7 @@ export function CanvasViewportControls({
   const { zoom } = useViewport();
 
   return (
-    <div className="absolute bottom-6 left-6 flex items-center justify-between w-[240px] px-3 py-1.5 bg-black/40 backdrop-blur-md border border-white/10 rounded-full shadow-xl z-50 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className={cn("absolute bottom-5 left-5 z-50 flex w-[212px] items-center justify-between rounded-full px-2.5 py-1.5 animate-in fade-in slide-in-from-bottom-4 duration-700", pixelClass.surfaceOverlay)}>
       <button 
         onClick={() => zoomOut({ duration: 300 })} 
         className="p-1 text-muted-foreground hover:text-white transition-colors rounded-full hover:bg-white/10 shrink-0"

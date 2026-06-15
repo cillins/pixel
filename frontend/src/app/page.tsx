@@ -107,68 +107,68 @@ function HomeContent() {
 
       <Header />
 
-      <main className="mx-auto w-full max-w-[1840px] flex-1 px-10 pb-12 pt-14">
-        <div className="mb-9 flex flex-col gap-8">
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+      <main className="mx-auto w-full max-w-[1640px] flex-1 px-8 pb-10 pt-10">
+        <div className="mb-7 flex flex-col gap-5">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-auto">
-              <TabsList className="h-auto gap-10 bg-transparent p-0">
+              <TabsList className="h-auto gap-8 bg-transparent p-0">
                 <TabsTrigger
                   value="my-canvas"
-                  className="relative rounded-none bg-transparent px-0 pb-4 text-3xl font-semibold text-zinc-500 shadow-none transition-colors data-[state=active]:bg-transparent data-[state=active]:text-white data-[state=active]:shadow-none after:absolute after:bottom-0 after:left-0 after:h-[3px] after:w-full after:origin-left after:scale-x-0 after:rounded-full after:bg-white after:transition-transform data-[state=active]:after:scale-x-100"
+                  className="relative rounded-none bg-transparent px-0 pb-3 text-2xl font-semibold text-zinc-500 shadow-none transition-colors data-[state=active]:bg-transparent data-[state=active]:text-white data-[state=active]:shadow-none after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:origin-left after:scale-x-0 after:rounded-full after:bg-white after:transition-transform data-[state=active]:after:scale-x-100"
                 >
                   个人
                 </TabsTrigger>
                 <TabsTrigger
                   value="my-scripts"
-                  className="relative rounded-none bg-transparent px-0 pb-4 text-3xl font-semibold text-zinc-500 shadow-none transition-colors data-[state=active]:bg-transparent data-[state=active]:text-white data-[state=active]:shadow-none after:absolute after:bottom-0 after:left-0 after:h-[3px] after:w-full after:origin-left after:scale-x-0 after:rounded-full after:bg-white after:transition-transform data-[state=active]:after:scale-x-100"
+                  className="relative rounded-none bg-transparent px-0 pb-3 text-2xl font-semibold text-zinc-500 shadow-none transition-colors data-[state=active]:bg-transparent data-[state=active]:text-white data-[state=active]:shadow-none after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:origin-left after:scale-x-0 after:rounded-full after:bg-white after:transition-transform data-[state=active]:after:scale-x-100"
                 >
                   团队项目
                 </TabsTrigger>
               </TabsList>
             </Tabs>
 
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
               <SearchInput
                 value={searchQuery}
                 onChange={setSearchQuery}
                 placeholder="搜索"
-                className="h-14 w-full rounded-[14px] border-white/10 bg-white/[0.055] text-base lg:w-64"
+                className="h-11 w-full rounded-xl border-white/10 bg-white/[0.055] text-sm lg:w-56"
               />
 
-              <Button variant="outline" className="h-14 rounded-[14px] border-white/10 bg-white/[0.055] px-5 text-base font-semibold text-zinc-200 hover:bg-white/[0.08] hover:text-white">
+              <Button variant="outline" className="h-11 rounded-xl border-white/10 bg-white/[0.055] px-4 text-sm font-semibold text-zinc-200 hover:bg-white/[0.08] hover:text-white">
                 显示全部
               </Button>
 
-              <div className="flex h-14 rounded-[14px] border border-white/10 bg-white/[0.055] p-1">
+              <div className="flex h-11 rounded-xl border border-white/10 bg-white/[0.055] p-1">
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setViewMode('grid')}
-                  className={`h-12 w-12 rounded-xl ${viewMode === 'grid' ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-white'}`}
+                  className={`h-9 w-9 rounded-lg ${viewMode === 'grid' ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-white'}`}
                 >
-                  <LayoutGrid size={22} />
+                  <LayoutGrid size={18} />
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setViewMode('list')}
-                  className={`h-12 w-12 rounded-xl ${viewMode === 'list' ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-white'}`}
+                  className={`h-9 w-9 rounded-lg ${viewMode === 'list' ? 'bg-white/10 text-white' : 'text-zinc-500 hover:text-white'}`}
                 >
-                  <List size={22} />
+                  <List size={18} />
                 </Button>
               </div>
 
-              <Button variant="ghost" size="sm" className="hidden h-14 gap-2 px-4 text-base font-semibold text-zinc-500 hover:text-white sm:flex">
+              <Button variant="ghost" size="sm" className="hidden h-11 gap-2 px-3 text-sm font-semibold text-zinc-500 hover:text-white sm:flex">
                 更新时间
-                <ArrowUpDown size={18} />
+                <ArrowUpDown size={15} />
               </Button>
 
-              <Button variant="outline" size="icon" className="h-14 w-14 rounded-[14px] border-white/10 bg-white/[0.055] text-zinc-200 hover:bg-white/[0.08] hover:text-white">
-                <FolderPlus size={22} />
+              <Button variant="outline" size="icon" className="h-11 w-11 rounded-xl border-white/10 bg-white/[0.055] text-zinc-200 hover:bg-white/[0.08] hover:text-white">
+                <FolderPlus size={18} />
               </Button>
 
-              <Button onClick={handleCreateProject} className="h-14 gap-2 rounded-[14px] bg-white/[0.10] px-6 text-base font-semibold text-white hover:bg-white/[0.14]">
-                <Plus size={22} />
+              <Button onClick={handleCreateProject} className="h-11 gap-2 rounded-xl bg-white/[0.10] px-5 text-sm font-semibold text-white hover:bg-white/[0.14]">
+                <Plus size={18} />
                 {activeTab === 'my-scripts' ? '新建项目' : '新建项目'}
               </Button>
             </div>
@@ -203,11 +203,11 @@ function HomeContent() {
                         </div>
                     </div>
                 ) : (
-                    <div className="flex min-h-[560px] items-center justify-center">
-                        <div className="w-full max-w-[860px] rounded-[32px] bg-[#171717] px-10 py-12 shadow-2xl">
-                            <p className="text-xl font-semibold text-zinc-500">欢迎使用 Pixel</p>
-                            <h3 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-white">我们今天要做什么？</h3>
-                            <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <div className="flex min-h-[460px] items-center justify-center">
+                        <div className="w-full max-w-[760px] rounded-[26px] bg-[#171717] px-8 py-10 shadow-2xl">
+                            <p className="text-base font-semibold text-zinc-500">欢迎使用 Pixel</p>
+                            <h3 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-white">我们今天要做什么？</h3>
+                            <div className="mt-8 grid grid-cols-1 gap-3 md:grid-cols-3">
                                 {[
                                   '构建剧本与分镜图',
                                   '探索图片运镜效果',
@@ -219,7 +219,7 @@ function HomeContent() {
                                   <button
                                     key={label}
                                     onClick={handleCreateProject}
-                                    className="flex h-20 items-center justify-between rounded-[16px] border border-white/10 bg-white/[0.055] px-5 text-left text-base font-semibold text-zinc-200 transition-colors hover:bg-white/[0.08] hover:text-white"
+                                    className="flex h-16 items-center justify-between rounded-xl border border-white/10 bg-white/[0.055] px-4 text-left text-sm font-semibold text-zinc-200 transition-colors hover:bg-white/[0.08] hover:text-white"
                                   >
                                     {label}
                                     <ArrowUpRight className="h-5 w-5 text-zinc-500" />
@@ -233,7 +233,7 @@ function HomeContent() {
                 <>
                     <div className={
                         viewMode === 'grid'
-                        ? 'grid grid-cols-[repeat(auto-fill,270px)] justify-start gap-6'
+                        ? 'grid grid-cols-[repeat(auto-fill,230px)] justify-start gap-5'
                         : 'flex flex-col gap-4'
                     }>
                         {viewMode === 'grid' && (

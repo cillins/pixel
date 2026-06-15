@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { cn } from '@/utils';
+import { PixelLogo } from '@/components/ui/pixel-primitives';
 
 interface CanvasHeaderProps {
     title?: React.ReactNode;
@@ -12,21 +13,16 @@ interface CanvasHeaderProps {
 export const CanvasHeader = ({ title = 'Pixel', children, rightContent, className }: CanvasHeaderProps) => {
     return (
         <header className={cn(
-            "pointer-events-none absolute left-0 right-0 top-0 z-50 flex h-24 items-center justify-between px-8",
+            "pointer-events-none absolute left-0 right-0 top-0 z-50 flex h-[72px] items-center justify-between px-6",
             className
         )}>
             {/* Left: Logo */}
-            <div className="pointer-events-auto flex min-w-[260px] items-center gap-3">
+            <div className="pointer-events-auto flex min-w-[220px] items-center gap-2.5">
                 <Link href="/" className="flex items-center gap-3 transition-opacity hover:opacity-80">
-                    <div className="relative h-10 w-10">
-                        <span className="absolute left-1 top-2 h-7 w-4 rounded-full bg-cyan-300/90" />
-                        <span className="absolute left-3 top-1 h-8 w-4 rotate-45 rounded-full bg-lime-300/90" />
-                        <span className="absolute left-5 top-2 h-7 w-4 rotate-[105deg] rounded-full bg-violet-400/90" />
-                        <span className="absolute left-2 top-5 h-6 w-4 rotate-[150deg] rounded-full bg-fuchsia-400/90" />
-                    </div>
+                    <PixelLogo showText={false} />
                     <div className="min-w-0">
-                        <div className="truncate text-xl font-semibold leading-6 tracking-[-0.03em] text-white drop-shadow-md">{title}</div>
-                        <div className="text-sm font-medium leading-5 text-zinc-500">已保存到云端</div>
+                        <div className="truncate text-lg font-semibold leading-5 tracking-[-0.03em] text-white drop-shadow-md">{title}</div>
+                        <div className="text-xs font-medium leading-4 text-zinc-500">已保存到云端</div>
                     </div>
                 </Link>
             </div>
@@ -37,7 +33,7 @@ export const CanvasHeader = ({ title = 'Pixel', children, rightContent, classNam
             </div>
 
             {/* Right: Content (Close Button) */}
-            <div className="pointer-events-auto flex min-w-[260px] items-center justify-end">
+            <div className="pointer-events-auto flex min-w-[220px] items-center justify-end">
                 {rightContent}
             </div>
         </header>

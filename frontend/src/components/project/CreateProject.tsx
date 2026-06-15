@@ -12,6 +12,8 @@ import { CharacterProfile, SceneProfile, PropProfile, Chapter } from '@/types';
 import { useModelStore } from '@/lib/store/modelStore';
 import React from 'react';
 import { logger } from '@/lib/utils/logger';
+import { cn } from '@/utils';
+import { pixelClass } from '@/components/ui/pixel-primitives';
 
 interface CreateProjectWizardProps {
   onClose: () => void;
@@ -213,14 +215,14 @@ export default function CreateProject({ onClose, mode }: CreateProjectWizardProp
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
-      <div className="bg-background border border-border w-[90vw] h-[85vh] rounded-xl flex flex-col overflow-hidden shadow-2xl">
+    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 backdrop-blur-sm">
+      <div className={cn(pixelClass.modal, "flex flex-col p-0")}>
         
         {/* Header */}
-        <div className="h-16 border-b border-border flex items-center justify-between px-6 bg-background/50 backdrop-blur shrink-0">
-          <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-          <Button variant="ghost" size="icon" onClick={handleClose}>
-            <X size={20} />
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/8 px-5">
+          <h2 className="text-base font-semibold text-white">{title}</h2>
+          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-zinc-400 hover:bg-white/10 hover:text-white" onClick={handleClose}>
+            <X size={18} />
           </Button>
         </div>
 
@@ -228,7 +230,7 @@ export default function CreateProject({ onClose, mode }: CreateProjectWizardProp
         <div className="flex-1 overflow-hidden flex flex-row">
           
           {/* Left Panel - Settings */}
-          <div className="w-[320px] border-r border-border p-6 flex flex-col gap-8 overflow-y-auto bg-card/40">
+          <div className="flex w-[286px] flex-col gap-7 overflow-y-auto border-r border-white/8 bg-[#1f1f20] p-5">
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-muted-foreground mb-2">
@@ -249,7 +251,7 @@ export default function CreateProject({ onClose, mode }: CreateProjectWizardProp
               </div>
 
               {/* Model Configuration */}
-              <div className="space-y-4 pt-4 border-t border-border">
+              <div className="space-y-4 border-t border-white/8 pt-4">
                 <div className="flex items-center gap-2 text-sm text-foreground font-medium">
                   <Settings2 className="w-4 h-4" />
                   <span>模型配置</span>
@@ -313,9 +315,9 @@ export default function CreateProject({ onClose, mode }: CreateProjectWizardProp
           </div>
 
           {/* Right Panel - Content */}
-          <div className="flex-1 bg-muted/20 flex flex-col overflow-hidden">
+          <div className={cn("flex flex-1 flex-col overflow-hidden", pixelClass.modalContent)}>
              {/* Header with Actions */}
-             <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-background/50 shrink-0">
+             <div className="flex shrink-0 items-center justify-between border-b border-white/8 px-5 py-3.5">
                 <div className="flex items-center gap-2">
                    <h3 className="text-sm font-medium text-foreground">{contentLabel}</h3>
                    <Button 
@@ -350,7 +352,7 @@ export default function CreateProject({ onClose, mode }: CreateProjectWizardProp
                   value={data.novelText}
                   onChange={(e) => updateData({ novelText: e.target.value })}
                   placeholder={isScriptMode ? "粘贴小说内容，系统会先通过多 Agent 讨论并生成文字剧本初稿..." : "粘贴小说内容，系统会解析章节、角色、场景、分镜并进入画布项目..."}
-                  className="flex-1 bg-background border-border rounded-lg p-6 text-foreground font-mono text-sm focus:outline-none focus:border-primary/50 transition-colors resize-none leading-relaxed"
+                className="flex-1 resize-none rounded-xl border-white/10 bg-white/[0.035] p-5 font-mono text-sm leading-relaxed text-white transition-colors placeholder:text-zinc-600 focus:border-white/20 focus:outline-none"
                 />
              </div>
           </div>
