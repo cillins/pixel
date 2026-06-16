@@ -52,6 +52,29 @@ export class ProjectsRepository {
     });
   }
 
+  async findWorkspaceById(id: string, userId?: string | null) {
+    return this.prisma.projects.findFirst({
+      where: { id, deleted_at: null, ...(userId ? { user_id: userId } : {}) },
+      include: {
+        assets: {
+          where: { deleted_at: null },
+        },
+        episodes: {
+          where: { deleted_at: null },
+          orderBy: { order_index: 'asc' },
+        },
+        storyboards: {
+          where: { deleted_at: null },
+          orderBy: [{ episode_id: 'asc' }, { order_index: 'asc' }],
+        },
+        canvas_metadata: {
+          where: { deleted_at: null },
+          orderBy: [{ order_index: 'asc' }, { created_at: 'asc' }],
+        },
+      },
+    });
+  }
+
   async list(args: {
     userId?: string | null;
     skip: number;

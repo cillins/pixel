@@ -56,7 +56,7 @@ export class AssetsService {
   // ── Create (single) ──────────────────────────────────────────
 
   async addAsset(projectId: string, dto: CreateAssetDto) {
-    const id = randomUUID();
+    const id = dto.id ?? randomUUID();
     const extra = extractExtraData(dto.type, dto as Record<string, unknown>);
 
     // Dedup check: skip if same name + type already exists
@@ -97,7 +97,7 @@ export class AssetsService {
 
       const extra = extractExtraData(dto.type, dto as Record<string, unknown>);
       const row = await this.repo.create({
-        id: randomUUID(),
+        id: dto.id ?? randomUUID(),
         projectId,
         type: dto.type,
         name: dto.name,
@@ -286,6 +286,23 @@ export class AssetsService {
         const remapped = ids.map((id) => idMapping[id] ?? id);
         if (remapped.some((id, i) => id !== ids[i])) {
           updates.prop_ids = [...new Set(remapped)] as Prisma.InputJsonValue;
+        }
+      }
+
+      if (sb.asset_refs && Array.isArray(sb.asset_refs)) {
+        const refs = sb.asset_refs as Array<Record<string, unknown>>;
+        let changed = false;
+        const remappedRefs = refs.map((ref) => {
+          const rawId = ref.asset_id ?? ref.assetId ?? ref.id;
+          if (typeof rawId !== 'string' || !idMapping[rawId]) return ref;
+          changed = true;
+          return {
+            ...ref,
+            asset_id: idMapping[rawId],
+          };
+        });
+        if (changed) {
+          updates.asset_refs = remappedRefs as Prisma.InputJsonValue;
         }
       }
 

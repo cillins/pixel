@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Asset, Storyboard, Episode, ModuleType, AssetType, AssetId, StoryboardId, EpisodeId, ProjectData, GeneralCanvas, CanvasMetadata } from '@/types';
 import { logger } from '@/lib/utils/logger';
+import { repairStoryboard } from '@/lib/utils/structuredDataRepair';
 
 interface ProjectState {
   // Project Metadata
@@ -162,7 +163,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       defaultLLMModel: data.defaultLLMModel,
       assets: data.assets || [],
       episodes: data.episodes || [],
-      storyboards: data.storyboards || [],
+      storyboards: (data.storyboards || []).map(repairStoryboard),
       generalCanvases: mergedGeneralCanvases,
       canvasMetadata: canvasMetadata
     };
@@ -191,6 +192,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       sceneId: s.sceneId === id ? '' : s.sceneId,
       characterIds: s.characterIds.filter((charId) => charId !== id),
       propIds: s.propIds.filter((propId) => propId !== id),
+      assetRefs: s.assetRefs?.filter((ref) => ref.assetId !== id),
     }));
 
     // 3. Handle selection state
@@ -212,10 +214,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     };
   }),
 
-  setStoryboards: (storyboards) => set({ storyboards }),
-  addStoryboard: (storyboard) => set((state) => ({ storyboards: [...state.storyboards, storyboard] })),
+  setStoryboards: (storyboards) => set({ storyboards: storyboards.map(repairStoryboard) }),
+  addStoryboard: (storyboard) => set((state) => ({ storyboards: [...state.storyboards, repairStoryboard(storyboard)] })),
   updateStoryboard: (id, updates) => set((state) => ({
-    storyboards: state.storyboards.map((s) => (s.id === id ? { ...s, ...updates } : s)),
+    storyboards: state.storyboards.map((s) => (s.id === id ? repairStoryboard({ ...s, ...updates }) : s)),
   })),
   deleteStoryboard: (id) => set((state) => {
     const newStoryboards = state.storyboards.filter((s) => s.id !== id);

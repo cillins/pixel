@@ -118,7 +118,7 @@ export const MediaDisplayRenderer = memo(({
                         />
                     </div>
                 ) : isPlaceholder && isWorking ? (
-                    <NodeLoadingOverlay message="生成中..." accent={loadingAccent} />
+                    <NodeLoadingOverlay message="生成中..." accent={loadingAccent} kind={isVideoNode ? 'video' : 'image'} />
                 ) : (
                     <>
                         <div
@@ -144,7 +144,7 @@ export const MediaDisplayRenderer = memo(({
                                 onChange={handleUpload}
                             />
                         )}
-                        {isWorking && <NodeLoadingOverlay message="生成中..." accent={loadingAccent} />}
+                        {isWorking && <NodeLoadingOverlay message="生成中..." accent={loadingAccent} kind={isVideoNode ? 'video' : 'image'} />}
                     </>
                 )}
             </div>
@@ -249,7 +249,7 @@ export const MediaDisplayRenderer = memo(({
                 </div>
             )}
 
-            {isWorking && <NodeLoadingOverlay message="生成中..." accent={loadingAccent} />}
+            {isWorking && <NodeLoadingOverlay message="生成中..." accent={loadingAccent} kind={isVideoNode ? 'video' : 'image'} />}
 
             {/* Grid View Overlay */}
             {showImageGrid && ((images && images.length > 1) || (videoUris && videoUris.length > 1)) && (

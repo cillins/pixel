@@ -79,6 +79,7 @@ export class ProjectInitService {
         characters: Record<string, unknown>[];
         scenes: Record<string, unknown>[];
         props: Record<string, unknown>[];
+        storyboards?: Record<string, unknown>[];
       });
       if (assetDtos.length > 0) {
         await this.assets.batchAddAssets(projectId, assetDtos as any);
@@ -436,12 +437,12 @@ export class ProjectInitService {
       for (let idx = 0; idx < sbResult.storyboards.length; idx++) {
         const sb = sbResult.storyboards[idx];
         const charIds = this.resolveAssetIds(
-          (sb.character_list ?? sb.characterIds ?? []) as string[],
+          this.toStringArray(sb.character_list ?? sb.characterIds ?? sb.characters),
           knownAssets.characters,
           'name',
         );
         const propIds = this.resolveAssetIds(
-          (sb.prop_list ?? sb.propIds ?? []) as string[],
+          this.toStringArray(sb.prop_list ?? sb.propIds ?? sb.props),
           knownAssets.props,
           'name',
         );
@@ -449,13 +450,19 @@ export class ProjectInitService {
           String(sb.location ?? ''),
           knownAssets.scenes,
         );
+        const assetRefs = this.buildAssetRefs({
+          sceneId,
+          characterIds: charIds,
+          propIds,
+          source: sb,
+        });
 
         await this.prisma.storyboards.create({
           data: {
             id: `sb-${randomUUID()}`,
             project_id: projectId,
             episode_id: episodeId,
-            order_index: (sb.order as number) ?? idx + 1,
+            order_index: this.toPositiveInt(sb.order ?? sb.shot_number, idx + 1),
             shot: String(sb.shot_title ?? sb.shot ?? `Shot ${idx + 1}`),
             desc: String(sb.visual_description ?? sb.desc ?? ''),
             duration: String(sb.duration ?? '3s'),
@@ -463,6 +470,7 @@ export class ProjectInitService {
             scene_id: sceneId,
             character_ids: charIds.length > 0 ? (charIds as Prisma.InputJsonValue) : Prisma.JsonNull,
             prop_ids: propIds.length > 0 ? (propIds as Prisma.InputJsonValue) : Prisma.JsonNull,
+            asset_refs: assetRefs.length > 0 ? (assetRefs as Prisma.InputJsonValue) : Prisma.JsonNull,
             voiceover: sb.dialogue as string ?? sb.voiceover as string ?? null,
             audio_desc: sb.audio_description as string ?? sb.audioDesc as string ?? null,
             camera_movement: sb.camera_movement as string ?? null,
@@ -528,21 +536,24 @@ export class ProjectInitService {
     characters: Record<string, unknown>[];
     scenes: Record<string, unknown>[];
     props: Record<string, unknown>[];
+    storyboards?: Record<string, unknown>[];
   }) {
     const dtos: Array<Record<string, unknown>> = [];
+    const enrichedCharacters = this.enrichCharactersFromStoryboards(result.characters, result.storyboards ?? []);
     for (const c of result.characters) {
+      const enriched = enrichedCharacters.get(String(c.name ?? '')) ?? c;
       dtos.push({
         type: 'character',
-        id: String(c.id ?? randomUUID()),
-        name: String(c.name ?? 'Unknown'),
-        desc: String(c.desc ?? ''),
-        tags: (c.tags ?? []) as string[],
-        image_prompt: c.image_prompt as string | undefined,
-        age: c.age,
-        gender: c.gender,
-        role: c.role,
-        emotion: c.emotion,
-        appearance: c.appearance,
+        id: String(enriched.id ?? randomUUID()),
+        name: String(enriched.name ?? 'Unknown'),
+        desc: String(enriched.desc ?? ''),
+        tags: (enriched.tags ?? []) as string[],
+        image_prompt: enriched.image_prompt as string | undefined,
+        age: enriched.age,
+        gender: enriched.gender,
+        role: enriched.role,
+        emotion: enriched.emotion,
+        appearance: enriched.appearance,
       });
     }
     for (const s of result.scenes) {
@@ -572,6 +583,67 @@ export class ProjectInitService {
       });
     }
     return dtos;
+  }
+
+  private enrichCharactersFromStoryboards(
+    characters: Record<string, unknown>[],
+    storyboards: Record<string, unknown>[],
+  ): Map<string, Record<string, unknown>> {
+    const enriched = new Map<string, Record<string, unknown>>();
+    for (const character of characters) {
+      const name = String(character.name ?? '').trim();
+      if (!name) continue;
+
+      const related = storyboards
+        .filter((sb) => this.toStringArray(sb.character_list ?? sb.characterIds ?? sb.characters).some((item) => item === name))
+        .sort((a, b) => this.toPositiveInt(a.order ?? a.shot_number, 0) - this.toPositiveInt(b.order ?? b.shot_number, 0));
+
+      if (related.length === 0) {
+        enriched.set(name, character);
+        continue;
+      }
+
+      const visualSnippets = related
+        .map((sb) => String(sb.visual_description ?? sb.desc ?? '').trim())
+        .filter(Boolean)
+        .slice(0, 4);
+      const originalSnippets = related
+        .map((sb) => String(sb.original_text ?? '').trim())
+        .filter(Boolean)
+        .slice(0, 2);
+      const shotNames = related
+        .map((sb) => String(sb.shot_title ?? sb.shot ?? '').trim())
+        .filter(Boolean)
+        .slice(0, 6);
+
+      const existingDesc = String(character.desc ?? '').trim();
+      const isDefaultDesc = !existingDesc || existingDesc === `文本中出现的角色：${name}` || existingDesc === `Character ${name}`;
+      const existingAppearance = String(character.appearance ?? '').trim();
+      const existingPrompt = String(character.image_prompt ?? '').trim();
+      const role = String(character.role ?? '').trim();
+
+      const appearance = existingAppearance || visualSnippets.join('\n');
+      const desc = isDefaultDesc
+        ? [
+            `出现在 ${related.length} 个分镜中：${shotNames.join('、') || name}。`,
+            originalSnippets[0] ? `原文线索：${originalSnippets[0]}` : '',
+          ].filter(Boolean).join('\n')
+        : existingDesc;
+
+      const imagePrompt = existingPrompt || [
+        `${name}，角色设定图，白底，全身或半身，保持小说人物特征一致。`,
+        appearance,
+      ].filter(Boolean).join('\n');
+
+      enriched.set(name, {
+        ...character,
+        desc,
+        appearance,
+        image_prompt: imagePrompt,
+        role: role && role !== '配角' ? role : related.length >= 3 ? '主要角色' : role || '配角',
+      });
+    }
+    return enriched;
   }
 
   private async createEpisodes(
@@ -634,23 +706,29 @@ export class ProjectInitService {
       if (!episodeId) continue;
 
       const charIds = this.resolveAssetIds(
-        (sb.character_list ?? []) as string[],
+        this.toStringArray(sb.character_list ?? sb.characterIds ?? sb.characters),
         result.characters,
         'name',
       );
       const propIds = this.resolveAssetIds(
-        (sb.prop_list ?? []) as string[],
+        this.toStringArray(sb.prop_list ?? sb.propIds ?? sb.props),
         result.props,
         'name',
       );
       const sceneId = this.resolveSceneId(String(sb.location ?? ''), result.scenes);
+      const assetRefs = this.buildAssetRefs({
+        sceneId,
+        characterIds: charIds,
+        propIds,
+        source: sb,
+      });
 
       await this.prisma.storyboards.create({
         data: {
           id: `sb-${randomUUID()}`,
           project_id: projectId,
           episode_id: episodeId,
-          order_index: (sb.order as number) ?? idx + 1,
+          order_index: this.toPositiveInt(sb.order ?? sb.shot_number, idx + 1),
           shot: String(sb.shot_title ?? sb.shot ?? `Shot ${idx + 1}`),
           desc: String(sb.visual_description ?? sb.desc ?? ''),
           duration: String(sb.duration ?? '3s'),
@@ -658,6 +736,7 @@ export class ProjectInitService {
           scene_id: sceneId,
           character_ids: charIds.length > 0 ? (charIds as Prisma.InputJsonValue) : Prisma.JsonNull,
           prop_ids: propIds.length > 0 ? (propIds as Prisma.InputJsonValue) : Prisma.JsonNull,
+          asset_refs: assetRefs.length > 0 ? (assetRefs as Prisma.InputJsonValue) : Prisma.JsonNull,
           voiceover: sb.dialogue as string ?? sb.voiceover as string ?? null,
           audio_desc: sb.audio_description as string ?? sb.audioDesc as string ?? null,
           camera_movement: sb.camera_movement as string ?? null,
@@ -691,12 +770,88 @@ export class ProjectInitService {
     return [...new Set(ids)];
   }
 
+  private buildAssetRefs(args: {
+    sceneId: string | null;
+    characterIds: string[];
+    propIds: string[];
+    source?: Record<string, unknown>;
+  }): Array<Record<string, unknown>> {
+    const refs = new Map<string, Record<string, unknown>>();
+    const add = (
+      assetId: unknown,
+      type: string,
+      role: string,
+      weight = 1,
+      extra: Record<string, unknown> = {},
+    ) => {
+      const id = String(assetId ?? '').trim();
+      if (!id) return;
+      const key = `${type}:${id}:${role}`;
+      if (refs.has(key)) return;
+      refs.set(key, {
+        asset_id: id,
+        type,
+        role,
+        weight,
+        ...extra,
+      });
+    };
+
+    const sourceRefs = Array.isArray(args.source?.asset_refs)
+      ? args.source?.asset_refs as Array<Record<string, unknown>>
+      : Array.isArray(args.source?.assetRefs)
+        ? args.source?.assetRefs as Array<Record<string, unknown>>
+        : [];
+
+    for (const ref of sourceRefs) {
+      const assetId = ref.asset_id ?? ref.assetId ?? ref.id;
+      const type = String(ref.type ?? ref.asset_type ?? ref.assetType ?? 'other');
+      const role = String(ref.role ?? 'reference');
+      const weight = typeof ref.weight === 'number' ? ref.weight : Number(ref.weight ?? 1);
+      add(assetId, type, role, Number.isFinite(weight) ? weight : 1, {
+        media_id: ref.media_id ?? ref.mediaId ?? null,
+        media_url: ref.media_url ?? ref.mediaUrl ?? null,
+        media_type: ref.media_type ?? ref.mediaType ?? null,
+        media_index: ref.media_index ?? ref.mediaIndex ?? null,
+        source: ref.source ?? 'agent',
+      });
+    }
+
+    add(args.sceneId, 'scene', 'location', 1);
+    args.characterIds.forEach((id) => add(id, 'character', 'subject', 1));
+    args.propIds.forEach((id) => add(id, 'prop', 'key_prop', 0.85));
+
+    return [...refs.values()];
+  }
+
   private resolveSceneId(location: string, scenes: Record<string, unknown>[]): string | null {
     if (!location) return null;
     const match = scenes.find(
-      (s) => String(s.name ?? '') === location || String(s.location ?? '') === location,
+      (s) => {
+        const name = String(s.name ?? '');
+        const sceneLocation = String(s.location ?? '');
+        return name === location ||
+          sceneLocation === location ||
+          (!!name && (name.includes(location) || location.includes(name))) ||
+          (!!sceneLocation && (sceneLocation.includes(location) || location.includes(sceneLocation)));
+      },
     );
     return match?.id ? String(match.id) : null;
+  }
+
+  private toStringArray(value: unknown): string[] {
+    if (Array.isArray(value)) {
+      return value
+        .map((item) => String(item ?? '').trim())
+        .filter((item) => item.length > 0);
+    }
+    if (typeof value === 'string' && value.trim()) return [value.trim()];
+    return [];
+  }
+
+  private toPositiveInt(value: unknown, fallback: number): number {
+    const parsed = typeof value === 'number' ? value : Number.parseInt(String(value ?? ''), 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
   }
 
   private extractSubFields(type: string, data: Record<string, unknown>): Record<string, unknown> {

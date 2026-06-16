@@ -7,14 +7,19 @@
  * chapter splitting, prompt optimization, and style recommendation.
  */
 import { Injectable, Logger } from '@nestjs/common';
+import { jsonrepair } from 'jsonrepair';
 import { LlmChatService } from '../llm/llm-chat.service';
 import {
+  CharacterExtractionSchema,
   CharacterListSchema,
   ChapterListSchema,
   DeduplicationResultSchema,
   NovelSummarySchema,
+  PropExtractionSchema,
   PropListSchema,
+  SceneExtractionSchema,
   SceneListSchema,
+  StoryboardShotSchema,
   StoryboardListSchema,
   ScriptDiscussionSchema,
   ScreenplayDraftSchema,
@@ -349,7 +354,10 @@ ${currentText}`;
         const response = await this.llm.chat(prompt, msgContent, zodToJsonSchema(StoryboardListSchema, 'StoryboardList'));
         const data = response.parsed as Record<string, unknown> | null;
 
-        const shots = (data?.storyboards ?? []) as Record<string, unknown>[];
+        const rawShots = (data?.storyboards ?? []) as Record<string, unknown>[];
+        const shots = rawShots
+          .map((shot, index) => this.normalizeStoryboardShot(shot, allShots.length + index + 1))
+          .filter((shot): shot is Record<string, unknown> => Boolean(shot));
         isComplete = Boolean(data?.is_complete ?? true);
         const continuationContext = String(data?.continuation_context ?? '');
 
@@ -370,7 +378,10 @@ ${currentText}`;
       }
     }
 
-    return { storyboards: allShots, isComplete };
+    return {
+      storyboards: allShots.length > 0 ? allShots : this.buildFallbackStoryboards(novelText),
+      isComplete,
+    };
   }
 
   // ════════════════════════════════════════════════════════════
@@ -481,12 +492,207 @@ Respond in JSON format:
     if (!data) return { items: [], is_complete: true, continuation_context: '' };
 
     const rawItems = data[listKey];
-    const items = Array.isArray(rawItems) ? rawItems as Record<string, unknown>[] : [];
+    const items = Array.isArray(rawItems)
+      ? rawItems
+        .map((item) => this.normalizeAssetItem(item, listKey))
+        .filter((item): item is Record<string, unknown> => Boolean(item))
+      : [];
     return {
       items,
       is_complete: Boolean(data.is_complete ?? true),
       continuation_context: String(data.continuation_context ?? ''),
     };
+  }
+
+  private normalizeAssetItem(item: unknown, listKey: string): Record<string, unknown> | null {
+    const type =
+      listKey === 'characters' ? 'character' :
+      listKey === 'scenes' ? 'scene' :
+      listKey === 'props' ? 'prop' :
+      'asset';
+    const record = this.toRecord(item);
+    if (!record) return null;
+
+    const name = this.firstText(record.name, record.title, record.location, record.id);
+    if (!name) return null;
+
+    const desc = this.firstText(record.desc, record.description, record.summary, record.visual_description);
+    const tags = Array.isArray(record.tags) ? record.tags.map((tag) => String(tag)).filter(Boolean) : [];
+
+    if (type === 'character') {
+      const normalized = {
+        ...record,
+        name,
+        desc: desc || `文本中出现的角色：${name}`,
+        age: this.firstText(record.age, record.age_range) || '未知',
+        gender: this.firstText(record.gender, record.sex) || '未知',
+        role: this.firstText(record.role, record.role_type, record.identity) || '配角',
+        emotion: this.firstText(record.emotion, record.mood) || undefined,
+        appearance: this.firstText(record.appearance, record.look, record.visual, record.visual_description, record.description) || desc || '',
+        tags,
+        image_prompt: this.firstText(record.image_prompt, record.imagePrompt, record.prompt, record.visual_prompt) || '',
+      };
+      return CharacterExtractionSchema.parse(normalized);
+    }
+
+    if (type === 'scene') {
+      const normalized = {
+        ...record,
+        name,
+        desc: desc || `文本中出现的场景：${name}`,
+        location: this.firstText(record.location, record.place, record.name) || name,
+        environment_type: this.firstText(record.environment_type, record.environmentType, record.type) || undefined,
+        time_of_day: this.firstText(record.time_of_day, record.timeOfDay, record.time) || '',
+        weather: this.firstText(record.weather) || undefined,
+        atmosphere: this.firstText(record.atmosphere, record.mood) || '',
+        tags,
+        image_prompt: this.firstText(record.image_prompt, record.imagePrompt, record.prompt, record.visual_prompt) || '',
+      };
+      return SceneExtractionSchema.parse(normalized);
+    }
+
+    if (type === 'prop') {
+      const normalized = {
+        ...record,
+        name,
+        desc: desc || `文本中出现的重要道具：${name}`,
+        usage: this.firstText(record.usage, record.function, record.purpose) || '',
+        tags,
+        image_prompt: this.firstText(record.image_prompt, record.imagePrompt, record.prompt, record.visual_prompt) || '',
+      };
+      return PropExtractionSchema.parse(normalized);
+    }
+
+    return { ...record, name, desc };
+  }
+
+  private normalizeStoryboardShot(item: unknown, fallbackOrder: number): Record<string, unknown> | null {
+    const record = this.toRecord(item);
+    if (!record) return null;
+
+    const shotNumber = this.toPositiveInt(record.shot_number ?? record.order ?? record.index, fallbackOrder);
+    const title = this.firstText(record.shot_title, record.shot, record.title, record.name) || `Shot ${shotNumber}`;
+    const visualDescription = this.firstText(
+      record.visual_description,
+      record.desc,
+      record.description,
+      record.visual,
+      record.original_text,
+    );
+    const originalText = this.firstText(record.original_text, record.source_text, record.text);
+    const meaningfulText = visualDescription || originalText;
+
+    if (!meaningfulText && title === `Shot ${shotNumber}`) return null;
+
+    const normalized = {
+      ...record,
+      shot_number: shotNumber,
+      shot_title: title,
+      visual_description: meaningfulText || title,
+      dialogue: this.firstText(record.dialogue, record.voiceover, record.line) || undefined,
+      duration: this.firstText(record.duration) || '3s',
+      shot_type: this.firstText(record.shot_type, record.shotType, record.type) || '中景',
+      camera_movement: this.firstText(record.camera_movement, record.cameraMovement) || '固定',
+      camera_angle: this.firstText(record.camera_angle, record.cameraAngle) || '平视',
+      lens: this.firstText(record.lens) || '标准镜头',
+      focus: this.firstText(record.focus) || '深焦',
+      lighting: this.firstText(record.lighting) || '电影感光效',
+      color_style: this.firstText(record.color_style, record.colorStyle) || '电影感',
+      transition: this.firstText(record.transition) || '硬切',
+      audio_description: this.firstText(record.audio_description, record.audioDesc) || '',
+      character_list: this.toStringArray(record.character_list ?? record.characterIds ?? record.characters),
+      prop_list: this.toStringArray(record.prop_list ?? record.propIds ?? record.props),
+      location: this.firstText(record.location, record.scene, record.scene_name) || '',
+      time_of_day: this.firstText(record.time_of_day, record.timeOfDay, record.time) || '',
+      original_text: originalText || undefined,
+      merge_image_prompt: this.firstText(record.merge_image_prompt, record.mergeImagePrompt, record.image_prompt) || meaningfulText || title,
+      video_prompt: this.firstText(record.video_prompt, record.videoPrompt) || meaningfulText || title,
+    };
+
+    return StoryboardShotSchema.parse(normalized);
+  }
+
+  private buildFallbackStoryboards(text: string): Record<string, unknown>[] {
+    const chunks = text
+      .split(/(?<=[。！？!?])\s*/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .slice(0, 10);
+
+    return chunks.map((chunk, index) => ({
+      shot_number: index + 1,
+      shot_title: `分镜 ${index + 1}`,
+      visual_description: chunk,
+      dialogue: null,
+      duration: '3s',
+      shot_type: '中景',
+      camera_movement: '固定',
+      camera_angle: '平视',
+      lens: '标准镜头',
+      focus: '深焦',
+      lighting: '电影感光效',
+      color_style: '电影感',
+      transition: '硬切',
+      audio_description: '',
+      character_list: [],
+      prop_list: [],
+      location: '',
+      time_of_day: '',
+      original_text: chunk,
+      merge_image_prompt: chunk,
+      video_prompt: chunk,
+    }));
+  }
+
+  private toRecord(item: unknown): Record<string, unknown> | null {
+    if (typeof item === 'string') {
+      const parsed = this.parseStructuredString(item);
+      if (parsed) return parsed;
+      const name = item.trim();
+      return name ? { name } : null;
+    }
+    if (!item || typeof item !== 'object') return null;
+    return { ...(item as Record<string, unknown>) };
+  }
+
+  private parseStructuredString(value: string): Record<string, unknown> | null {
+    const text = value.trim();
+    if (!text || (!text.startsWith('{') && !text.startsWith('['))) return null;
+
+    const normalized = text
+      .replace(/\bNone\b/g, 'null')
+      .replace(/\bTrue\b/g, 'true')
+      .replace(/\bFalse\b/g, 'false');
+
+    try {
+      const parsed = JSON.parse(jsonrepair(normalized)) as unknown;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      return null;
+    }
+
+    return null;
+  }
+
+  private firstText(...values: unknown[]): string {
+    for (const value of values) {
+      if (typeof value === 'string' && value.trim()) return value.trim();
+      if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+    }
+    return '';
+  }
+
+  private toStringArray(value: unknown): string[] {
+    if (Array.isArray(value)) return value.map((item) => this.firstText(item)).filter(Boolean);
+    const text = this.firstText(value);
+    return text ? [text] : [];
+  }
+
+  private toPositiveInt(value: unknown, fallback: number): number {
+    const parsed = typeof value === 'number' ? value : Number.parseInt(String(value ?? ''), 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
   }
 
   private salvageSummary(response: LlmResponse): { title: string; summary: string } {

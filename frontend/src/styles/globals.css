@@ -107,4 +107,88 @@
       radial-gradient(circle at 50% 45%, rgba(255,255,255,0.08), transparent 36%),
       radial-gradient(circle at 50% 100%, rgba(255,255,255,0.04), transparent 34%);
   }
+
+  .pixel-loading-surface {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 58% 45%, rgb(var(--pixel-loading-accent, 34 211 238) / 0.13), transparent 30%),
+      linear-gradient(90deg, rgba(30,30,30,0.98), rgba(58,58,58,0.9), rgba(32,32,32,0.98));
+  }
+
+  .pixel-loading-surface::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0.34;
+    background-image: radial-gradient(circle, rgba(255,255,255,0.58) 1.2px, transparent 1.4px);
+    background-size: 24px 24px;
+    -webkit-mask-image: radial-gradient(ellipse at center, black 0%, black 42%, transparent 74%);
+    mask-image: radial-gradient(ellipse at center, black 0%, black 42%, transparent 74%);
+  }
+
+  .pixel-loading-surface::after {
+    content: "";
+    position: absolute;
+    inset: -24% -64%;
+    background:
+      linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255,255,255,0.03) 34%,
+        rgb(var(--pixel-loading-accent, 34 211 238) / 0.13) 45%,
+        rgba(255,255,255,0.26) 50%,
+        rgb(var(--pixel-loading-accent, 34 211 238) / 0.11) 55%,
+        rgba(255,255,255,0.035) 66%,
+        transparent 100%
+      );
+    filter: blur(1px);
+    transform: translateX(-42%);
+    animation: pixel-loading-sweep 1.85s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+  }
+
+  .pixel-loading-bar {
+    position: relative;
+    overflow: hidden;
+    background:
+      linear-gradient(90deg, #1596d4, #35c3f1 48%, #1596d4);
+  }
+
+  .pixel-loading-bar::after {
+    content: "";
+    position: absolute;
+    inset: 0 -36%;
+    background:
+      linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255,255,255,0.04) 34%,
+        rgba(255,255,255,0.46) 50%,
+        rgba(255,255,255,0.04) 66%,
+        transparent 100%
+      );
+    transform: translateX(-55%);
+    animation: pixel-loading-sweep 1.6s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+  }
+
+  .pixel-loading-vignette {
+    background:
+      radial-gradient(ellipse at center, transparent 0%, rgba(0,0,0,0.12) 56%, rgba(0,0,0,0.4) 100%),
+      linear-gradient(180deg, rgba(255,255,255,0.08), transparent 22%, transparent 78%, rgba(0,0,0,0.25));
+  }
+
+  @keyframes pixel-loading-sweep {
+    0% {
+      transform: translateX(-42%);
+      opacity: 0.2;
+    }
+    18% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(42%);
+      opacity: 0.75;
+    }
+  }
 }

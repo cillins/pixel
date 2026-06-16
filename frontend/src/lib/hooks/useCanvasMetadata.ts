@@ -1,72 +1,138 @@
 /**
- * Canvas Metadata Hook
+ * Canvas metadata hooks.
+ *
+ * This is the handwritten wrapper over the generated API client. Keep the
+ * generated files untouched; normalize responses here for canvas code.
  */
 
-import { useState, useCallback } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CanvasMetadataService } from '@/lib/api';
+import type { CanvasMetadata, CreateGeneralCanvasRequest } from '@/types';
 
-export interface CanvasMetadata {
-  id?: string;
-  projectId?: string;
-  projectName?: string;
-  lastSaved?: Date;
-  version?: string;
-  length?: number;
-  relatedEntityId?: string;
-  find?: (callback: (item: any) => boolean) => any;
-  [key: number]: any;
+type ApiResponse<T> = {
+  data?: T;
+};
+
+const canvasMetadataKeys = {
+  all: ['canvas-metadata'] as const,
+  project: (projectId: string, type?: string) =>
+    [...canvasMetadataKeys.all, 'project', projectId, type ?? 'all'] as const,
+  asset: (assetId: string) => [...canvasMetadataKeys.all, 'asset', assetId] as const,
+  storyboard: (storyboardId: string) => [...canvasMetadataKeys.all, 'storyboard', storyboardId] as const,
+};
+
+const responseData = <T,>(response: unknown, fallback: T): T => {
+  const data = (response as ApiResponse<T> | undefined)?.data;
+  return data ?? fallback;
+};
+
+export interface CanvasListQueryResult {
+  data: CanvasMetadata[] | undefined;
+  isLoading: boolean;
+  error: Error | null;
+  refetch: () => Promise<unknown>;
 }
 
 export interface CanvasQueryResult {
-  data: CanvasMetadata | null;
+  data: CanvasMetadata | null | undefined;
   isLoading: boolean;
   error: Error | null;
-  refetch: () => Promise<void>;
+  refetch: () => Promise<unknown>;
 }
 
-export const useCanvasMetadata = (): CanvasQueryResult => {
-  const [metadata, setMetadata] = useState<CanvasMetadata | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-
-  const refetch = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 100));
-      setMetadata({});
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err : new Error('Unknown error'));
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+export const useProjectCanvases = (
+  projectId: string,
+  type?: string,
+): CanvasListQueryResult => {
+  const query = useQuery({
+    queryKey: canvasMetadataKeys.project(projectId, type),
+    enabled: !!projectId,
+    queryFn: async () => {
+      const response = await CanvasMetadataService.listProjectCanvases(projectId, type, false);
+      return responseData<CanvasMetadata[]>(response, []);
+    },
+  });
 
   return {
-    data: metadata,
-    isLoading,
-    error,
-    refetch,
+    data: query.data,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
   };
 };
 
-// Alias hooks for backward compatibility
-export const useProjectCanvases = (_projectId: string, _type?: string): CanvasQueryResult => useCanvasMetadata();
-export const useAssetCanvas = (_assetId: string | null): CanvasQueryResult => useCanvasMetadata();
-export const useStoryboardCanvas = (_storyboardId: string | null): CanvasQueryResult => useCanvasMetadata();
+export const useAssetCanvas = (assetId: string | null): CanvasQueryResult => {
+  const query = useQuery({
+    queryKey: assetId ? canvasMetadataKeys.asset(assetId) : [...canvasMetadataKeys.all, 'asset', 'none'],
+    enabled: !!assetId,
+    queryFn: async () => {
+      const response = await CanvasMetadataService.getAssetCanvas(assetId!);
+      return responseData<CanvasMetadata | null>(response, null);
+    },
+  });
+
+  return {
+    data: query.data,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+};
+
+export const useStoryboardCanvas = (storyboardId: string | null): CanvasQueryResult => {
+  const query = useQuery({
+    queryKey: storyboardId ? canvasMetadataKeys.storyboard(storyboardId) : [...canvasMetadataKeys.all, 'storyboard', 'none'],
+    enabled: !!storyboardId,
+    queryFn: async () => {
+      const response = await CanvasMetadataService.getStoryboardCanvas(storyboardId!);
+      return responseData<CanvasMetadata | null>(response, null);
+    },
+  });
+
+  return {
+    data: query.data,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+};
 
 export interface CreateCanvasMutationResult {
-  mutate: (variables?: any, options?: any) => void;
-  mutateAsync: (variables?: any, options?: any) => Promise<any>;
+  mutate: (
+    variables: { projectId: string; data: CreateGeneralCanvasRequest },
+    options?: {
+      onSuccess?: (data: CanvasMetadata) => void;
+      onError?: (error: Error) => void;
+    },
+  ) => void;
+  mutateAsync: (variables: { projectId: string; data: CreateGeneralCanvasRequest }) => Promise<CanvasMetadata>;
   isLoading: boolean;
   error: Error | null;
-  data: any;
+  data: CanvasMetadata | undefined;
 }
 
-export const useCreateGeneralCanvas = (): CreateCanvasMutationResult => ({
-  mutate: () => {},
-  mutateAsync: async () => ({} as any),
-  isLoading: false,
-  error: null,
-  data: null,
-});
+export const useCreateGeneralCanvas = (): CreateCanvasMutationResult => {
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async ({ projectId, data }: { projectId: string; data: CreateGeneralCanvasRequest }) => {
+      const response = await CanvasMetadataService.createGeneralCanvas(projectId, data);
+      return responseData<CanvasMetadata>(response, {} as CanvasMetadata);
+    },
+    onSuccess: (_canvas, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: canvasMetadataKeys.project(variables.projectId, 'general'),
+      });
+      queryClient.invalidateQueries({
+        queryKey: canvasMetadataKeys.project(variables.projectId),
+      });
+    },
+  });
+
+  return {
+    mutate: mutation.mutate,
+    mutateAsync: mutation.mutateAsync,
+    isLoading: mutation.isPending,
+    error: mutation.error,
+    data: mutation.data,
+  };
+};

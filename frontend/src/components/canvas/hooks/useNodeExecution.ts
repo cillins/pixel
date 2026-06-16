@@ -6,6 +6,7 @@ import { useCanvasActionContext } from '../CanvasContext';
 import { useProjectStore } from '@lib/store/project';
 import { getExecutionStrategy, ExecutionContext } from '../services/execution';
 import { logger } from '@/lib/utils/logger';
+import { collectNodeText } from '../utils';
 
 // Helper to get input nodes based on edges
 const getInputNodes = (nodeId: string, nodes: AppNodeType[], edges: Edge[]): Node<AppNodeData, 'appNode'>[] => {
@@ -45,18 +46,7 @@ export function useNodeExecution() {
             const upstreamTexts = inputs.map(n => {
                 if (n.type !== 'appNode') return null;
                 const data = n.data;
-                
-                if (data.type === 'PROMPT_INPUT') return data.prompt;
-                if (data.type === 'PROMPT_GENERATOR') return data.prompt;
-                if (data.type === 'LYRICS_GENERATOR') return data.lyrics || data.prompt;
-                if (data.type === 'VIDEO_ANALYZER') return data.analysis;
-                // INFO_DISPLAY nodes: Only used for visual connection indication
-                // They don't pass any information to downstream nodes
-                // Downstream nodes will use their own prompts
-                if (data.type === 'INFO_DISPLAY') {
-                    return null;
-                }
-                return null;
+                return collectNodeText(data);
             }).filter((t): t is string => !!t && t.trim().length > 0);
 
             // Construct prompt:

@@ -4,6 +4,7 @@ import { Edge } from '@xyflow/react';
 import { canvasCache } from '@/lib/utils/canvasCache';
 import { CanvasMetadata } from '@/types';
 import { logger } from '@/lib/utils/logger';
+import { repairCanvasNodes } from '@/lib/utils/structuredDataRepair';
 
 const DB_NAME = 'canvas_db';
 const DB_VERSION = 1;
@@ -82,12 +83,18 @@ export const saveCanvasStateToStorage = async (
     projectId?: string,
     metadata?: CanvasMetadata
 ) => {
+    const repairedNodes = repairCanvasNodes(data.nodes);
+    const repairedData = {
+        ...data,
+        nodes: repairedNodes,
+    };
+
     // Strategy: Optimistic Local Save + Async Server Save + Cache Update
     
     // 1. Save to Local First (Optimistic)
     // We await this to ensure local persistence works.
     // Note: saveToLocal handles its own errors internally and logs warnings.
-    await saveToLocal(key, data);
+    await saveToLocal(key, repairedData);
 
     // 2. Update Cache
     // If metadata is provided, update the cache with the latest data
@@ -96,8 +103,8 @@ export const saveCanvasStateToStorage = async (
             canvasCache.set(key, {
                 metadata,
                 content: {
-                    nodes: data.nodes,
-                    edges: data.edges
+                    nodes: repairedData.nodes,
+                    edges: repairedData.edges
                 }
             });
         } catch (e) {
@@ -110,8 +117,8 @@ export const saveCanvasStateToStorage = async (
         await DefaultService.saveCanvasState({
             id: key,
             projectId: projectId,
-            nodes: data.nodes as any[],
-            connections: data.edges.map(e => ({
+            nodes: repairedData.nodes as any[],
+            connections: repairedData.edges.map(e => ({
                 id: e.id,
                 source: e.source,
                 target: e.target,
@@ -120,7 +127,7 @@ export const saveCanvasStateToStorage = async (
                 type: e.type,
                 data: e.data
             })),
-            history: data.history || [],
+            history: repairedData.history || [],
             updatedAt: Date.now()
         });
     } catch (e) {
@@ -140,8 +147,9 @@ export const loadCanvasStateFromStorage = async <T>(
     // 1. Check Cache First
     const cached = canvasCache.get(key);
     if (cached) {
+        const nodes = repairCanvasNodes(cached.content.nodes || []);
         return {
-            nodes: cached.content.nodes,
+            nodes,
             edges: cached.content.edges,
             history: []
         } as T;
@@ -164,7 +172,7 @@ export const loadCanvasStateFromStorage = async <T>(
             }));
 
             const canvasData = {
-                nodes: serverData.nodes || [],
+                nodes: repairCanvasNodes(serverData.nodes || []),
                 edges: edges,
                 history: serverData.history || []
             } as T;
@@ -175,7 +183,7 @@ export const loadCanvasStateFromStorage = async <T>(
                     canvasCache.set(key, {
                         metadata,
                         content: {
-                            nodes: serverData.nodes || [],
+                            nodes: (canvasData as any).nodes || [],
                             edges: edges
                         }
                     });
@@ -192,11 +200,17 @@ export const loadCanvasStateFromStorage = async <T>(
 
     // 4. Fallback to Local
     const localData = await loadFromLocal<T>(key);
+    const repairedLocalData = localData && (localData as any).nodes
+        ? ({
+            ...(localData as any),
+            nodes: repairCanvasNodes((localData as any).nodes || []),
+        } as T)
+        : localData;
     
     // 5. Cache Local Data if Available
-    if (localData && metadata) {
+    if (repairedLocalData && metadata) {
         try {
-            const typedData = localData as any;
+            const typedData = repairedLocalData as any;
             canvasCache.set(key, {
                 metadata,
                 content: {
@@ -209,5 +223,5 @@ export const loadCanvasStateFromStorage = async <T>(
         }
     }
     
-    return localData;
+    return repairedLocalData;
 };

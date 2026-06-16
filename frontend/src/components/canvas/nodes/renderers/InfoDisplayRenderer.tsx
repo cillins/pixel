@@ -18,6 +18,13 @@ export const InfoDisplayRenderer = ({ data, title }: InfoDisplayRendererProps) =
     const containerRef = useRef<HTMLDivElement>(null);
     const [mediaLoaded, setMediaLoaded] = useState(false);
     const [copiedPrompt, setCopiedPrompt] = useState<string | null>(null);
+    const typeLabel =
+        info.type === 'storyboard' ? '分镜' :
+        info.type === 'character' ? '角色' :
+        info.type === 'scene' ? '场景' :
+        info.type === 'prop' ? '道具' :
+        info.type === 'audio' ? '音频' :
+        info.type || '未知';
     
     // Check if content is loading (placeholder state)
     const isLoading = !info.name && !title;
@@ -72,7 +79,7 @@ export const InfoDisplayRenderer = ({ data, title }: InfoDisplayRendererProps) =
             <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">类型</span>
-                    <span className="text-xs text-muted-foreground capitalize">{info.type || '未知'}</span>
+	                    <span className="text-xs text-muted-foreground capitalize">{typeLabel}</span>
                 </div>
             </div>
 
@@ -103,6 +110,37 @@ export const InfoDisplayRenderer = ({ data, title }: InfoDisplayRendererProps) =
                             <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap">{info.appearance}</p>
                         </div>
                     )}
+                    {info.appearanceSummary && !info.appearance && (
+                        <div className="col-span-2 flex flex-col gap-1">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">出现线索</span>
+                            <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap">{info.appearanceSummary}</p>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {Array.isArray(info.relatedStoryboards) && info.relatedStoryboards.length > 0 && (
+                <div className="flex flex-col gap-2 p-3 bg-white/5 rounded-lg border border-white/5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">关联分镜</span>
+                    <div className="flex flex-col gap-2">
+                        {info.relatedStoryboards.slice(0, 6).map((storyboard: any) => (
+                            <div key={storyboard.id || `${storyboard.order}-${storyboard.shot}`} className="rounded-md border border-white/5 bg-black/15 px-2.5 py-2">
+                                <div className="flex items-center gap-2 text-xs text-zinc-200">
+                                    <span className="text-zinc-500">#{storyboard.order}</span>
+                                    <span className="font-medium">{storyboard.shot}</span>
+                                </div>
+                                {storyboard.desc && (
+                                    <p className="mt-1 line-clamp-2 text-[11px] leading-5 text-zinc-500">{storyboard.desc}</p>
+                                )}
+                                {(storyboard.location || storyboard.time) && (
+                                    <div className="mt-1 flex gap-2 text-[10px] text-zinc-600">
+                                        {storyboard.location && <span>{storyboard.location}</span>}
+                                        {storyboard.time && <span>{storyboard.time}</span>}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
                 </div>
             )}
             
@@ -135,9 +173,15 @@ export const InfoDisplayRenderer = ({ data, title }: InfoDisplayRendererProps) =
                 <div className="flex flex-col gap-3">
                     <div className="grid grid-cols-2 gap-3 p-3 bg-white/5 rounded-lg border border-white/5">
                         {info.shot && (
+                            <div className="col-span-2 flex flex-col gap-1">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">镜头</span>
+                                <span className="text-xs text-muted-foreground">{info.shot}</span>
+                            </div>
+                        )}
+                        {(info.shotType || (info.type && info.type !== 'storyboard')) && (
                             <div className="flex flex-col gap-1">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">景别</span>
-                                <span className="text-xs text-muted-foreground">{info.shot}</span>
+                                <span className="text-xs text-muted-foreground">{info.shotType || info.type}</span>
                             </div>
                         )}
                         {info.duration && (

@@ -1,4 +1,4 @@
-import { AppNodeType, NodeType, InputAsset } from '../types/node';
+import { AppNodeData, AppNodeType, NodeType, InputAsset } from '../types/node';
 import { 
     Plus, Type, Image as ImageIcon, Film, Mic2, ScanFace, Brush, Info, Sparkles, ScrollText
 } from 'lucide-react';
@@ -122,6 +122,89 @@ export const buildComprehensiveStoryboardPrompt = (assetInfo: any): string => {
         });
     }
 
+    return parts.join('\n');
+};
+
+const isFilledString = (value: unknown): value is string =>
+    typeof value === 'string' && value.trim().length > 0;
+
+const toStringArray = (value: unknown): string[] => {
+    if (Array.isArray(value)) {
+        return value.filter(isFilledString);
+    }
+    return isFilledString(value) ? [value] : [];
+};
+
+const uniq = (values: string[]) => Array.from(new Set(values.filter(isFilledString)));
+
+const getAssetInfo = (data: Partial<AppNodeData>): Record<string, unknown> => {
+    const info = data.assetInfo;
+    return info && typeof info === 'object' ? info as Record<string, unknown> : {};
+};
+
+export const collectNodeImages = (data: Partial<AppNodeData>): string[] => {
+    const assetInfo = getAssetInfo(data);
+    return uniq([
+        ...toStringArray(data.croppedFrame),
+        ...toStringArray(data.image),
+        ...toStringArray(data.images),
+        ...toStringArray(assetInfo.imageUrl),
+        ...toStringArray(assetInfo.image),
+        ...toStringArray(assetInfo.coverUrl),
+        ...toStringArray(assetInfo.thumbnail),
+        ...toStringArray(assetInfo.imageUrls),
+        ...toStringArray(assetInfo.images),
+    ]);
+};
+
+export const collectNodeVideos = (data: Partial<AppNodeData>): string[] => {
+    const assetInfo = getAssetInfo(data);
+    return uniq([
+        ...toStringArray(data.videoUri),
+        ...toStringArray(data.videoUris),
+        ...toStringArray(assetInfo.videoUrl),
+        ...toStringArray(assetInfo.videoUri),
+        ...toStringArray(assetInfo.videoUrls),
+        ...toStringArray(assetInfo.videos),
+    ]);
+};
+
+export const collectNodeAudios = (data: Partial<AppNodeData>): string[] => {
+    const assetInfo = getAssetInfo(data);
+    return uniq([
+        ...toStringArray(data.audioUri),
+        ...toStringArray(assetInfo.audioUrl),
+        ...toStringArray(assetInfo.audioUri),
+        ...toStringArray(assetInfo.audioUrls),
+        ...toStringArray(assetInfo.audios),
+    ]);
+};
+
+export const collectNodeText = (data: Partial<AppNodeData>): string | null => {
+    const assetInfo = getAssetInfo(data);
+    const parts = [
+        data.prompt,
+        data.inputPrompt,
+        data.userPrompt,
+        data.lyrics,
+        data.analysis,
+        data.content,
+        assetInfo.name,
+        assetInfo.title,
+        assetInfo.type,
+        assetInfo.shot,
+        assetInfo.desc,
+        assetInfo.description,
+        assetInfo.appearance,
+        assetInfo.clothing,
+        assetInfo.personality,
+        assetInfo.imagePrompt,
+        assetInfo.mergeImagePrompt,
+        assetInfo.videoPrompt,
+        assetInfo.originalText,
+    ].filter(isFilledString);
+
+    if (parts.length === 0) return null;
     return parts.join('\n');
 };
 

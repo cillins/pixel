@@ -4,6 +4,7 @@ import { Node } from '@xyflow/react';
 import { useModelStore } from '@lib/store/modelStore';
 import { extractLastFrame, urlToBase64, analyzeVideo, orchestrateVideoPrompt, generateImage } from './canvasService';
 import { logger } from '@/lib/utils/logger';
+import { collectNodeAudios, collectNodeImages, collectNodeVideos } from '../utils';
 
 type AppNode = Node<AppNodeData, 'appNode'>;
 
@@ -30,11 +31,12 @@ export const processDefaultVideoGen = async (
     // Collect all image inputs and sort by Y position (Top -> Bottom)
     // Top image = First Frame, Bottom image = Last Frame
     const imageInputs = inputs
-        .filter(n => n.data.image || n.data.croppedFrame)
-        .sort((a, b) => a.position.y - b.position.y);
+        .map(n => ({ node: n, images: collectNodeImages(n.data) }))
+        .filter(item => item.images.length > 0)
+        .sort((a, b) => a.node.position.y - b.node.position.y);
+    const images = imageInputs.flatMap(item => item.images);
     
-    if (imageInputs.length > 0) {
-        const images = imageInputs.map(n => n.data.croppedFrame || n.data.image || "");
+    if (images.length > 0) {
         inputImageForGeneration = images[0] || null;
         
         if (images.length > 1) {
@@ -43,23 +45,18 @@ export const processDefaultVideoGen = async (
     }
 
     // Collect all video inputs (e.g. for wan2.6 r2v which supports multiple videos)
-    const videoInputs: string[] = [];
-    inputs.forEach(n => {
-        if (n.data.videoUri) {
-            videoInputs.push(n.data.videoUri);
-        }
-    });
+    const videoInputs = inputs.flatMap(n => collectNodeVideos(n.data));
 
     // Collect audio input
-    const audioInput = inputs.find(n => n.data.audioUri);
+    const audioInput = inputs.flatMap(n => collectNodeAudios(n.data))[0];
 
     return {
         finalPrompt: prompt,
         videoInput: videoInputs.length > 0 ? videoInputs : null,
         inputImageForGeneration,
         referenceImages,
-        audioUrl: audioInput?.data.audioUri || null,
-        generationMode: imageInputs.length > 1 ? 'FIRST_LAST_FRAME' : 'DEFAULT'
+        audioUrl: audioInput || null,
+        generationMode: images.length > 1 ? 'FIRST_LAST_FRAME' : 'DEFAULT'
     };
 };
 
@@ -77,11 +74,12 @@ export const processStoryContinuator = async (
     // We do NOT want to pass the raw video bytes as `videoInput` because that triggers
     // Veo's "Video Editing" or "Masking" mode, which is not what we want for linear story extension.
     
-    const videoNode = inputs.find(n => n.data.videoUri || n.data.videoMetadata);
+    const videoNode = inputs.find(n => collectNodeVideos(n.data).length > 0 || n.data.videoMetadata);
     
-    if (videoNode && videoNode.data.videoUri) {
+    if (videoNode) {
          try {
-             let videoSrc = videoNode.data.videoUri;
+             let videoSrc = collectNodeVideos(videoNode.data)[0] || videoNode.data.videoUri;
+             if (!videoSrc) throw new Error('Missing video source');
              // Ensure we have a base64 source for frame extraction (canvas needs it, or cross-origin blob)
              if (videoSrc.startsWith('http')) {
                  videoSrc = await urlToBase64(videoSrc); 
@@ -113,8 +111,7 @@ export const processFrameWeaver = async (
 ): Promise<StrategyResult> => {
     const inputImages: string[] = [];
     inputs.forEach(n => {
-        if (n.data.croppedFrame) inputImages.push(n.data.croppedFrame);
-        else if (n.data.image) inputImages.push(n.data.image);
+        inputImages.push(...collectNodeImages(n.data));
     });
 
     let finalPrompt = prompt;
@@ -147,10 +144,11 @@ export const processSceneDirector = async (
     let upstreamContextStyle = "";
 
     // 1. Get Style Context from Upstream Video (if any)
-    const videoInputNode = inputs.find(n => n.data.videoUri);
-    if (videoInputNode && videoInputNode.data.videoUri) {
+    const videoInputNode = inputs.find(n => collectNodeVideos(n.data).length > 0);
+    const videoInput = videoInputNode ? collectNodeVideos(videoInputNode.data)[0] : undefined;
+    if (videoInput) {
         try {
-            let vidData = videoInputNode.data.videoUri;
+            let vidData = videoInput;
             if (vidData.startsWith('http')) vidData = await urlToBase64(vidData);
             upstreamContextStyle = await analyzeVideo(vidData, "Analyze the visual style, lighting, composition, and color grading briefly.", modelConfig?.llmModel);
         } catch (e) { /* Ignore analysis failure */ }
@@ -160,19 +158,13 @@ export const processSceneDirector = async (
     if (node.data.croppedFrame) {
         inputImageForGeneration = node.data.croppedFrame;
     } else {
-        const cropSource = inputs.find(n => n.data.croppedFrame);
-        if (cropSource) {
-            inputImageForGeneration = cropSource.data.croppedFrame!;
-        } else {
-             // Fallback to normal image if no crop found
-             const imgSource = inputs.find(n => n.data.image);
-             if (imgSource) inputImageForGeneration = imgSource.data.image!;
-             
-             if (!inputImageForGeneration && videoInputNode) {
-                  try {
-                       inputImageForGeneration = await extractLastFrame(videoInputNode.data.videoUri!);
-                  } catch (e) {}
-             }
+        const imageSource = inputs.find(n => collectNodeImages(n.data).length > 0);
+        if (imageSource) {
+            inputImageForGeneration = collectNodeImages(imageSource.data)[0];
+        } else if (videoInput) {
+            try {
+                inputImageForGeneration = await extractLastFrame(videoInput);
+            } catch (e) {}
         }
     }
 
@@ -239,18 +231,19 @@ export const processCharacterRef = async (
     modelConfig?: { llmModel?: string; imageModel?: string; }
 ): Promise<StrategyResult> => {
     // 1. Identify Sources
-    const videoSource = inputs.find(n => n.data.videoUri);
-    const imageSource = inputs.find(n => n.data.image);
+    const videoSource = inputs.find(n => collectNodeVideos(n.data).length > 0);
+    const imageSource = inputs.find(n => collectNodeImages(n.data).length > 0);
     
     // Fallback: If no image source, check for inputs that have image data (maybe prompts that generated images)
-    const characterImage = imageSource?.data.image || inputs.find(n => n.data.image)?.data.image || null;
+    const characterImage = imageSource ? collectNodeImages(imageSource.data)[0] : null;
 
     let motionDescription = "";
 
     // 2. Analyze Video Motion (if available)
-    if (videoSource?.data.videoUri) {
+    const motionVideo = videoSource ? collectNodeVideos(videoSource.data)[0] : undefined;
+    if (motionVideo) {
         try {
-            let vidData = videoSource.data.videoUri;
+            let vidData = motionVideo;
             if (vidData.startsWith('http')) vidData = await urlToBase64(vidData);
             
             // Ask Gemini to extract purely the motion/action, ignoring the original character's identity

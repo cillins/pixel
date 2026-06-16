@@ -74,6 +74,57 @@ describe('ScriptService', () => {
       expect(pipeline.runSummarization).toHaveBeenCalled();
       expect(pipeline.runExtractionFanout).toHaveBeenCalled();
     });
+
+    it('normalizes string extraction items before assigning ids', async () => {
+      pipeline.runExtractionFanout.mockResolvedValueOnce({
+        characters: ['范慎'] as any,
+        scenes: ['澹州港'] as any,
+        props: ['竹杖'] as any,
+      });
+
+      const result = await service.analyze(
+        { novel_text: '范慎来到澹州港，手里握着竹杖。' } as any,
+        undefined,
+      );
+
+      const character = result.characters[0] as Record<string, unknown>;
+      expect(character).toMatchObject({ name: '范慎', desc: '' });
+      expect(character.id).toEqual(expect.any(String));
+      expect(result.scenes[0]).toMatchObject({ name: '澹州港', location: '澹州港' });
+      expect(result.props[0]).toMatchObject({ name: '竹杖', desc: '' });
+    });
+
+    it('keeps storyboard shots attached to their source chapters', async () => {
+      pipeline.runStoryboardSplitting
+        .mockResolvedValueOnce({
+          storyboards: [{ shot_number: 1, shot_title: '第一镜', visual_description: '第一章画面' }],
+          isComplete: true,
+        } as any)
+        .mockResolvedValueOnce({
+          storyboards: [{ shot_number: 1, shot_title: '第二镜', visual_description: '第二章画面' }],
+          isComplete: true,
+        } as any);
+
+      const result = await service.analyze(
+        {
+          novel_text: '第一章 开始\n范慎来到港口。\n\n第二章 继续\n范慎进入城中。',
+        } as any,
+        undefined,
+      );
+
+      expect(result.chapters).toHaveLength(2);
+      expect(result.storyboards).toHaveLength(2);
+      expect(result.storyboards[0]).toMatchObject({
+        chapter_id: (result.chapters?.[0] as any).id,
+        chapter_order: 1,
+        order: 1,
+      });
+      expect(result.storyboards[1]).toMatchObject({
+        chapter_id: (result.chapters?.[1] as any).id,
+        chapter_order: 2,
+        order: 1,
+      });
+    });
   });
 
   describe('summary', () => {

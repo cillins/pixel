@@ -180,6 +180,7 @@ model storyboards {
   scene_id           String?
   character_ids      Json?
   prop_ids           Json?
+  asset_refs         Json?
   voiceover          String?
   audio_desc         String?
   audio_url          String?

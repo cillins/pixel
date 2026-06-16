@@ -1,10 +1,10 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { AppNodeType, NodeType, NodeStatus } from '../types/node';
+import { AppNodeType } from '../types/node';
 import { useProjectStore } from '@/lib/store/project';
 import { useCanvasContext } from '../CanvasContext';
 import { loadCanvasStateFromStorage } from '../services/storage';
-import { useReactFlow, Edge } from '@xyflow/react';
+import { Edge } from '@xyflow/react';
 import { useCanvasStore } from '@/lib/store/canvas';
 import { 
     useProjectCanvases, 
@@ -28,76 +28,45 @@ export const useCanvasInitialization = ({
     setEdges,
     getStorageKey
 }: UseCanvasInitializationProps) => {
-    const { assets, storyboards, projectId } = useProjectStore(
-        useShallow((s) => ({ assets: s.assets, storyboards: s.storyboards, projectId: s.id }))
+    const { projectId } = useProjectStore(
+        useShallow((s) => ({ projectId: s.id }))
     );
     const { initialAssetId, initialStoryboardId } = useCanvasContext();
-    const { setCenter } = useReactFlow();
     const setGenerationHistory = useCanvasStore(state => state.setGenerationHistory);
+
+    // Active canvas id semantics:
+    // - main: canvas metadata id
+    // - asset/storyboard: related entity id (asset id / storyboard id)
+    const [activeCanvasId, setActiveCanvasId] = useState<string | null>(
+        initialAssetId ?? initialStoryboardId ?? null
+    );
+    const [activeCanvasType, setActiveCanvasType] = useState<'main' | 'asset' | 'storyboard'>(
+        initialAssetId ? 'asset' : initialStoryboardId ? 'storyboard' : 'main'
+    );
+    const [isCanvasLoaded, setIsCanvasLoaded] = useState(false);
 
     // Query canvas metadata using new hooks
     const { data: generalCanvases, isLoading: isLoadingGeneral } = useProjectCanvases(
         projectId || '', 
         'general'
     );
-    const { data: assetCanvas, isLoading: isLoadingAsset } = useAssetCanvas(
-        initialAssetId || null
+    const { data: assetCanvas } = useAssetCanvas(
+        activeCanvasType === 'asset' ? activeCanvasId : initialAssetId || null
     );
-    const { data: storyboardCanvas, isLoading: isLoadingStoryboard } = useStoryboardCanvas(
-        initialStoryboardId || null
+    const { data: storyboardCanvas } = useStoryboardCanvas(
+        activeCanvasType === 'storyboard' ? activeCanvasId : initialStoryboardId || null
     );
     const { mutate: createGeneralCanvas } = useCreateGeneralCanvas();
     const createGeneralCanvasRef = useRef(createGeneralCanvas);
     createGeneralCanvasRef.current = createGeneralCanvas;
 
     // Refs for init effect: read latest in init without re-running when workspace/canvas list updates (avoids max update depth on new project)
-    const assetsRef = useRef(assets);
-    const storyboardsRef = useRef(storyboards);
     const generalCanvasesRef = useRef(generalCanvases);
     const assetCanvasRef = useRef(assetCanvas);
     const storyboardCanvasRef = useRef(storyboardCanvas);
-    assetsRef.current = assets;
-    storyboardsRef.current = storyboards;
     generalCanvasesRef.current = generalCanvases;
     assetCanvasRef.current = assetCanvas;
     storyboardCanvasRef.current = storyboardCanvas;
-
-    // Determine initial canvas - prioritize general canvas
-    // Use useMemo to avoid recreating on every render
-    const initialCanvas = useMemo(() => {
-        log.log('Computing initial canvas:', {
-            initialAssetId,
-            initialStoryboardId,
-            generalCanvasesCount: generalCanvases?.length || 0,
-            firstCanvasId: generalCanvases?.[0]?.id,
-            projectId,
-            assetCanvas: assetCanvas?.id,
-            storyboardCanvas: storyboardCanvas?.id
-        });
-        
-        // If explicitly passed initial IDs, use them
-        if (initialAssetId && assetCanvas) {
-            return { id: assetCanvas.id, type: 'asset' as const, metadata: assetCanvas };
-        }
-        if (initialStoryboardId && storyboardCanvas) {
-            return { id: storyboardCanvas.id, type: 'storyboard' as const, metadata: storyboardCanvas };
-        }
-        
-        // Otherwise, use first general canvas
-        if (generalCanvases && generalCanvases.length && generalCanvases.length > 0) {
-            log.log('Using first general canvas:', generalCanvases[0].id);
-            return { id: generalCanvases[0].id, type: 'main' as const, metadata: generalCanvases[0] };
-        }
-        
-        // If no general canvas exists, return null (will create one in useEffect)
-        log.log('No general canvas found, will create default');
-        return { id: null, type: 'main' as const, metadata: null };
-    }, [initialAssetId, initialStoryboardId, generalCanvases, projectId, assetCanvas, storyboardCanvas]);
-
-    // Active Canvas State
-    const [activeCanvasId, setActiveCanvasId] = useState<string | null>(initialCanvas.id);
-    const [activeCanvasType, setActiveCanvasType] = useState<'main' | 'asset' | 'storyboard'>(initialCanvas.type);
-    const [isCanvasLoaded, setIsCanvasLoaded] = useState(false);
 
     // 打开项目时若无通用画布则自动创建一个（每个 projectId 只尝试一次，避免重复创建）
     const hasTriedCreateForProjectRef = useRef<string | null>(null);
@@ -110,6 +79,11 @@ export const useCanvasInitialization = ({
         // 仅当接口已返回（非 loading）且明确返回空列表时才创建，避免 query 未就绪时误判
         if (isLoadingGeneral) return;
         if (generalCanvases === undefined || generalCanvases === null) return;
+        if (activeCanvasType === 'main' && !activeCanvasId && generalCanvases.length > 0) {
+            setActiveCanvasId(generalCanvases[0].id);
+            setIsCanvasLoaded(false);
+            return;
+        }
         const listEmpty = generalCanvases.length === 0;
         const alreadyTried = hasTriedCreateForProjectRef.current === projectId;
         if (!listEmpty || alreadyTried) return;
@@ -130,6 +104,7 @@ export const useCanvasInitialization = ({
                     queueMicrotask(() => {
                         setActiveCanvasId(id);
                         setActiveCanvasType('main');
+                        setIsCanvasLoaded(false);
                     });
                 },
                 onError: (error: Error) => {
@@ -138,14 +113,16 @@ export const useCanvasInitialization = ({
                 },
             }
         );
-    }, [projectId, generalCanvases, isLoadingGeneral]);
+    }, [projectId, generalCanvases, isLoadingGeneral, activeCanvasId, activeCanvasType]);
 
     // 切换项目时清空画布并标记未加载，避免仍显示上一项目的画布
     useEffect(() => {
+        setActiveCanvasId(initialAssetId ?? initialStoryboardId ?? null);
+        setActiveCanvasType(initialAssetId ? 'asset' : initialStoryboardId ? 'storyboard' : 'main');
         setIsCanvasLoaded(false);
         setNodes([]);
         setEdges([]);
-    }, [projectId, setNodes, setEdges]);
+    }, [projectId, initialAssetId, initialStoryboardId, setNodes, setEdges]);
 
     // Initialization Logic (deps exclude assets/storyboards/generalCanvases/assetCanvas/storyboardCanvas to avoid re-runs on workspace/canvas list updates → max update depth on new project)
     useEffect(() => {
@@ -228,76 +205,11 @@ export const useCanvasInitialization = ({
                 }
 
                 if (!savedData || !savedData.nodes || savedData.nodes.length === 0) {
-                    // Initialize New Canvas Context (read from refs to avoid effect re-run when workspace loads)
-                    const currentAssets = assetsRef.current;
-                    const currentStoryboards = storyboardsRef.current;
-                    let newNodes: AppNodeType[] = [];
-
-                    if (activeCanvasType === 'asset' && activeCanvasId) {
-                        const relatedAssetId = aCanvas?.relatedEntityId || initialAssetId;
-                        const asset = currentAssets.find(a => a.id === relatedAssetId);
-                        if (asset) {
-                            const imageUrl = asset.imageUrl || (asset.imageUrls && asset.imageUrls[0]);
-                            const videoUrl = (asset.videoUrls && asset.videoUrls[0]);
-
-                            const newNode: AppNodeType = {
-                                id: `node-${Date.now()}`,
-                                type: 'appNode',
-                                position: { x: window.innerWidth / 2 - 210, y: window.innerHeight / 2 - 200 },
-                                data: {
-                                    title: asset.name || 'Input Asset',
-                                    type: NodeType.INFO_DISPLAY,
-                                    status: NodeStatus.SUCCESS,
-                                    assetInfo: asset,
-                                    image: imageUrl,
-                                    videoUri: videoUrl,
-                                    prompt: asset.desc || '',
-                                }
-                            };
-                            newNodes = [newNode];
-                        }
-                    } else if (activeCanvasType === 'storyboard' && activeCanvasId) {
-                        const relatedStoryboardId = sCanvas?.relatedEntityId || initialStoryboardId;
-                        const storyboard = currentStoryboards.find(s => s.id === relatedStoryboardId);
-                        if (storyboard) {
-                            const imageUrl = storyboard.imageUrls?.[0];
-                            const videoUrl = storyboard.videoUrls?.[0];
-
-                            const relatedScene = storyboard.sceneId ? currentAssets.find(a => a.id === storyboard.sceneId) : undefined;
-                            const relatedCharacters = storyboard.characterIds?.map(id => currentAssets.find(a => a.id === id)).filter(Boolean) || [];
-                            const relatedProps = storyboard.propIds?.map(id => currentAssets.find(a => a.id === id)).filter(Boolean) || [];
-
-                            const newNode: AppNodeType = {
-                                id: `node-${Date.now()}`,
-                                type: 'appNode',
-                                position: { x: window.innerWidth / 2 - 210, y: window.innerHeight / 2 - 200 },
-                                data: {
-                                    title: storyboard.shot || 'Storyboard Info',
-                                    type: NodeType.INFO_DISPLAY,
-                                    status: NodeStatus.SUCCESS,
-                                    assetInfo: {
-                                        ...storyboard,
-                                        type: 'storyboard',
-                                        resolvedScene: relatedScene,
-                                        resolvedCharacters: relatedCharacters,
-                                        resolvedProps: relatedProps
-                                    },
-                                    image: imageUrl,
-                                    videoUri: videoUrl,
-                                    prompt: storyboard.desc || '',
-                                }
-                            };
-                            newNodes = [newNode];
-                        }
-                    }
-
-                    setNodes(newNodes);
+                    // Asset/storyboard canvases are materialized by Canvas.useAutoWorkflow.
+                    // Keeping this fallback empty prevents a single orphan info card from
+                    // blocking the connected workflow graph on first load.
+                    setNodes([]);
                     setEdges([]);
-
-                    // Only center if we created new nodes
-                    if (newNodes.length > 0) {
-                        setTimeout(() => setCenter(window.innerWidth / 2, window.innerHeight / 2, { zoom: 0.75, duration: 800 }), 100);
-                    }
                 }
             } catch (e) {
                 log.error('Failed to load canvas state', e);
@@ -313,7 +225,6 @@ export const useCanvasInitialization = ({
         isCanvasLoaded,
         setNodes,
         setEdges,
-        setCenter,
         getStorageKey,
         projectId,
         setGenerationHistory,

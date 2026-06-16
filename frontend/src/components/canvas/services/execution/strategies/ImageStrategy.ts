@@ -2,6 +2,7 @@ import { AppNodeData } from '../../../types/node';
 import { NodeExecutionStrategy, ExecutionContext } from '../types';
 import { generateImage, planStoryboard } from '../../canvasService';
 import { logger } from '@/lib/utils/logger';
+import { collectNodeImages } from '../../../utils';
 
 export class ImageStrategy implements NodeExecutionStrategy {
     async execute(context: ExecutionContext): Promise<void> {
@@ -17,12 +18,7 @@ export class ImageStrategy implements NodeExecutionStrategy {
         const inputImages: string[] = [];
         inputs.forEach(n => { 
             if (n.type === 'appNode') {
-                const data = n.data as AppNodeData;
-                if (data.image) {
-                    inputImages.push(data.image);
-                } else if (data.croppedFrame) {
-                    inputImages.push(data.croppedFrame);
-                }
+                inputImages.push(...collectNodeImages(n.data as AppNodeData));
             }
         });
         

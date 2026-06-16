@@ -65,6 +65,53 @@ import { pixelClass } from '@/components/ui/pixel-primitives';
 
 const log = logger.namespace('Canvas');
 
+const summarizeAssetStoryboards = (asset: any, storyboards: any[]) => {
+  const related = storyboards
+    .filter((storyboard) => {
+      if (asset.type === 'character') return storyboard.characterIds?.includes(asset.id);
+      if (asset.type === 'scene') return storyboard.sceneId === asset.id;
+      if (asset.type === 'prop') return storyboard.propIds?.includes(asset.id);
+      return false;
+    })
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .slice(0, 8);
+
+  return {
+    relatedStoryboards: asset.relatedStoryboards || related.map((storyboard) => ({
+      id: storyboard.id,
+      order: storyboard.order,
+      shot: storyboard.shot,
+      desc: storyboard.desc,
+      location: storyboard.location,
+      time: storyboard.time,
+    })),
+    appearanceSummary: asset.appearanceSummary || related
+      .map((storyboard) => storyboard.desc)
+      .filter(Boolean)
+      .slice(0, 3)
+      .join('\n'),
+  };
+};
+
+const mergeLatestAssetInfo = (info: any, asset: any, storyboards: any[]) => {
+  const context = summarizeAssetStoryboards(asset, storyboards);
+  const latest = {
+    ...info,
+    ...asset,
+    relatedStoryboards: context.relatedStoryboards,
+    appearanceSummary: context.appearanceSummary,
+    appearance: asset.appearance || info.appearance || context.appearanceSummary,
+    imagePrompt: asset.imagePrompt || info.imagePrompt || context.appearanceSummary || asset.desc,
+    desc: asset.desc || info.desc,
+    tags: asset.tags || info.tags || [],
+    imageUrl: asset.imageUrl || info.imageUrl,
+    imageUrls: asset.imageUrls || info.imageUrls,
+    videoUrls: asset.videoUrls || info.videoUrls,
+  };
+
+  return latest;
+};
+
 // Lazy load heavy components
 const ImageCropper = dynamic(() => import('./controls/ImageCropper').then(mod => ({ default: mod.ImageCropper })), {
   loading: () => <LoadingState message="加载裁剪工具..." />,
@@ -226,6 +273,7 @@ function Flow() {
     const [manualSaveRequested, setManualSaveRequested] = useState(false);
     const updateAsset = useProjectStore((state) => state.updateAsset);
     const projectId = useProjectStore((state) => state.id);
+    const autoWorkflowKeyRef = useRef<string | null>(null);
 
     const { saveAsset } = useAssetSaver();
 
@@ -277,7 +325,6 @@ function Flow() {
   const {
     createNodesFromAsset,
     createWorkflowFromStoryboard,
-    applyWorkflow,
   } = useAutoWorkflow();
 
 
@@ -363,18 +410,32 @@ function Flow() {
   useEffect(() => {
       if (!isCanvasLoaded) return;
 
-      // If canvas already has content, don't auto-generate
-      if (nodes.length > 0) return;
+      const hasOnlyLegacyOrphanInfoCard =
+          edges.length === 0 &&
+          nodes.length === 1 &&
+          (activeCanvasType === 'asset' || activeCanvasType === 'storyboard') &&
+          nodes[0]?.type === 'appNode' &&
+          nodes[0]?.data?.type === NodeType.INFO_DISPLAY &&
+          typeof nodes[0]?.id === 'string' &&
+          nodes[0].id.startsWith('node-');
+
+      // If canvas already has meaningful content, don't auto-generate.
+      if (nodes.length > 0 && !hasOnlyLegacyOrphanInfoCard) return;
 
       if (activeCanvasType === 'asset' && activeCanvasId) {
           const asset = assets.find(a => a.id === activeCanvasId);
           if (asset) {
+              const autoKey = `${projectId}:asset:${asset.id}`;
+              if (autoWorkflowKeyRef.current === autoKey) return;
+              autoWorkflowKeyRef.current = autoKey;
               log.log('Auto-generating workflow for asset:', asset.name);
               const { nodes: workflowNodes, edges: workflowEdges } = createNodesFromAsset(
                   asset,
-                  { x: 100, y: 100 }
+                  { x: 100, y: 100 },
+                  sortedStoryboards
               );
-              applyWorkflow(workflowNodes, workflowEdges);
+              setNodes(workflowNodes);
+              setEdges(workflowEdges);
 
               // Auto-fit view with safe area padding (avoid docks and input)
               setTimeout(() => {
@@ -394,13 +455,17 @@ function Flow() {
       } else if (activeCanvasType === 'storyboard' && activeCanvasId) {
           const storyboard = storyboards.find(s => s.id === activeCanvasId);
           if (storyboard) {
+              const autoKey = `${projectId}:storyboard:${storyboard.id}`;
+              if (autoWorkflowKeyRef.current === autoKey) return;
+              autoWorkflowKeyRef.current = autoKey;
               log.log('Auto-generating workflow for storyboard:', storyboard.shot);
               const { nodes: workflowNodes, edges: workflowEdges } = createWorkflowFromStoryboard(
                   storyboard,
                   assets,
                   { x: 100, y: 100 }
               );
-              applyWorkflow(workflowNodes, workflowEdges);
+              setNodes(workflowNodes);
+              setEdges(workflowEdges);
 
               // Auto-fit view with safe area padding (avoid docks and input)
               setTimeout(() => {
@@ -417,10 +482,88 @@ function Flow() {
                   });
               }, 50);
           }
-      }
-  }, [isCanvasLoaded, nodes.length, activeCanvasType, activeCanvasId, assets, storyboards, createNodesFromAsset, createWorkflowFromStoryboard, applyWorkflow, fitView]);
+      } else if (activeCanvasType === 'main' && sortedStoryboards.length > 0) {
+          const storyboard = sortedStoryboards[0];
+          const autoKey = `${projectId}:main:${activeCanvasId ?? 'default'}:${storyboard.id}`;
+          if (autoWorkflowKeyRef.current === autoKey) return;
+          autoWorkflowKeyRef.current = autoKey;
+          log.log('Auto-generating main canvas workflow from first storyboard:', storyboard.shot);
+          const { nodes: workflowNodes, edges: workflowEdges } = createWorkflowFromStoryboard(
+              storyboard,
+              assets,
+              { x: 100, y: 100 }
+          );
+          setNodes(workflowNodes);
+          setEdges(workflowEdges);
 
-  const sidebarSourceContext = useMemo(() => {
+          setTimeout(() => {
+              fitView({
+                  duration: 300,
+                  padding: {
+                      top: 0.1,
+                      right: 0.15,
+                      bottom: 0.15,
+                      left: 0.12
+                  },
+                  minZoom: 0.5,
+                  maxZoom: 1.2
+              });
+          }, 50);
+      }
+	  }, [isCanvasLoaded, nodes, edges.length, activeCanvasType, activeCanvasId, projectId, assets, storyboards, sortedStoryboards, createNodesFromAsset, createWorkflowFromStoryboard, setNodes, setEdges, fitView]);
+
+	  // Keep saved INFO_DISPLAY node snapshots in sync with the latest asset data.
+	  // Older canvases store assetInfo inside node data, so updated role/appearance/prompt
+	  // fields would otherwise not appear until the canvas is regenerated.
+	  useEffect(() => {
+	      if (!isCanvasLoaded || assets.length === 0 || nodes.length === 0) return;
+
+	      let changed = false;
+	      const nextNodes = nodes.map((node) => {
+	          if (node.type !== 'appNode' || node.data?.type !== NodeType.INFO_DISPLAY) return node;
+
+	          const currentInfo = (node.data.assetInfo || {}) as any;
+	          const assetId = currentInfo.id || (activeCanvasType === 'asset' ? activeCanvasId : null);
+	          const latestAsset = assetId ? assets.find((asset) => asset.id === assetId) : undefined;
+	          if (!latestAsset) return node;
+
+	          const nextInfo = mergeLatestAssetInfo(currentInfo, latestAsset, sortedStoryboards);
+	          const nextContent = latestAsset.desc || node.data.content;
+	          const nextTitle = node.data.title?.includes(':')
+	              ? node.data.title
+	              : `${latestAsset.name || currentInfo.name || '资产'}信息`;
+
+	          const currentRelatedKey = JSON.stringify(currentInfo.relatedStoryboards || []);
+	          const nextRelatedKey = JSON.stringify(nextInfo.relatedStoryboards || []);
+
+	          if (
+	              nextInfo.desc === currentInfo.desc &&
+	              nextInfo.appearance === currentInfo.appearance &&
+	              nextInfo.imagePrompt === currentInfo.imagePrompt &&
+	              nextRelatedKey === currentRelatedKey &&
+	              nextContent === node.data.content
+	          ) {
+	              return node;
+	          }
+
+	          changed = true;
+	          return {
+	              ...node,
+	              data: {
+	                  ...node.data,
+	                  title: nextTitle,
+	                  content: nextContent,
+	                  assetInfo: nextInfo,
+	              },
+	          };
+	      });
+
+	      if (changed) {
+	          setNodes(nextNodes);
+	      }
+	  }, [isCanvasLoaded, nodes, assets, sortedStoryboards, activeCanvasType, activeCanvasId, setNodes]);
+
+	  const sidebarSourceContext = useMemo(() => {
       if (activeCanvasType === 'asset' && activeCanvasId) return { id: activeCanvasId, type: 'asset' as const };
       if (activeCanvasType === 'storyboard' && activeCanvasId) return { id: activeCanvasId, type: 'storyboard' as const };
       return null;

@@ -8,10 +8,11 @@ import { CanvasState } from './types';
 import { MAX_HISTORY_SIZE } from './types';
 import { IncrementalHistory } from '@/lib/utils/historyDiff';
 import { logger } from '@/lib/utils/logger';
+import { repairCanvasNode, repairCanvasNodes } from '@/lib/utils/structuredDataRepair';
 
 export const createNodesActions = (set: any, get: any) => ({
     setNodes: (updater: AppNodeType[] | ((prev: AppNodeType[]) => AppNodeType[])) => set((state: CanvasState) => {
-        const nextNodes = typeof updater === 'function' ? updater(state.nodes) : updater;
+        const nextNodes = repairCanvasNodes(typeof updater === 'function' ? updater(state.nodes) : updater);
 
         // Optional: Validate all appNodes in development
         if (process.env.NODE_ENV === 'development' && Array.isArray(nextNodes)) {
@@ -94,7 +95,7 @@ export const createNodesActions = (set: any, get: any) => ({
         }
 
         set((state: CanvasState) => {
-            state.nodes.push(node);
+            state.nodes.push(repairCanvasNode(node));
             state.isDirty = true;
         });
 

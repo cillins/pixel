@@ -1,7 +1,7 @@
 import { Edge, Node } from '@xyflow/react';
 import { AppNodeData, AppNodeType, InputAsset } from './types/node';
 import { GenerationType } from './controls/interaction-input/types';
-import { sortInputAssetsByTypeOrder } from './utils';
+import { collectNodeAudios, collectNodeImages, collectNodeVideos, sortInputAssetsByTypeOrder } from './utils';
 
 type AudioModels = Record<string, { voices?: Array<{ id?: string; value?: string; gender?: string }> }>;
 
@@ -46,13 +46,16 @@ export function buildInputAssets(params: {
   const pushAsset = (appNode: AppNodeType) => {
     const data = appNode.data as AppNodeData;
     const label = data.title;
+    const images = collectNodeImages(data);
+    const videos = collectNodeVideos(data);
+    const audios = collectNodeAudios(data);
 
-    if (data.image) {
+    if (images.length > 0) {
       const index = ++typeCounters.image;
       assets.push({
         id: appNode.id,
         type: 'image',
-        src: data.image,
+        src: images[0],
         label,
         logicalRole: `image_${index}`,
         mentionAlias: `图片${index}`,
@@ -60,12 +63,12 @@ export function buildInputAssets(params: {
       return;
     }
 
-    if (data.videoUri) {
+    if (videos.length > 0) {
       const index = ++typeCounters.video;
       assets.push({
         id: appNode.id,
         type: 'video',
-        src: data.videoUri,
+        src: videos[0],
         label,
         logicalRole: `video_${index}`,
         mentionAlias: `视频${index}`,
@@ -73,12 +76,12 @@ export function buildInputAssets(params: {
       return;
     }
 
-    if (data.audioUri) {
+    if (audios.length > 0) {
       const index = ++typeCounters.audio;
       assets.push({
         id: appNode.id,
         type: 'audio',
-        src: data.audioUri,
+        src: audios[0],
         gender: getAudioGender(data),
         label,
         logicalRole: `audio_${index}`,

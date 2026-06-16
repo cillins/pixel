@@ -99,6 +99,7 @@ export class StoryboardsController {
     scene_id: string | null;
     character_ids: Prisma.JsonValue | null;
     prop_ids: Prisma.JsonValue | null;
+    asset_refs: Prisma.JsonValue | null;
     voiceover: string | null;
     audio_desc: string | null;
     audio_url: string | null;
@@ -130,6 +131,7 @@ export class StoryboardsController {
       scene_id: sb.scene_id,
       character_ids: (sb.character_ids ?? null) as string[] | null,
       prop_ids: (sb.prop_ids ?? null) as string[] | null,
+      asset_refs: (sb.asset_refs ?? null) as Array<Record<string, unknown>> | null,
       voiceover: sb.voiceover,
       audio_desc: sb.audio_desc,
       audio_url: sb.audio_url,

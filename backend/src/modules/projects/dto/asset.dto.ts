@@ -16,6 +16,7 @@ export type AssetType = z.infer<typeof AssetTypeSchema>;
 // ── Base fields (shared by all types) ──────────────────────────
 
 const BaseAssetFields = {
+  id: z.string().min(1).max(100).optional(),
   name: z.string().min(1).max(500),
   desc: z.string().max(5000).default(''),
   tags: z.array(z.string()).default([]),

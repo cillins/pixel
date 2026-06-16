@@ -23,7 +23,7 @@ export class ProjectsService {
   }
 
   async getById(id: string, userId?: string | null) {
-    const project = await this.repo.findById(id, userId);
+    const project = await this.repo.findWorkspaceById(id, userId);
     if (!project) {
       throw new NotFoundException({
         code: '4040',

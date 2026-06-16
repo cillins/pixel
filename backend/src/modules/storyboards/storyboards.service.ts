@@ -115,6 +115,7 @@ export class StoryboardsService {
       scene_id: dto.scene_id ?? null,
       character_ids: (dto.character_ids ?? Prisma.JsonNull) as Prisma.InputJsonValue,
       prop_ids: (dto.prop_ids ?? Prisma.JsonNull) as Prisma.InputJsonValue,
+      asset_refs: (dto.asset_refs ?? Prisma.JsonNull) as Prisma.InputJsonValue,
       voiceover: dto.voiceover ?? null,
       audio_desc: dto.audio_desc ?? null,
       audio_url: dto.audio_url ?? null,
@@ -148,6 +149,8 @@ export class StoryboardsService {
       data.character_ids = dto.character_ids as Prisma.InputJsonValue;
     if (dto.prop_ids !== undefined)
       data.prop_ids = dto.prop_ids as Prisma.InputJsonValue;
+    if (dto.asset_refs !== undefined)
+      data.asset_refs = (dto.asset_refs ?? Prisma.JsonNull) as Prisma.InputJsonValue;
     if (dto.voiceover !== undefined) data.voiceover = dto.voiceover;
     if (dto.audio_desc !== undefined) data.audio_desc = dto.audio_desc;
     if (dto.audio_url !== undefined) data.audio_url = dto.audio_url;

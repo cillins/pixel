@@ -6,6 +6,25 @@ import { ApiProperty } from '@nestjs/swagger';
 const StringArray = z.array(z.string()).default([]);
 const StringArrayNullable = z.array(z.string()).nullable().default(null);
 
+export const StoryboardAssetRefSchema = z.object({
+  asset_id: z.string().min(1).optional(),
+  assetId: z.string().min(1).optional(),
+  type: z.enum(['character', 'scene', 'prop', 'audio', 'other']).default('other'),
+  role: z.string().min(1).default('reference'),
+  weight: z.number().optional(),
+  media_id: z.string().optional().nullable(),
+  mediaId: z.string().optional().nullable(),
+  media_url: z.string().optional().nullable(),
+  mediaUrl: z.string().optional().nullable(),
+  media_type: z.enum(['image', 'video', 'audio', 'text']).optional().nullable(),
+  mediaType: z.enum(['image', 'video', 'audio', 'text']).optional().nullable(),
+  media_index: z.number().int().min(0).optional().nullable(),
+  mediaIndex: z.number().int().min(0).optional().nullable(),
+  source: z.enum(['agent', 'ai', 'manual', 'canvas']).optional(),
+}).passthrough().refine((ref) => Boolean(ref.asset_id || ref.assetId), {
+  message: 'asset_id or assetId is required',
+});
+
 export const CreateStoryboardSchema = z.object({
   episode_id: z.string().min(1),
   order_index: z.number().int().min(0).default(0),
@@ -17,6 +36,7 @@ export const CreateStoryboardSchema = z.object({
   scene_id: z.string().optional().nullable(),
   character_ids: StringArrayNullable,
   prop_ids: StringArrayNullable,
+  asset_refs: z.array(StoryboardAssetRefSchema).optional().nullable(),
 
   voiceover: z.string().optional().nullable(),
   audio_desc: z.string().optional().nullable(),
@@ -61,6 +81,8 @@ export class StoryboardResponseDto {
   @ApiProperty({ nullable: true }) scene_id!: string | null;
   @ApiProperty({ type: [String], nullable: true }) character_ids!: string[] | null;
   @ApiProperty({ type: [String], nullable: true }) prop_ids!: string[] | null;
+  @ApiProperty({ type: 'array', nullable: true, items: { type: 'object', additionalProperties: true } })
+  asset_refs!: Array<Record<string, unknown>> | null;
   @ApiProperty({ nullable: true }) voiceover!: string | null;
   @ApiProperty({ nullable: true }) audio_desc!: string | null;
   @ApiProperty({ nullable: true }) audio_url!: string | null;

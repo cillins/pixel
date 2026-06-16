@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { createZodDto } from 'nestjs-zod';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 // === Zod source-of-truth schemas ===
 // Pydantic equivalents in backend/src/models/schemas/project.py
@@ -66,11 +66,28 @@ export class ProjectResponseDto {
   @ApiProperty({ nullable: true }) resolution!: string | null;
   @ApiProperty({ nullable: true }) ratio!: string | null;
   @ApiProperty({ nullable: true }) style_id!: string | null;
+  @ApiPropertyOptional({ nullable: true }) styleId?: string | null;
   @ApiProperty({ type: 'object', nullable: true, additionalProperties: true })
   style_params!: Record<string, unknown> | null;
+  @ApiPropertyOptional({ type: 'object', nullable: true, additionalProperties: true })
+  styleParams?: Record<string, unknown> | null;
   @ApiProperty({ type: 'array', nullable: true, items: { type: 'object', additionalProperties: true } })
   chapters!: Array<Record<string, unknown>> | null;
+  @ApiPropertyOptional({ type: 'object', nullable: true, additionalProperties: true })
+  progress?: Record<string, unknown> | null;
+  @ApiPropertyOptional({ type: 'object', nullable: true, additionalProperties: true })
+  error?: Record<string, unknown> | null;
   @ApiProperty({ nullable: true }) user_id!: string | null;
   @ApiProperty() created_at!: number;
   @ApiProperty() updated_at!: number;
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object', additionalProperties: true } })
+  assets?: Array<Record<string, unknown>>;
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object', additionalProperties: true } })
+  episodes?: Array<Record<string, unknown>>;
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object', additionalProperties: true } })
+  storyboards?: Array<Record<string, unknown>>;
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object', additionalProperties: true } })
+  generalCanvases?: Array<Record<string, unknown>>;
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object', additionalProperties: true } })
+  canvasMetadata?: Array<Record<string, unknown>>;
 }

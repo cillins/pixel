@@ -34,6 +34,14 @@ export type WizardData = {
   chapters: Chapter[];
 };
 
+type InitializeProjectFromNovelRequest = {
+  name: string;
+  novel_text: string;
+  style?: string | null;
+  model?: string | null;
+  provider?: string | null;
+};
+
 export default function CreateProject({ onClose, mode }: CreateProjectWizardProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -171,16 +179,17 @@ export default function CreateProject({ onClose, mode }: CreateProjectWizardProp
       let newProjectId;
 
       if (data.novelText.trim()) {
-        const requestBody = {
+        const requestBody: InitializeProjectFromNovelRequest = {
           name: data.name,
-          novelText: data.novelText,
+          novel_text: data.novelText,
           style: "default",
           model: selectedModel || undefined,
           provider: selectedProvider || undefined,
         };
+        // Generated client type is stale here; backend Zod schema expects novel_text.
         const response = isScriptMode
-          ? await DefaultService.initializeScriptProjectFromNovel(requestBody)
-          : await DefaultService.initializeCanvasProjectFromNovel(requestBody);
+          ? await DefaultService.initializeScriptProjectFromNovel(requestBody as any)
+          : await DefaultService.initializeCanvasProjectFromNovel(requestBody as any);
         newProjectId = (response as any).data.id;
       } else {
         // Create empty project

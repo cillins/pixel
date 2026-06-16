@@ -172,6 +172,7 @@ export interface Storyboard {
   sceneId?: AssetId;
   characterIds: AssetId[];
   propIds: AssetId[];
+  assetRefs?: StoryboardAssetRef[];
   
   // Production Details
   voiceover?: string;        // Dialogue or narration
@@ -197,6 +198,18 @@ export interface Storyboard {
   imageUrls?: string[];
   videoUrls?: string[];
   generations?: GenerationRecord[]; // Full history of generations
+}
+
+export interface StoryboardAssetRef {
+  assetId: AssetId;
+  type: AssetType;
+  role: 'location' | 'subject' | 'key_prop' | 'reference' | 'ambience' | 'style' | 'other' | string;
+  weight?: number;
+  mediaId?: string | null;
+  mediaUrl?: string | null;
+  mediaType?: 'image' | 'video' | 'audio' | 'text' | null;
+  mediaIndex?: number | null;
+  source?: 'agent' | 'ai' | 'manual' | 'canvas';
 }
 
 export type AssetType = 'character' | 'scene' | 'prop' | 'audio' | 'other';
@@ -364,6 +377,7 @@ export interface CreateStoryboardRequest {
   sceneId?: string;
   characterIds?: string[];
   propIds?: string[];
+  assetRefs?: StoryboardAssetRef[];
   voiceover?: string;
   audioDesc?: string;
   audioUrl?: string;

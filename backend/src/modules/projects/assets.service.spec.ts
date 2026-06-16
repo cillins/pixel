@@ -144,6 +144,21 @@ describe('AssetsService', () => {
       expect(result).toHaveProperty('skipped');
     });
 
+    it('preserves provided ids so storyboards can reference initialized assets', async () => {
+      await service.batchAddAssets('proj-1', [
+        { id: 'char-1', type: 'character', name: 'Bob', desc: '', tags: [] },
+      ] as any);
+
+      expect(repo.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 'char-1',
+          projectId: 'proj-1',
+          type: 'character',
+          name: 'Bob',
+        }),
+      );
+    });
+
     it('skips duplicates in batch', async () => {
       repo.findByNameAndType
         .mockResolvedValueOnce({ id: 'existing', name: 'Bob', type: 'character' } as AssetRow)

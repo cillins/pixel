@@ -60,6 +60,38 @@ describe('ScriptAnalysisPipeline', () => {
       expect(result).toHaveProperty('props');
       expect(Array.isArray(result.characters)).toBe(true);
     });
+
+    it('normalizes agent-style aliases to the canonical asset contract', async () => {
+      mockLlm.responses.set('CharacterList', {
+        characters: [{ title: '范慎', description: '少年病人', identity: '主角', visual: '清瘦少年' }],
+      });
+      mockLlm.responses.set('SceneList', {
+        scenes: [{ title: '病房', description: '白色病房', place: '现代医院', time: '深夜' }],
+      });
+      mockLlm.responses.set('PropList', {
+        props: [{ title: '黑布', description: '遮住窗户的黑布', purpose: '遮光' }],
+      });
+
+      const result = await pipeline.runExtractionFanout('范慎在病房里看着黑布。', 'A test story', 'Chinese');
+
+      expect(result.characters[0]).toMatchObject({
+        name: '范慎',
+        desc: '少年病人',
+        role: '主角',
+        appearance: '清瘦少年',
+      });
+      expect(result.scenes[0]).toMatchObject({
+        name: '病房',
+        desc: '白色病房',
+        location: '现代医院',
+        time_of_day: '深夜',
+      });
+      expect(result.props[0]).toMatchObject({
+        name: '黑布',
+        desc: '遮住窗户的黑布',
+        usage: '遮光',
+      });
+    });
   });
 
   describe('runDeduplication', () => {
@@ -91,6 +123,61 @@ describe('ScriptAnalysisPipeline', () => {
       );
       expect(result).toHaveProperty('storyboards');
       expect(Array.isArray(result.storyboards)).toBe(true);
+    });
+
+    it('normalizes sparse storyboard output and avoids empty shot cards', async () => {
+      mockLlm.responses.set('StoryboardList', {
+        storyboards: [
+          { shot: '范慎醒来', desc: '病床上的少年睁开眼睛', characters: ['范慎'], props: ['黑布'] },
+          { order: 2 },
+        ],
+      });
+
+      const result = await pipeline.runStoryboardSplitting('范慎在病床上醒来。窗户被黑布遮住。', 'Chinese');
+
+      expect(result.storyboards).toHaveLength(1);
+      expect(result.storyboards[0]).toMatchObject({
+        shot_number: 1,
+        shot_title: '范慎醒来',
+        visual_description: '病床上的少年睁开眼睛',
+        character_list: ['范慎'],
+        prop_list: ['黑布'],
+      });
+    });
+
+    it('parses object-shaped string storyboard output before normalization', async () => {
+      mockLlm.responses.set('StoryboardList', {
+        storyboards: [
+          "{'shot_number': 3, 'shot_title': '竹篓中的婴儿视角', 'visual_description': '主观镜头：从竹篓内部向上仰视。', 'duration': '2s', 'shot_type': '大特写', 'character_list': [], 'prop_list': ['竹篓'], 'location': '太平别院火场废墟', 'merge_image_prompt': '竹篓内部视角', 'video_prompt': '竹篓剧烈晃动'}",
+        ],
+      });
+
+      const result = await pipeline.runStoryboardSplitting('范慎从竹篓里看见黑影。', 'Chinese');
+
+      expect(result.storyboards[0]).toMatchObject({
+        shot_number: 3,
+        shot_title: '竹篓中的婴儿视角',
+        visual_description: '主观镜头：从竹篓内部向上仰视。',
+        duration: '2s',
+        shot_type: '大特写',
+        prop_list: ['竹篓'],
+        location: '太平别院火场废墟',
+      });
+    });
+
+    it('falls back to sentence-based storyboards when an agent returns no usable shots', async () => {
+      mockLlm.responses.set('StoryboardList', {
+        storyboards: [{ order: 1 }],
+      });
+
+      const result = await pipeline.runStoryboardSplitting('范慎在病床上醒来。窗户被黑布遮住。', 'Chinese');
+
+      expect(result.storyboards).toHaveLength(2);
+      expect(result.storyboards[0]).toMatchObject({
+        shot_number: 1,
+        shot_title: '分镜 1',
+        visual_description: '范慎在病床上醒来。',
+      });
     });
   });
 

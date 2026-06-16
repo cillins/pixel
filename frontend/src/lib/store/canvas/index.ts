@@ -24,6 +24,7 @@ import { createSelectionActions } from './selectionSlice';
 import { createGroupsActions } from './groupsSlice';
 import { createHistoryActions } from './historySlice';
 import { createPersistenceActions } from './persistenceSlice';
+import { repairCanvasNodes } from '@/lib/utils/structuredDataRepair';
 
 export const useCanvasStore = create<CanvasState>()(
     persist(
@@ -78,6 +79,7 @@ export const useCanvasStore = create<CanvasState>()(
                 return {
                     ...currentState,
                     ...rest,
+                    nodes: repairCanvasNodes(rest.nodes || []),
                     incrementalHistory: null,
                     historyMerger: null,
                     saveHistoryTimeout: null,

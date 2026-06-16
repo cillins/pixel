@@ -17,6 +17,56 @@ interface WorkflowResult {
   edges: Edge[];
 }
 
+const summarizeRelatedStoryboards = (asset: Asset, storyboards: Storyboard[] = []) => {
+  const related = storyboards
+    .filter((storyboard) => {
+      if (storyboard.assetRefs?.some((ref) => ref.assetId === asset.id)) return true;
+      if (asset.type === 'character') return storyboard.characterIds?.includes(asset.id);
+      if (asset.type === 'scene') return storyboard.sceneId === asset.id;
+      if (asset.type === 'prop') return storyboard.propIds?.includes(asset.id);
+      return false;
+    })
+    .sort((a, b) => a.order - b.order)
+    .slice(0, 8);
+
+  const appearanceSummary = related
+    .map((storyboard) => storyboard.desc)
+    .filter(Boolean)
+    .slice(0, 3)
+    .join('\n');
+
+  return {
+    relatedStoryboards: related.map((storyboard) => ({
+      id: storyboard.id,
+      order: storyboard.order,
+      shot: storyboard.shot,
+      desc: storyboard.desc,
+      location: storyboard.location,
+      time: storyboard.time,
+    })),
+    appearanceSummary,
+  };
+};
+
+const getStoryboardAssetRefs = (storyboard: Storyboard) => {
+  const existing = Array.isArray(storyboard.assetRefs) ? storyboard.assetRefs : [];
+  if (existing.length > 0) return existing;
+
+  return [
+    ...(storyboard.sceneId ? [{ assetId: storyboard.sceneId, type: 'scene' as const, role: 'location', weight: 1 }] : []),
+    ...(storyboard.characterIds || []).map((assetId) => ({ assetId, type: 'character' as const, role: 'subject', weight: 1 })),
+    ...(storyboard.propIds || []).map((assetId) => ({ assetId, type: 'prop' as const, role: 'key_prop', weight: 0.85 })),
+  ];
+};
+
+const assetRefSortWeight: Record<string, number> = {
+  scene: 0,
+  character: 1,
+  prop: 2,
+  other: 3,
+  audio: 4,
+};
+
 export function useAutoWorkflow() {
   const { getNodes, setNodes, setEdges, screenToFlowPosition } = useReactFlow();
 
@@ -35,7 +85,8 @@ export function useAutoWorkflow() {
    */
   const createNodesFromAsset = useCallback((
     asset: Asset,
-    startPosition: { x: number; y: number }
+    startPosition: { x: number; y: number },
+    storyboards: Storyboard[] = []
   ): WorkflowResult => {
     const nodes: AppNodeType[] = [];
     const edges: Edge[] = [];
@@ -49,6 +100,14 @@ export function useAutoWorkflow() {
       asset.type === 'scene' ? '场景' :
       asset.type === 'prop' ? '道具' :
       asset.type === 'audio' ? '音频' : '资产';
+    const storyboardContext = summarizeRelatedStoryboards(asset, storyboards);
+    const enrichedAsset = {
+      ...asset,
+      relatedStoryboards: storyboardContext.relatedStoryboards,
+      appearanceSummary: storyboardContext.appearanceSummary,
+      appearance: (asset as any).appearance || storyboardContext.appearanceSummary,
+      imagePrompt: (asset as any).imagePrompt || storyboardContext.appearanceSummary || asset.desc,
+    };
 
     // 1. Create INFO_DISPLAY node (Asset description) - Column 0
     const infoNodeId = generateNodeId('asset-info', asset.id);
@@ -63,16 +122,15 @@ export function useAutoWorkflow() {
         status: NodeStatus.SUCCESS,
         content: asset.desc || asset.name,
         assetInfo: {
-          name: asset.name,
-          type: asset.type,
-          desc: asset.desc,
-          tags: asset.tags,
-          imageUrl: asset.imageUrl,
-          imageUrls: asset.imageUrls,
-          videoUrls: asset.videoUrls,
-          imagePrompt: (asset as any).imagePrompt, // Include AI image prompt
-          // Spread any additional asset fields
-          ...(asset as any),
+          ...enrichedAsset,
+          name: enrichedAsset.name,
+          type: enrichedAsset.type,
+          desc: enrichedAsset.desc,
+          tags: enrichedAsset.tags,
+          imageUrl: enrichedAsset.imageUrl,
+          imageUrls: enrichedAsset.imageUrls,
+          videoUrls: enrichedAsset.videoUrls,
+          imagePrompt: (enrichedAsset as any).imagePrompt,
         },
       } as AppNodeData,
     });
@@ -81,7 +139,7 @@ export function useAutoWorkflow() {
     const imageNodeId = generateNodeId('asset-image', asset.id);
     
     // Use imagePrompt from asset if available, otherwise fall back to desc
-    const imagePrompt = (asset as any).imagePrompt || asset.desc || asset.name;
+    const imagePrompt = (enrichedAsset as any).imagePrompt || enrichedAsset.desc || enrichedAsset.name;
 
     nodes.push({
       id: imageNodeId,
@@ -156,30 +214,38 @@ export function useAutoWorkflow() {
     const columnWidth = 500;  // Fixed width between columns
     const rowHeight = 250;    // Fixed height between rows
 
-    // 1. Collect all related assets from library
-    const relatedAssets: Asset[] = [];
-    
-    // Add scene if exists
-    if (storyboard.sceneId) {
-      const scene = assets.find(a => a.id === storyboard.sceneId);
-      if (scene) relatedAssets.push(scene);
-    }
-    
-    // Add characters
-    if (storyboard.characterIds && storyboard.characterIds.length > 0) {
-      storyboard.characterIds.forEach(charId => {
-        const character = assets.find(a => a.id === charId);
-        if (character) relatedAssets.push(character);
+    // 1. Collect all related assets from unified assetRefs first.
+    const assetRefs = getStoryboardAssetRefs(storyboard)
+      .slice()
+      .sort((a, b) => (assetRefSortWeight[a.type] ?? 9) - (assetRefSortWeight[b.type] ?? 9));
+    const relatedAssets: Array<{ asset: Asset; ref: (typeof assetRefs)[number] }> = [];
+    const addRelatedAsset = (asset: Asset | undefined) => {
+      if (!asset) return;
+      if (relatedAssets.some(item => item.asset.id === asset.id)) return;
+      relatedAssets.push({
+        asset,
+        ref: assetRefs.find((ref) => ref.assetId === asset.id) || {
+          assetId: asset.id,
+          type: asset.type,
+          role: 'reference',
+          weight: 1,
+        },
       });
-    }
-    
-    // Add props
-    if (storyboard.propIds && storyboard.propIds.length > 0) {
-      storyboard.propIds.forEach(propId => {
-        const prop = assets.find(a => a.id === propId);
-        if (prop) relatedAssets.push(prop);
-      });
-    }
+    };
+
+    assetRefs.forEach((ref) => addRelatedAsset(assets.find(a => a.id === ref.assetId)));
+
+    const sceneRef = assetRefs.find((ref) => ref.type === 'scene');
+    const resolvedSceneId = storyboard.sceneId || sceneRef?.assetId;
+    const resolvedScene = resolvedSceneId
+      ? assets.find(a => a.id === resolvedSceneId && a.type === 'scene')
+      : undefined;
+    const resolvedCharacters = (assetRefs.filter((ref) => ref.type === 'character').map((ref) => ref.assetId))
+      .map(charId => assets.find(a => a.id === charId && a.type === 'character'))
+      .filter((asset): asset is Asset => !!asset);
+    const resolvedProps = (assetRefs.filter((ref) => ref.type === 'prop').map((ref) => ref.assetId))
+      .map(propId => assets.find(a => a.id === propId && a.type === 'prop'))
+      .filter((asset): asset is Asset => !!asset);
 
     // Calculate layout positions
     const totalRows = Math.max(relatedAssets.length, 1);
@@ -198,59 +264,69 @@ export function useAutoWorkflow() {
         content: storyboard.desc,
         assetInfo: {
           name: `分镜${storyboard.order}: ${storyboard.shot}`,
-          type: 'storyboard',
           desc: storyboard.desc,
           shot: storyboard.shot,
+          shotType: storyboard.type,
           duration: storyboard.duration,
           order: storyboard.order,
           imageUrls: storyboard.imageUrls,
           videoUrls: storyboard.videoUrls,
+          assetRefs,
+          resolvedScene,
+          resolvedCharacters,
+          resolvedProps,
           // Spread any additional storyboard fields
           ...(storyboard as any),
+          type: 'storyboard',
         },
       } as AppNodeData,
     });
 
-    // 3. Create simple IMAGE nodes for each asset (column 1, vertically distributed)
-    const assetImageNodeIds: string[] = [];
-    relatedAssets.forEach((asset, index) => {
+    // 3. Create related asset info cards (column 1, vertically distributed)
+    const assetInfoNodeIds: string[] = [];
+    relatedAssets.forEach(({ asset, ref }, index) => {
       const assetY = startY + (index * rowHeight);
       const imageUrl = asset.imageUrl || (asset.imageUrls && asset.imageUrls[0]);
       
-      const assetImageId = generateNodeId('asset-image', `${asset.id}-${index}`);
+      const assetInfoId = generateNodeId('asset-info', `${asset.id}-${index}`);
 
       const assetTypeLabel = 
         asset.type === 'character' ? '角色' :
         asset.type === 'scene' ? '场景' :
-        asset.type === 'prop' ? '道具' : '素材';
-
-      // Use imagePrompt if available, otherwise fall back to desc
-      const assetImagePrompt = (asset as any).imagePrompt || asset.desc || '';
+        asset.type === 'prop' ? '道具' :
+        asset.type === 'audio' ? '音频' : '素材';
 
       nodes.push({
-        id: assetImageId,
+        id: assetInfoId,
         type: 'appNode',
         position: { x: startX + columnWidth, y: assetY },
         data: {
           title: `${assetTypeLabel}: ${asset.name}`,
-          type: NodeType.IMAGE_GENERATOR,
-          status: imageUrl ? NodeStatus.SUCCESS : NodeStatus.IDLE,
+          type: NodeType.INFO_DISPLAY,
+          status: NodeStatus.SUCCESS,
+          content: asset.desc || asset.name,
           image: imageUrl,
           images: asset.imageUrls,
-          prompt: assetImagePrompt, // Use AI-generated imagePrompt
-          assetInfo: asset, // Keep reference to asset
+          assetInfo: {
+            ...asset,
+            refRole: ref.role,
+            refWeight: ref.weight,
+            imageUrl,
+            imageUrls: asset.imageUrls,
+            videoUrls: asset.videoUrls,
+          },
         } as AppNodeData,
       });
 
-      // Connect storyboard info to asset image
+      // Connect storyboard card to each related asset card for readability.
       edges.push({
-        id: `e-${storyboardInfoId}-${assetImageId}`,
+        id: `e-${storyboardInfoId}-${assetInfoId}`,
         source: storyboardInfoId,
-        target: assetImageId,
+        target: assetInfoId,
         type: 'gradient',
       });
 
-      assetImageNodeIds.push(assetImageId);
+      assetInfoNodeIds.push(assetInfoId);
     });
 
     // Calculate center Y for output nodes (image and video)
@@ -277,15 +353,23 @@ export function useAutoWorkflow() {
       } as AppNodeData,
     });
 
-    // Connect all asset images to storyboard image node
-    assetImageNodeIds.forEach(assetImageId => {
+    // Connect all related asset cards to storyboard image node.
+    assetInfoNodeIds.forEach(assetInfoId => {
       edges.push({
-        id: `e-${assetImageId}-${storyboardImageId}`,
-        source: assetImageId,
+        id: `e-${assetInfoId}-${storyboardImageId}`,
+        source: assetInfoId,
         target: storyboardImageId,
         type: 'gradient',
       });
     });
+    if (assetInfoNodeIds.length === 0) {
+      edges.push({
+        id: `e-${storyboardInfoId}-${storyboardImageId}`,
+        source: storyboardInfoId,
+        target: storyboardImageId,
+        type: 'gradient',
+      });
+    }
 
     // 5. Create storyboard VIDEO_GENERATOR node (column 3, centered vertically)
     // Always create video node, use videoPrompt if available

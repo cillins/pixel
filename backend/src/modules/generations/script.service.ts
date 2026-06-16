@@ -52,28 +52,45 @@ export class ScriptService {
     const title = summaryRes.title || 'Untitled';
 
     // 3. Extract assets (Map-Reduce for long texts)
-    const { characters, scenes, props } = await this.runExtractionPipeline(
+    const extracted = await this.runExtractionPipeline(
       dto.novel_text, chapters, globalSummary, language,
     );
+    const characters = this.normalizeExtractionItems(extracted.characters, 'character');
+    const scenes = this.normalizeExtractionItems(extracted.scenes, 'scene');
+    const props = this.normalizeExtractionItems(extracted.props, 'prop');
 
     // Assign IDs
     for (const c of characters) if (!c.id) c.id = randomUUID();
     for (const s of scenes) if (!s.id) s.id = randomUUID();
     for (const p of props) if (!p.id) p.id = randomUUID();
 
+    const chaptersWithIds = chapters.map((ch, i) => ({
+      ...ch,
+      id: randomUUID(),
+      order: i + 1,
+    }));
+
     // 4. Storyboard splitting (per chapter, parallel)
     let storyboards: Record<string, unknown>[] = [];
-    if (!dto.skip_storyboard && chapters.length > 0) {
+    if (!dto.skip_storyboard && chaptersWithIds.length > 0) {
       const knownAssets = { characters, scenes, props };
       const semLimit = 10;
       const chapterSbs = await this.runWithConcurrency(
-        chapters.map((ch) => () =>
+        chaptersWithIds.map((ch) => () =>
           this.pipeline.runStoryboardSplitting(ch.content, language, knownAssets),
         ),
         semLimit,
       );
-      for (const res of chapterSbs) {
-        storyboards.push(...(res.storyboards as Record<string, unknown>[]));
+      for (let chapterIndex = 0; chapterIndex < chapterSbs.length; chapterIndex++) {
+        const chapter = chaptersWithIds[chapterIndex];
+        const res = chapterSbs[chapterIndex];
+        const shots = (res.storyboards as Record<string, unknown>[]).map((shot, shotIndex) => ({
+          ...shot,
+          chapter_id: chapter.id,
+          chapter_order: chapter.order,
+          order: shot.order ?? shot.shot_number ?? shotIndex + 1,
+        }));
+        storyboards.push(...shots);
       }
     }
 
@@ -83,7 +100,7 @@ export class ScriptService {
       scenes,
       props,
       storyboards,
-      chapters: chapters.map((ch, i) => ({ ...ch, id: randomUUID(), order: i + 1 })),
+      chapters: chaptersWithIds,
       title,
       project_id: dto.project_id ?? undefined,
     };
@@ -279,6 +296,49 @@ export class ScriptService {
       scenes: dScenes.assets,
       props: dProps.assets,
     };
+  }
+
+  private normalizeExtractionItems(
+    items: unknown,
+    type: 'character' | 'scene' | 'prop',
+  ): Record<string, unknown>[] {
+    if (!Array.isArray(items)) return [];
+
+    return items
+      .map((item) => {
+        if (typeof item === 'string') {
+          const name = item.trim();
+          if (!name) return null;
+          return type === 'scene' ? { name, desc: '', location: name } : { name, desc: '' };
+        }
+        if (!item || typeof item !== 'object') return null;
+
+        const record = { ...(item as Record<string, unknown>) };
+        if (typeof record.name !== 'string' || !record.name.trim()) {
+          const fallbackName =
+            typeof record.id === 'string'
+              ? record.id
+              : typeof record.title === 'string'
+                ? record.title
+                : typeof record.location === 'string'
+                  ? record.location
+                  : '';
+          if (!fallbackName.trim()) return null;
+          record.name = fallbackName.trim();
+        } else {
+          record.name = record.name.trim();
+        }
+
+        if (typeof record.desc !== 'string') {
+          record.desc = typeof record.description === 'string' ? record.description : '';
+        }
+        if (!Array.isArray(record.tags)) record.tags = [];
+        if (type === 'scene' && typeof record.location !== 'string') {
+          record.location = record.name;
+        }
+        return record;
+      })
+      .filter((item): item is Record<string, unknown> => item !== null);
   }
 
   /**

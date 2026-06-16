@@ -1,6 +1,7 @@
 import { NodeExecutionStrategy, ExecutionContext } from '../types';
 import { editImageWithText, generateCharacterPrompt, generateLyrics } from '../../canvasService';
 import { AppNodeData } from '../../../types/node';
+import { collectNodeImages } from '../../../utils';
 
 export class ImageEditorStrategy implements NodeExecutionStrategy {
     async execute(context: ExecutionContext): Promise<void> {
@@ -16,9 +17,7 @@ export class ImageEditorStrategy implements NodeExecutionStrategy {
         const inputImages: string[] = [];
         inputs.forEach(n => { 
             if (n.type === 'appNode') {
-                const data = n.data as AppNodeData;
-                if (data.image) inputImages.push(data.image);
-                if (data.images && Array.isArray(data.images)) inputImages.push(...data.images);
+                inputImages.push(...collectNodeImages(n.data as AppNodeData));
             }
         });
         
