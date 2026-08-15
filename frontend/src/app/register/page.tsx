@@ -101,7 +101,8 @@ export default function RegisterPage() {
         {SHOWCASE_IMAGES.map((image, index) => (
           <div
             key={image.src}
-            className={`absolute inset-0 transition-opacity duration-[2000ms] ease-in-out ${
+            style={{ transitionDuration: '2000ms' }}
+            className={`absolute inset-0 transition-opacity ease-in-out ${
               index === currentImageIndex ? 'opacity-100' : 'opacity-0'
             }`}
           >

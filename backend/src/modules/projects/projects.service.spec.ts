@@ -19,6 +19,7 @@ function createMockRepo(): jest.Mocked<ProjectsRepository> {
       deleted_at: null,
     })),
     findById: jest.fn().mockResolvedValue(null),
+    findWorkspaceById: jest.fn().mockResolvedValue(null),
     list: jest.fn().mockResolvedValue([]),
     count: jest.fn().mockResolvedValue(0),
     update: jest.fn().mockImplementation(async (id, data) => ({
@@ -76,16 +77,16 @@ describe('ProjectsService', () => {
         name: 'Test Project',
         user_id: 'user-1',
       };
-      repo.findById.mockResolvedValue(mockProject as any);
+      repo.findWorkspaceById.mockResolvedValue(mockProject as any);
 
       const result = await service.getById('proj-1', 'user-1');
 
       expect(result).toEqual(mockProject);
-      expect(repo.findById).toHaveBeenCalledWith('proj-1', 'user-1');
+      expect(repo.findWorkspaceById).toHaveBeenCalledWith('proj-1', 'user-1');
     });
 
     it('throws NotFoundException when project not found', async () => {
-      repo.findById.mockResolvedValue(null);
+      repo.findWorkspaceById.mockResolvedValue(null);
 
       await expect(service.getById('missing', 'user-1')).rejects.toThrow(
         NotFoundException,

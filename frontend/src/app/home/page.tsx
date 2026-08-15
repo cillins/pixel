@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpRight, Mic, SendHorizontal } from "lucide-react";
+import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { CreateProjectCard } from "@/components/project/CreateProjectCard";
 import { PixelContainer, PixelMediaCard, PixelPage, PixelSurface, pixelClass } from "@/components/ui/pixel-primitives";
@@ -58,9 +59,9 @@ export default function HomePage() {
                 </div>
               </PixelSurface>
             ))}
-            <a href="/" className="flex items-end pb-3 text-sm font-semibold text-zinc-500 hover:text-white">
+            <Link href="/" className="flex items-end pb-3 text-sm font-semibold text-zinc-500 hover:text-white">
               所有项目 <ArrowUpRight className="ml-1 h-4 w-4" />
-            </a>
+            </Link>
           </div>
         </section>
 

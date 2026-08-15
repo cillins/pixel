@@ -5,7 +5,7 @@ let _ossModule: OSS | null = null;
 
 function getOSS(): OSS {
   if (_ossModule) return _ossModule;
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+
   _ossModule = require('ali-oss') as OSS;
   return _ossModule;
 }

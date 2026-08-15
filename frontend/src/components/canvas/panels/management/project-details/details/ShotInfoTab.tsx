@@ -2,9 +2,9 @@
 
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Clapperboard, Trash2, Save } from 'lucide-react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
+import * as z from 'zod/v4';
 import { Storyboard, StoryboardId } from '@/types';
 import { InputControl, SelectControl, SelectOption, TextareaControl } from '@components/canvas/panels/shared/FormControls';
 import { MultiSelectControl } from '@components/canvas/panels/shared/MultiSelectControl';
@@ -48,6 +48,7 @@ const shotInfoSchema = z.object({
 });
 
 type ShotInfoFormValues = z.infer<typeof shotInfoSchema>;
+const shotInfoResolver = zodResolver(shotInfoSchema as never) as Resolver<ShotInfoFormValues>;
 
 interface ShotInfoTabProps {
     selectedStoryboard: Storyboard;
@@ -108,7 +109,7 @@ export default function ShotInfoTab({
     }, [getOptionsList]);
 
     const { control, handleSubmit, reset } = useForm<ShotInfoFormValues>({
-        resolver: zodResolver(shotInfoSchema),
+        resolver: shotInfoResolver,
         defaultValues: {
             shot: selectedStoryboard.shot || '',
             type: selectedStoryboard.type || '',

@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { Clapperboard, Check } from 'lucide-react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
+import * as z from 'zod/v4';
 import * as Label from '@radix-ui/react-label';
 import { Storyboard } from '@/types';
 import { InputControl, SelectControl, SelectOption } from '../shared/FormControls';
@@ -22,6 +22,7 @@ const shotSchema = z.object({
 });
 
 type ShotFormValues = z.infer<typeof shotSchema>;
+const shotResolver = zodResolver(shotSchema as never) as Resolver<ShotFormValues>;
 
 interface CreateShotFormProps {
     onCancelCreate?: () => void;
@@ -45,7 +46,7 @@ export default function CreateShotForm({
     const { getOptionsList } = useOptions();
     
     const { control, handleSubmit, reset } = useForm<ShotFormValues>({
-        resolver: zodResolver(shotSchema),
+        resolver: shotResolver,
         defaultValues: {
             title: '',
             type: '中景',
