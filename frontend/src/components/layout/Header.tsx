@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Blocks, Home, MonitorPlay, Trophy } from 'lucide-react';
+import { Bell, Blocks, Home } from 'lucide-react';
 import { UserAvatar } from '@/components/canvas/UserAvatar';
 import { cn } from '@/utils';
 import { PixelLogo, pixelClass } from '@/components/ui/pixel-primitives';
@@ -13,8 +13,6 @@ export function Header() {
   const navItems = [
     { href: '/home', label: '主页', icon: Home, active: pathname === '/home' },
     { href: '/', label: '工作空间', icon: Blocks, active: pathname === '/' },
-    { href: '/taptv', label: 'TapTV', icon: MonitorPlay, active: pathname === '/taptv' },
-    { href: '/arena', label: '竞技场', icon: Trophy, active: pathname === '/arena' },
   ];
 
   return (
